@@ -1,0 +1,207 @@
+/* ============================================================
+   Footer ZoSan - Premium Modern Look
+   ============================================================ */
+.zosan-footer {
+  position: relative;
+  margin-top: 40px;
+  padding: 40px 48px 20px;
+  color: var(--ink-dim);
+  font-size: 14.5px;
+  /* Đổ bóng nền tối dần xuống dưới để tạo chiều sâu */
+  background: linear-gradient(180deg, rgba(3, 7, 17, 0) 0%, rgba(6, 14, 28, 0.7) 100%);
+}
+
+/* Tạo dải viền phát sáng (Glow line) ở cạnh trên */
+.zosan-footer::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(53, 208, 255, 0.6), rgba(55, 227, 154, 0.6), transparent);
+}
+
+.footer-container {
+  max-width: 1400px; /* Thu hẹp max-width một chút để các cột gắn kết hơn */
+  margin: 0 auto;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 2.5fr 1fr 1fr 1fr; /* Tăng tỉ lệ cột đầu tiên để cân bằng với đống text địa chỉ */
+  gap: 45px; /* Tạo không gian thở giữa các khối */
+  margin-bottom: 30px;
+}
+
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* === Tùy chỉnh Cột 1: Logo & Liên hệ === */
+.footer-brand {
+  display: flex !important;
+  flex-direction: row !important; 
+  flex-wrap: nowrap !important; 
+  align-items: center !important;
+  gap: 14px !important;
+  text-decoration: none;
+  width: max-content !important; 
+  margin-bottom: 16px;
+}
+
+.footer-logo-img {
+  width: 52px !important;
+  height: 52px !important;
+  min-width: 52px !important; 
+  object-fit: contain;
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.logo-container {
+  display: flex !important;
+  flex-direction: column !important; 
+  justify-content: center !important;
+  white-space: nowrap !important; /* Cấm chữ bị bẻ gãy xuống dòng giữa chừng */
+}
+
+.brand-text {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  margin: 0 !important;
+}
+
+.brand-subtext {
+  font-size: 11px;
+  color: var(--cyan);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-top: 4px;
+}
+.contact-org {
+  font-weight: 800;
+  color: var(--ink);
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+.footer-col p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+/* === Tùy chỉnh Tiêu đề cột (Headings) === */
+.footer-col h5 {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 16px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06); /* Đường gạch chân mờ để neo thị giác */
+}
+
+/* === Tùy chỉnh Menu Link & Hover === */
+.footer-col ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.footer-col a {
+  color: var(--ink-dim);
+  text-decoration: none;
+  display: inline-block;
+  transition: all 0.25s ease;
+}
+
+/* Link trượt mượt mà sang phải khi hover */
+.footer-col ul a:hover {
+  color: var(--cyan);
+  transform: translateX(6px); 
+}
+
+/* === Nút mạng xã hội (Social) === */
+.footer-social {
+  display: flex;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.footer-social a {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%; /* Đổi thành hình tròn */
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--ink-dim);
+  transition: all 0.3s ease;
+}
+
+/* Nút bừng sáng khi hover */
+.footer-social a:hover {
+  background: var(--cyan-soft);
+  color: var(--cyan);
+  border-color: var(--cyan);
+  transform: translateY(-4px); 
+  box-shadow: 0 6px 15px rgba(53, 208, 255, 0.2); 
+}
+
+/* === Phần bản quyền đáy trang === */
+.footer-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 26px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 13px;
+  color: #5c6d88;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .footer-col.brand-col {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .footer-col.brand-col {
+    grid-column: span 1;
+  }
+}
+.zosan-footer {
+  /* 1. Khai báo biến cục bộ để Footer tự xài */
+  --ink: #e8f2ff;
+  --ink-dim: #8ea3c2;
+  --cyan: #35d0ff;
+  --cyan-soft: rgba(53, 208, 255, 0.35);
+
+  position: relative;
+  margin-top: 80px;
+  padding: 70px 48px 30px;
+  
+  /* 2. Lúc này trình duyệt sẽ đọc được màu từ các biến ngay bên trên */
+  color: var(--ink-dim); 
+  font-size: 14.5px;
+  background: linear-gradient(180deg, rgba(3, 7, 17, 0) 0%, rgba(6, 14, 28, 0.7) 100%);
+}

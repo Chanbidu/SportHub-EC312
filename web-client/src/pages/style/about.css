@@ -1,0 +1,238 @@
+/* Tổng quan trang */
+.about-page-wrapper {
+  background-color: #fafafa;
+  min-height: 100vh;
+  padding: 120px 20px 60px; /* Tăng padding top lên 120px để trừ hao thanh Header fixed */
+  color: #0f172a;
+}
+
+.about-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  gap: 40px;
+}
+
+/* Sidebar */
+.about-sidebar {
+  flex: 0 0 300px;
+}
+
+.sticky-nav {
+  position: sticky;
+  top: 100px; /* Cách header một khoảng */
+}
+
+.nav-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.nav-links li {
+  margin-bottom: 8px;
+}
+
+.nav-links button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-links button:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.nav-links button.active {
+  background: #05102b;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Nội dung chính */
+.about-content {
+  flex: 1;
+  background: #ffffff;
+  padding: 40px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+}
+
+.page-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #05102b;
+  margin-bottom: 8px;
+}
+
+.last-updated {
+  font-size: 0.9rem;
+  color: #94a3b8;
+  margin-bottom: 30px;
+}
+
+/* Mục lục (TOC) */
+.toc-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 30px;
+  overflow: hidden;
+}
+
+.toc-header {
+  padding: 12px 16px;
+  font-weight: 600;
+  color: #05102b;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  background: #f1f5f9;
+}
+
+.toc-list {
+  padding: 16px 16px 16px 32px;
+  margin: 0;
+}
+
+.toc-link {
+  color: #3b82f6;
+  text-decoration: none;
+  font-size: 0.95rem;
+  transition: color 0.2s;
+}
+
+.toc-link:hover {
+  text-decoration: underline;
+  color: #1d4ed8;
+}
+
+/* Kiểu chữ nội dung */
+.about-body-text h2 {
+  font-size: 1.5rem;
+  color: #05102b;
+  margin: 32px 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.about-body-text p {
+  line-height: 1.7;
+  margin-bottom: 16px;
+  color: #334155;
+}
+
+.about-body-text ul {
+  padding-left: 20px;
+  margin-bottom: 24px;
+}
+
+.about-body-text li {
+  line-height: 1.6;
+  margin-bottom: 8px;
+  color: #334155;
+}
+
+/* Bảng thông tin liên hệ */
+.info-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+}
+
+.info-table th, .info-table td {
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.info-table th {
+  font-weight: 600;
+  color: #0f172a;
+  width: 30%;
+}
+
+/* Responsive cho điện thoại */
+@media (max-width: 768px) {
+  .about-container {
+    flex-direction: column;
+  }
+  .about-sidebar {
+    flex: none;
+    width: 100%;
+  }
+  .nav-links {
+    display: flex;
+    overflow-x: auto;
+    gap: 10px;
+    padding-bottom: 10px;
+  }
+  .nav-links li {
+    margin: 0;
+    white-space: nowrap;
+  }
+}
+/* Giao diện Bảng Size Tối giản */
+.size-table-container {
+  overflow-x: auto;
+  margin: 20px 0;
+  border-radius: 8px;
+  background-color: #fff;
+}
+
+.size-table {
+  width: 100%;
+  min-width: 700px; 
+  border-collapse: collapse;
+  font-size: 15px;
+  color: #333;
+}
+
+/* Kẻ viền ngang siêu mỏng, không viền dọc */
+.size-table th,
+.size-table td {
+  padding: 24px 16px;
+  border-bottom: 1px solid #f0f2f5; 
+  word-break: keep-all;
+  white-space: nowrap;
+}
+
+/* Ẩn viền ngang của hàng cuối cùng */
+.size-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Căn giữa cho các cột thông số */
+.size-table th,
+.size-table td {
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Định dạng riêng cho Cột đầu tiên (Căn trái, in đậm, màu tối) */
+.size-table th:first-child,
+.size-table td:first-child {
+  text-align: left;
+  font-weight: 700;
+  color: #111;
+  width: 25%;
+}
+
+/* In đậm hàng tiêu đề */
+.size-table th {
+  font-weight: 700;
+  color: #111;
+}

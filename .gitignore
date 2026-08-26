@@ -1,0 +1,27 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+server-api/.env
+web-client/.env
+web-client/.env.local
+
+# Dependencies
+node_modules/
+server-api/vendor/
+
+# Build
+dist/
+build/
+
+# OS / IDE
+.vscode/
+.idea/
+.DS_Store
+
+# Local/temp
+*.log
+authcontroller_old.txt
+infra_compose_old.txt
+infra_nginx_old.txt

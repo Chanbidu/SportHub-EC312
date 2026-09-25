@@ -1,46 +1,350 @@
 <?php
-// server-api/config/Database.php
 
-class Database {
-    // Thông tin kết nối lấy từ file docker-compose.yml
-    // Chú ý: host là 'db' tương ứng với tên service MySQL trong Docker
-    private $host = "db"; 
-    private $db_name = "zosan_community";
-    private $username = "root";
-    private $password = "rootpassword";
-    public $conn;
+declare(strict_types=1);
 
-    // Phương thức khởi tạo và lấy kết nối cơ sở dữ liệu
-    public function getConnection() {
-        $this->conn = null;
+/**
+ * ============================================================
+ * ZoSan - Database Configuration
+ * ============================================================
+ *
+ * MySQL + PDO
+ *
+ * Docker service:
+ *   db
+ *
+ * Database:
+ *   zosan_community
+ *
+ * Authentication:
+ *   PHP Session
+ *
+ * ============================================================
+ */
 
-        try {
-            // Thiết lập chuỗi kết nối DSN (Data Source Name)
-            $dsn = "mysql:host=" . $this->host . ";dbname=" . $this->db_name . ";charset=utf8mb4";
-            
-            // Khởi tạo đối tượng PDO
-            $this->conn = new PDO($dsn, $this->username, $this->password);
-            
-            // 1. Chế độ ném ngoại lệ (Exception) để dễ dàng try/catch bắt lỗi
-            $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-            
-            // 2. Mặc định fetch dữ liệu về dưới dạng mảng kết hợp (Associative Array)
-            $this->conn->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-            
-            // 3. Tắt mô phỏng Prepare Statement (Bảo mật cốt lõi chống SQL Injection)
-            $this->conn->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
+class Database
+{
+    /**
+     * MySQL host.
+     *
+     * Trong Docker Compose:
+     *
+     *   db
+     *
+     * Không dùng localhost vì localhost bên trong
+     * container server-api chính là container hiện tại.
+     */
+    private string $host;
 
-        } catch(PDOException $exception) {
-            // Khi có lỗi kết nối, hệ thống sẽ trả về chuẩn JSON thay vì in ra mã lỗi thô
-            http_response_code(500);
-            echo json_encode([
-                "status" => "error",
-                "message" => "Hệ thống đang bảo trì hoặc mất kết nối CSDL: " . $exception->getMessage()
-            ]);
-            // Dừng hoàn toàn tiến trình nếu không có Database
-            exit; 
+    /**
+     * MySQL port.
+     *
+     * Docker network mặc định dùng 3306.
+     */
+    private int $port;
+
+    /**
+     * Database name.
+     */
+    private string $dbName;
+
+    /**
+     * MySQL username.
+     */
+    private string $username;
+
+    /**
+     * MySQL password.
+     */
+    private string $password;
+
+    /**
+     * PDO connection.
+     */
+    public ?PDO $conn = null;
+
+
+    /* ========================================================
+       1. CONSTRUCTOR
+       ======================================================== */
+
+    public function __construct()
+    {
+        /*
+         * Ưu tiên ENV của Docker.
+         *
+         * Fallback giúp development vẫn chạy
+         * nếu bạn chưa khai báo biến môi trường.
+         */
+
+        $this->host =
+            trim(
+                (string)(
+                    getenv('DB_HOST')
+                    ?: 'db'
+                )
+            );
+
+        $this->port =
+            (int)(
+                getenv('DB_PORT')
+                ?: 3306
+            );
+
+        $this->dbName =
+            trim(
+                (string)(
+                    getenv('DB_DATABASE')
+                    ?: getenv('DB_NAME')
+                    ?: 'zosan_community'
+                )
+            );
+
+        $this->username =
+            trim(
+                (string)(
+                    getenv('DB_USERNAME')
+                    ?: getenv('DB_USER')
+                    ?: 'root'
+                )
+            );
+
+        $this->password =
+            (string)(
+                getenv('DB_PASSWORD')
+                ?: 'rootpassword'
+            );
+    }
+
+
+    /* ========================================================
+       2. GET CONNECTION
+       ======================================================== */
+
+    public function getConnection(): PDO
+    {
+        /*
+         * Nếu đã có connection và connection vẫn hoạt động,
+         * tái sử dụng connection hiện tại.
+         */
+        if (
+            $this->conn instanceof PDO
+        ) {
+            return $this->conn;
         }
 
-        return $this->conn;
+
+        /*
+         * DSN.
+         */
+        $dsn =
+            sprintf(
+                'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
+                $this->host,
+                $this->port,
+                $this->dbName
+            );
+
+
+        /*
+         * PDO options.
+         */
+        $options = [
+
+            /*
+             * SQL lỗi -> throw PDOException.
+             */
+            PDO::ATTR_ERRMODE =>
+            PDO::ERRMODE_EXCEPTION,
+
+
+            /*
+             * SELECT -> associative array.
+             */
+            PDO::ATTR_DEFAULT_FETCH_MODE =>
+            PDO::FETCH_ASSOC,
+
+
+            /*
+             * Native prepared statements.
+             *
+             * Quan trọng cho security.
+             */
+            PDO::ATTR_EMULATE_PREPARES =>
+            false,
+
+
+            /*
+             * Không tự stringify mọi giá trị.
+             */
+            PDO::ATTR_STRINGIFY_FETCHES =>
+            false,
+
+
+            /*
+             * Timeout kết nối.
+             *
+             * Tránh request treo vô thời hạn
+             * nếu MySQL không phản hồi.
+             */
+            PDO::ATTR_TIMEOUT =>
+            5,
+        ];
+
+
+        try {
+
+            /*
+             * Tạo connection.
+             */
+            $this->conn =
+                new PDO(
+                    $dsn,
+                    $this->username,
+                    $this->password,
+                    $options
+                );
+
+
+            /*
+             * Đảm bảo timezone/database encoding.
+             *
+             * MySQL client charset đã nằm trong DSN.
+             */
+            $this->conn->exec(
+                "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
+            );
+
+
+            /*
+             * Có thể thay bằng timezone phù hợp
+             * nếu hệ thống cần xử lý DATETIME.
+             *
+             * Hiện tại không ép timezone session
+             * để tránh làm thay đổi hành vi database
+             * đang có của ZoSan.
+             */
+
+            return $this->conn;
+        } catch (
+            PDOException $exception
+        ) {
+
+            /*
+             * Log chi tiết cho backend.
+             *
+             * Không trả password cho client.
+             */
+            error_log(
+                sprintf(
+                    'ZoSan Database connection failed: host=%s port=%d database=%s user=%s error=%s',
+                    $this->host,
+                    $this->port,
+                    $this->dbName,
+                    $this->username,
+                    $exception->getMessage()
+                )
+            );
+
+
+            /*
+             * JSON response thống nhất.
+             */
+            if (
+                !headers_sent()
+            ) {
+                http_response_code(
+                    500
+                );
+
+                header(
+                    'Content-Type: application/json; charset=utf-8'
+                );
+            }
+
+
+            echo json_encode(
+                [
+                    'success' =>
+                    false,
+
+                    'message' =>
+                    'Hệ thống đang gặp sự cố kết nối cơ sở dữ liệu.',
+
+                    'data' =>
+                    [],
+                ],
+                JSON_UNESCAPED_UNICODE
+                    |
+                    JSON_UNESCAPED_SLASHES
+            );
+
+
+            exit;
+        }
+    }
+
+
+    /* ========================================================
+       3. TEST CONNECTION
+       ======================================================== */
+
+    /**
+     * Kiểm tra nhanh database.
+     *
+     * Dùng được trong health check hoặc debug.
+     */
+    public function ping(): bool
+    {
+        try {
+
+            $conn =
+                $this->getConnection();
+
+            $stmt =
+                $conn->query(
+                    'SELECT 1'
+                );
+
+            return
+                $stmt !== false;
+        } catch (
+            Throwable $exception
+        ) {
+
+            error_log(
+                'ZoSan Database ping failed: '
+                    . $exception->getMessage()
+            );
+
+            return false;
+        }
+    }
+
+
+    /* ========================================================
+       4. GET DATABASE INFO
+       ======================================================== */
+
+    /**
+     * Chỉ nên dùng trong development/debug.
+     *
+     * Không trả password.
+     */
+    public function getConfig(): array
+    {
+        return [
+
+            'host' =>
+            $this->host,
+
+            'port' =>
+            $this->port,
+
+            'database' =>
+            $this->dbName,
+
+            'username' =>
+            $this->username,
+        ];
     }
 }

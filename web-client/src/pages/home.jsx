@@ -29,6 +29,7 @@ import tennisImg from "../assets/tennis.png";
 import fnbImg from "../assets/fnb.png";
 import pkImg from "../assets/pickleball.png";
 import bannerImg from "../assets/banner-large.png";
+import ChatBox from "./components/ChatBox.jsx";
 /* ------------------------------------------------------------------ */
 /*  Dữ liệu mẫu — thay bằng dữ liệu thật / API của bạn                 */
 /* ------------------------------------------------------------------ */
@@ -128,15 +129,20 @@ const stats = [
 function Ring({ items, radius, duration, reverse, renderItem, cardWidth }) {
   const angleStep = 360 / items.length;
   // Kích thước vòng trụ sẽ lớn hơn quỹ đạo thẻ một chút để thẻ như nằm trên mặt trụ
-  const cylinderSize = radius * 2 + 20; 
+  const cylinderSize = radius * 2 + 20;
 
   return (
     <div className="ring-viewport">
-      
       {/* --- KHỐI HÌNH TRỤ ẢO (Tạo nắp trên, nắp dưới và thân kính) --- */}
       <div className="cylinder-glass">
-        <div className="cylinder-rim rim-top" style={{ width: cylinderSize, height: cylinderSize }}></div>
-        <div className="cylinder-rim rim-bottom" style={{ width: cylinderSize, height: cylinderSize }}></div>
+        <div
+          className="cylinder-rim rim-top"
+          style={{ width: cylinderSize, height: cylinderSize }}
+        ></div>
+        <div
+          className="cylinder-rim rim-bottom"
+          style={{ width: cylinderSize, height: cylinderSize }}
+        ></div>
         <div className="cylinder-body" style={{ width: cylinderSize }}></div>
       </div>
 
@@ -175,7 +181,11 @@ function ProductCard({ brand, name, desc, price, rating, reviews, img }) {
       <h4 className="product-name">{name}</h4>
       <p className="product-desc">{desc}</p>
       <div className="product-img">
-        <img src={img} alt={name} onError={(e) => (e.currentTarget.style.opacity = 0)} />
+        <img
+          src={img}
+          alt={name}
+          onError={(e) => (e.currentTarget.style.opacity = 0)}
+        />
       </div>
       <div className="product-footer">
         <span className="product-price">{price}</span>
@@ -233,7 +243,7 @@ function CourtCard({ name, status, time, location, price, img }) {
 export default function Home() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   useEffect(() => {
-    document.title = "ZoSan - Hệ sinh thái Thể thao O2O";
+    document.title = "SportHub - Hệ sinh thái Thể thao O2O";
   }, []);
   return (
     <main className="zosan-home">
@@ -244,25 +254,27 @@ export default function Home() {
           <h1>
             Kỷ nguyên mới
             <br />
-            của thể thao 
+            của thể thao
           </h1>
           <p className="hero-desc">
             Mua sắm, đặt sân, kết nối và quản lý thông minh.
           </p>
           <div className="action-buttons">
-        <button className="btn-explore">Khám phá ngay →</button>
-        <button 
-          className="btn-login-hero" 
-          onClick={() => setIsModalOpen(true)}
-        >
-          Đăng nhập
-        </button>
-      </div>
+            <button className="btn-explore">Khám phá ngay →</button>
+            <button
+              className="btn-login-hero"
+              onClick={() => setIsModalOpen(true)}
+            >
+              Đăng nhập
+            </button>
+          </div>
 
           <div className="feature-grid">
             {features.map((f, i) => (
               <div className="feature-item" key={i}>
-                <span className="feature-icon"><f.icon size={20} /></span>
+                <span className="feature-icon">
+                  <f.icon size={20} />
+                </span>
                 <span className="feature-label">
                   {f.label.split("\n").map((line, j) => (
                     <React.Fragment key={j}>
@@ -290,7 +302,7 @@ export default function Home() {
           <div className="rig-stack">
             <div className="rig-ring-block">
               <Ring
-                items={[...productCards, ...productCards]} 
+                items={[...productCards, ...productCards]}
                 radius={240}
                 duration={40}
                 cardWidth={190}
@@ -300,7 +312,7 @@ export default function Home() {
 
             <div className="rig-ring-block">
               <Ring
-                items={[...courtCards, ...courtCards]} 
+                items={[...courtCards, ...courtCards]}
                 radius={280} // Tăng bán kính lên để thẻ không bị chồng lên nhau
                 duration={50}
                 reverse
@@ -314,13 +326,11 @@ export default function Home() {
         </div>
       </section>
       <section className="home-banner-section">
-        <img src={bannerImg} alt="ZoSan Banner" className="home-banner-img" />
+        <img src={bannerImg} alt="SportHub Banner" className="home-banner-img" />
       </section>
-      <AuthModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
-      />
+      <AuthModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
       <Footer />
+      <ChatBox />
       {/* ---------- Keyframes ---------- */}
       <style>{`
         @keyframes spin-cw {

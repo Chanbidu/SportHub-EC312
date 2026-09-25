@@ -1,159 +1,999 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
-import "../style/homepage/navbar.css"; 
-import AuthModal from "./loginModal.jsx";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+
+import { ChevronDown, Globe2, Menu, X } from "lucide-react";
+
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+
+import UserDropdown from "./userDropdown.jsx";
+import CartButton from "./CartButton.jsx";
+import LoginModal from "./loginModal.jsx";
+
+import { getLanguage, setLanguage, t } from "../../i18n";
+
+import "../style/homepage/navbar.css";
+
+/* ============================================================
+   CONSTANTS
+   ============================================================ */
+
+const AUTH_ME_API = "/api/auth/me";
+const AUTH_LOGOUT_API = "/api/auth/logout";
+
+const THEME_STORAGE_KEY = "zosan_theme";
+const LANGUAGE_STORAGE_KEY = "zosan_language";
+
+const AUTH_EVENT = "zosan:auth-change";
+const LANGUAGE_EVENT = "zosan:language-change";
+const THEME_EVENT = "zosan:theme-change";
+
+const OPEN_AUTH_EVENT = "zosan:open-auth";
+
+const SCROLL_THRESHOLD = 12;
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+
+const NAV_ITEMS = [
+  {
+    path: "/",
+    key: "nav.home",
+    fallbackVi: "Trang chủ",
+    fallbackEn: "Home",
+    end: true,
+  },
+  {
+    path: "/products",
+    key: "nav.products",
+    fallbackVi: "Sản phẩm",
+    fallbackEn: "Products",
+    end: false,
+  },
+  {
+    path: "/courts",
+    key: "nav.courts",
+    fallbackVi: "Đặt sân",
+    fallbackEn: "Book a Court",
+    end: false,
+  },
+  {
+    path: "/community",
+    key: "nav.community",
+    fallbackVi: "Cộng đồng",
+    fallbackEn: "Community",
+    end: false,
+  },
+  {
+    path: "/about",
+    key: "nav.about",
+    fallbackVi: "Giới thiệu",
+    fallbackEn: "About",
+    end: false,
+  },
+];
+
+/* ============================================================
+   STORAGE
+   ============================================================ */
+
+function getStoredTheme() {
+  try {
+    const value = localStorage.getItem(THEME_STORAGE_KEY);
+
+    if (value === "light" || value === "dark" || value === "system") {
+      return value;
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+
+  return "system";
+}
+
+function getStoredLanguage() {
+  try {
+    const value = getLanguage();
+
+    if (value === "vi" || value === "en") {
+      return value;
+    }
+  } catch {
+    // Continue.
+  }
+
+  try {
+    const value = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+
+    if (value === "vi" || value === "en") {
+      return value;
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+
+  return "vi";
+}
+
+/* ============================================================
+   THEME
+   ============================================================ */
+
+function resolveTheme(theme) {
+  if (theme === "light" || theme === "dark") {
+    return theme;
+  }
+
+  try {
+    return window.matchMedia?.("(prefers-color-scheme: dark)")?.matches
+      ? "dark"
+      : "light";
+  } catch {
+    return "light";
+  }
+}
+
+/* ============================================================
+   TRANSLATION
+   ============================================================ */
+
+function getNavigationLabel(item, language) {
+  try {
+    const translated = t(item.key);
+
+    if (translated && translated !== item.key) {
+      return translated;
+    }
+  } catch {
+    // Fallback.
+  }
+
+  return language === "en" ? item.fallbackEn : item.fallbackVi;
+}
+
+/* ============================================================
+   USER
+   ============================================================ */
+
+function getUserFullName(user) {
+  const first = String(user?.first_name || "").trim();
+
+  const last = String(user?.last_name || "").trim();
+
+  return `${first} ${last}`.trim() || user?.email || "SportHub";
+}
+
+function getUserInitials(user) {
+  const first = String(user?.first_name || "").trim();
+
+  const last = String(user?.last_name || "").trim();
+
+  if (first && last) {
+    return (first[0] + last[0]).toUpperCase();
+  }
+
+  if (first) {
+    return first.slice(0, 2).toUpperCase();
+  }
+
+  if (last) {
+    return last.slice(0, 2).toUpperCase();
+  }
+
+  return "ZS";
+}
+
+/* ============================================================
+   MAIN HEADER
+   ============================================================ */
 
 export default function Header() {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  
-  // 1. Thêm State để theo dõi trạng thái cuộn chuột
-  const [isScrolled, setIsScrolled] = useState(false);
-  
   const location = useLocation();
-  const isLightBg = location.pathname !== "/" 
-  
+
+  const navigate = useNavigate();
+
+  /* ==========================================================
+     REFS
+     ========================================================== */
+
   const navRef = useRef(null);
-  const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0, opacity: 0 });
 
-  const updateIndicator = (element) => {
-    if (element) {
-      setIndicatorStyle({
-        left: element.offsetLeft,
-        width: element.offsetWidth,
-        opacity: 1
+  const indicatorRef = useRef(null);
+
+  /* ==========================================================
+     LANGUAGE
+     ========================================================== */
+
+  const [language, setCurrentLanguage] = useState(getStoredLanguage());
+
+  /* ==========================================================
+     THEME
+     ========================================================== */
+
+  const [theme, setTheme] = useState(getStoredTheme());
+
+  const [resolvedTheme, setResolvedTheme] = useState(() =>
+    resolveTheme(getStoredTheme()),
+  );
+
+  /* ==========================================================
+     SCROLL
+     ========================================================== */
+
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  /* ==========================================================
+     MOBILE
+     ========================================================== */
+
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  /* ==========================================================
+     USER
+     ========================================================== */
+
+  const [user, setUser] = useState(null);
+
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+
+  /* ==========================================================
+     LOGIN MODAL
+     ========================================================== */
+
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+
+  /* ==========================================================
+     PAGE
+     ========================================================== */
+
+  const isHome = location.pathname === "/";
+
+  /* ==========================================================
+     LOAD USER
+     ========================================================== */
+
+  const loadCurrentUser = useCallback(async () => {
+    try {
+      setIsAuthLoading(true);
+
+      const response = await fetch(AUTH_ME_API, {
+        method: "GET",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+        },
       });
-    }
-  };
 
-  // 2. Lắng nghe sự kiện cuộn chuột (Scroll Event Listener)
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data?.success || !data?.data) {
+        setUser(null);
+        return;
+      }
+
+      setUser(data.data);
+    } catch (error) {
+      console.warn("SportHub auth check failed:", error);
+
+      setUser(null);
+    } finally {
+      setIsAuthLoading(false);
+    }
+  }, []);
+
+  /* ==========================================================
+     INITIAL USER
+     ========================================================== */
+
   useEffect(() => {
-    const handleScroll = () => {
-      // Nếu cuộn xuống quá 50px thì bật trạng thái scrolled
-      if (window.scrollY > 50) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
+    loadCurrentUser();
+  }, [loadCurrentUser]);
+
+  /* ==========================================================
+     AUTH EVENT
+     ========================================================== */
+
+  useEffect(() => {
+    const handleAuthChange = () => {
+      loadCurrentUser();
+    };
+
+    window.addEventListener(AUTH_EVENT, handleAuthChange);
+
+    return () => {
+      window.removeEventListener(AUTH_EVENT, handleAuthChange);
+    };
+  }, [loadCurrentUser]);
+
+  /* ==========================================================
+     OPEN AUTH EVENT
+     ========================================================== */
+
+  useEffect(() => {
+    const handleOpenAuth = (event) => {
+      const mode = event?.detail?.mode || "login";
+
+      if (mode === "login") {
+        setIsMobileMenuOpen(false);
+
+        setIsLoginModalOpen(true);
       }
     };
 
-    // Gắn sự kiện lắng nghe khi component được mount
-    window.addEventListener("scroll", handleScroll);
-    
-    // Dọn dẹp sự kiện khi component unmount
-    return () => window.removeEventListener("scroll", handleScroll);
+    window.addEventListener(OPEN_AUTH_EVENT, handleOpenAuth);
+
+    return () => {
+      window.removeEventListener(OPEN_AUTH_EVENT, handleOpenAuth);
+    };
   }, []);
 
-  // Đưa thanh trượt về đúng tab "active"
+  /* ==========================================================
+     LANGUAGE EVENT
+     ========================================================== */
+
   useEffect(() => {
-    const activeLink = navRef.current?.querySelector(".nav-link.active");
-    if (activeLink) {
-      updateIndicator(activeLink);
-    } else {
-      setIndicatorStyle({ ...indicatorStyle, opacity: 0 }); 
-    }
-  }, [location.pathname]); 
+    const handleLanguageChange = (event) => {
+      const next = event?.detail;
 
-  const handleMouseEnter = (e) => {
-    updateIndicator(e.currentTarget);
-  };
+      if (next === "vi" || next === "en") {
+        setCurrentLanguage(next);
+      } else {
+        setCurrentLanguage(getStoredLanguage());
+      }
+    };
 
-  const handleMouseLeave = () => {
-    const activeLink = navRef.current?.querySelector(".nav-link.active");
-    if (activeLink) {
-      updateIndicator(activeLink);
-    } else {
-      setIndicatorStyle({ ...indicatorStyle, opacity: 0 });
+    window.addEventListener(LANGUAGE_EVENT, handleLanguageChange);
+
+    return () => {
+      window.removeEventListener(LANGUAGE_EVENT, handleLanguageChange);
+    };
+  }, []);
+
+  /* ==========================================================
+     STORAGE LANGUAGE
+     ========================================================== */
+
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key !== LANGUAGE_STORAGE_KEY) {
+        return;
+      }
+
+      if (event.newValue === "vi" || event.newValue === "en") {
+        setCurrentLanguage(event.newValue);
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
+
+  /* ==========================================================
+     THEME EVENT
+     ========================================================== */
+
+  useEffect(() => {
+    const handleThemeChange = (event) => {
+      const next = event?.detail;
+
+      if (next === "light" || next === "dark" || next === "system") {
+        setTheme(next);
+      }
+    };
+
+    window.addEventListener(THEME_EVENT, handleThemeChange);
+
+    return () => {
+      window.removeEventListener(THEME_EVENT, handleThemeChange);
+    };
+  }, []);
+
+  /* ==========================================================
+     STORAGE THEME
+     ========================================================== */
+
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key !== THEME_STORAGE_KEY) {
+        return;
+      }
+
+      if (
+        event.newValue === "light" ||
+        event.newValue === "dark" ||
+        event.newValue === "system"
+      ) {
+        setTheme(event.newValue);
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
+
+  /* ==========================================================
+     APPLY THEME
+     ========================================================== */
+
+  useEffect(() => {
+    const actualTheme = resolveTheme(theme);
+
+    setResolvedTheme(actualTheme);
+
+    const root = document.documentElement;
+
+    root.setAttribute("data-theme", actualTheme);
+
+    root.classList.remove("theme-light", "theme-dark");
+
+    root.classList.add(`theme-${actualTheme}`);
+  }, [theme]);
+
+  /* ==========================================================
+     SYSTEM THEME
+     ========================================================== */
+
+  useEffect(() => {
+    if (theme !== "system") {
+      return undefined;
     }
-  };
+
+    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+
+    if (!media) {
+      return undefined;
+    }
+
+    const handleChange = (event) => {
+      const actual = event.matches ? "dark" : "light";
+
+      setResolvedTheme(actual);
+    };
+
+    media.addEventListener?.("change", handleChange);
+
+    return () => {
+      media.removeEventListener?.("change", handleChange);
+    };
+  }, [theme]);
+
+  /* ==========================================================
+     SCROLL
+     ========================================================== */
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > SCROLL_THRESHOLD);
+    };
+
+    handleScroll();
+
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
+  /* ==========================================================
+     ACTIVE NAV
+     ========================================================== */
+
+  const getActiveNavIndex = useCallback(() => {
+    const pathname = location.pathname;
+
+    return NAV_ITEMS.findIndex((item) => {
+      if (item.end) {
+        return pathname === item.path;
+      }
+
+      return pathname === item.path || pathname.startsWith(`${item.path}/`);
+    });
+  }, [location.pathname]);
+
+  /* ==========================================================
+     NAV INDICATOR
+     ========================================================== */
+
+  const moveIndicator = useCallback((element) => {
+    const nav = navRef.current;
+
+    const indicator = indicatorRef.current;
+
+    if (!nav || !indicator || !element) {
+      return;
+    }
+
+    const navRect = nav.getBoundingClientRect();
+
+    const elementRect = element.getBoundingClientRect();
+
+    indicator.style.left = `${elementRect.left - navRect.left}px`;
+
+    indicator.style.width = `${elementRect.width}px`;
+
+    indicator.style.opacity = "1";
+  }, []);
+
+  const updateIndicator = useCallback(() => {
+    const nav = navRef.current;
+
+    const indicator = indicatorRef.current;
+
+    if (!nav || !indicator) {
+      return;
+    }
+
+    const activeIndex = getActiveNavIndex();
+
+    const links = nav.querySelectorAll(".zosan-nav-link");
+
+    if (activeIndex < 0 || !links[activeIndex]) {
+      indicator.style.opacity = "0";
+
+      return;
+    }
+
+    moveIndicator(links[activeIndex]);
+  }, [getActiveNavIndex, moveIndicator]);
+
+  /* ==========================================================
+     INDICATOR SYNC AFTER ROUTE / LAYOUT CHANGES
+     ========================================================== */
+
+  useEffect(() => {
+    let cancelled = false;
+    let frame1 = 0;
+    let frame2 = 0;
+    let resizeObserver = null;
+
+    const syncIndicator = () => {
+      frame1 = window.requestAnimationFrame(() => {
+        frame2 = window.requestAnimationFrame(() => {
+          if (!cancelled) {
+            updateIndicator();
+          }
+        });
+      });
+    };
+
+    /*
+     * React Router changes the active NavLink first.
+     * Wait for layout/paint so getBoundingClientRect()
+     * measures the final position and width.
+     */
+    syncIndicator();
+
+    /*
+     * Recalculate when navbar/link dimensions change:
+     * language, font loading, responsive layout, etc.
+     */
+    if (typeof ResizeObserver !== "undefined" && navRef.current) {
+      resizeObserver = new ResizeObserver(() => {
+        syncIndicator();
+      });
+
+      resizeObserver.observe(navRef.current);
+
+      navRef.current.querySelectorAll(".zosan-nav-link").forEach((link) => {
+        resizeObserver.observe(link);
+      });
+    }
+
+    const handleResize = () => {
+      syncIndicator();
+    };
+
+    window.addEventListener("resize", handleResize);
+
+    /* Recalculate once web fonts are ready. */
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) {
+          syncIndicator();
+        }
+      });
+    }
+
+    return () => {
+      cancelled = true;
+
+      window.cancelAnimationFrame(frame1);
+      window.cancelAnimationFrame(frame2);
+
+      resizeObserver?.disconnect();
+
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [location.pathname, language, resolvedTheme, isScrolled, updateIndicator]);
+
+  /* ==========================================================
+     ROUTE CHANGE
+     ========================================================== */
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  /* ==========================================================
+     ESC
+     ========================================================== */
+
+  useEffect(() => {
+    const handleEscape = (event) => {
+      if (event.key !== "Escape") {
+        return;
+      }
+
+      setIsMobileMenuOpen(false);
+
+      setIsLoginModalOpen(false);
+    };
+
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  /* ==========================================================
+     BODY LOCK
+     ========================================================== */
+
+  useEffect(() => {
+    const shouldLock = isMobileMenuOpen || isLoginModalOpen;
+
+    document.body.style.overflow = shouldLock ? "hidden" : "";
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isMobileMenuOpen, isLoginModalOpen]);
+
+  /* ==========================================================
+     OPEN LOGIN
+     ========================================================== */
+
+  const handleOpenLogin = useCallback(() => {
+    setIsMobileMenuOpen(false);
+
+    setIsLoginModalOpen(true);
+
+    window.dispatchEvent(
+      new CustomEvent(OPEN_AUTH_EVENT, {
+        detail: {
+          mode: "login",
+        },
+      }),
+    );
+  }, []);
+
+  /* ==========================================================
+     CLOSE LOGIN
+     ========================================================== */
+
+  const handleCloseLogin = useCallback(() => {
+    setIsLoginModalOpen(false);
+  }, []);
+
+  /* ==========================================================
+     LOGOUT
+     ========================================================== */
+
+  const handleLogout = useCallback(async () => {
+    try {
+      const response = await fetch(AUTH_LOGOUT_API, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || data?.success === false) {
+        throw new Error(data?.message || "Không thể đăng xuất.");
+      }
+    } catch (error) {
+      console.warn("SportHub logout error:", error);
+    } finally {
+      setUser(null);
+
+      window.dispatchEvent(new Event(AUTH_EVENT));
+
+      navigate("/", {
+        replace: true,
+      });
+    }
+  }, [navigate]);
+
+  /* ==========================================================
+     LOGIN SUCCESS
+     ========================================================== */
+
+  const handleLoginSuccess = useCallback(async () => {
+    setIsLoginModalOpen(false);
+
+    await loadCurrentUser();
+
+    window.dispatchEvent(new Event(AUTH_EVENT));
+  }, [loadCurrentUser]);
+
+  /* ==========================================================
+     LANGUAGE TOGGLE
+     ========================================================== */
+
+  const handleLanguageToggle = useCallback(() => {
+    const next = language === "vi" ? "en" : "vi";
+
+    try {
+      setLanguage(next);
+    } catch (error) {
+      console.warn("SportHub language:", error);
+    }
+
+    try {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
+    } catch {
+      // Ignore.
+    }
+
+    setCurrentLanguage(next);
+
+    window.dispatchEvent(
+      new CustomEvent(LANGUAGE_EVENT, {
+        detail: next,
+      }),
+    );
+  }, [language]);
+
+  /* ==========================================================
+     HEADER CLASS
+     ========================================================== */
+
+  const headerClassName = [
+    "zosan-header",
+
+    isHome ? "is-home" : "is-other-page",
+
+    isScrolled ? "is-scrolled" : "is-top",
+
+    `theme-${resolvedTheme}`,
+
+    isMobileMenuOpen ? "mobile-open" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  /* ==========================================================
+     RENDER
+     ========================================================== */
 
   return (
-    // 3. Kích hoạt class "scrolled" linh hoạt dựa trên State
-    <header 
-      className={`navbar ${isScrolled ? "scrolled" : ""}`} 
-      data-navbar-bg={isLightBg ? "light" : "dark"}
-    >
-      <div className="container-fluid">
-        
-        {/* LOGO */}
-        <Link to="/" className="navbar-brand">
-          <img 
-            src={isScrolled ? "/logo-dark.png" : "/logo.png"}
-            alt="ZoSan Logo" 
-            style={{ width: "36px", height: "36px", objectFit: "contain" }} 
-          />
-          <div className="logo-container">
-            <span className="brand-text">ZoSan</span>
-          </div>
-        </Link>
+    <>
+      <header className={headerClassName}>
+        <div className="zosan-header-inner">
+          {/* ================================================
+              LOGO
+          ================================================= */}
 
-        {/* MENU TRUNG TÂM (Chứa thanh trượt) */}
-        <ul 
-          className="navbar-nav nav-center" 
-          ref={navRef} 
-          onMouseLeave={handleMouseLeave}
-        >
-          <li className="nav-item">
-            <Link 
-              to="/" 
-              className={`nav-link ${location.pathname === "/" ? "active" : ""}`}
-              onMouseEnter={handleMouseEnter}
-            >
-              Trang chủ
-            </Link>
-          </li>
-          <li className="nav-item">
-            <Link 
-              to="/products" 
-              className={`nav-link ${location.pathname === "/products" ? "active" : ""}`}
-              onMouseEnter={handleMouseEnter}
-            >
-              Sản phẩm
-            </Link>
-          </li>
-          <li className="nav-item">
-            <Link 
-              to="/courts" 
-              className={`nav-link ${location.pathname === "/courts" ? "active" : ""}`}
-              onMouseEnter={handleMouseEnter}
-            >
-              Đặt sân
-            </Link>
-          </li>
-          <li className="nav-item">
-            <Link 
-              to="/community" 
-              className={`nav-link ${location.pathname === "/community" ? "active" : ""}`}
-              onMouseEnter={handleMouseEnter}
-            >
-              Cộng đồng
-            </Link>
-          </li>
-          <li className="nav-item">
-            <Link 
-              to="/about" 
-              className={`nav-link ${location.pathname === "/about" ? "active" : ""}`}
-              onMouseEnter={handleMouseEnter}
-            >
-              Giới thiệu
-            </Link>
-          </li>
+          <Link
+            to="/"
+            className="zosan-brand"
+            aria-label="SportHub"
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            <span className="zosan-brand-mark">
+              <img
+                src="/logo.png"
+                alt="SportHub"
+                className="zosan-logo"
+                draggable="false"
+              />
+            </span>
 
-          {/* THANH TRƯỢT (Nằm lơ lửng trong khu vực menu) */}
-          <div className="nav-indicator" style={indicatorStyle}></div>
-        </ul>
+            <span className="zosan-brand-name">SportHub</span>
+          </Link>
 
-        {/* KHU VỰC NÚT BẤM BÊN PHẢI */}
-        <ul className="navbar-nav nav-right">
-          <li className="nav-item">
-            <button className="btn-login" onClick={() => setIsModalOpen(true)}>
-              Đăng nhập
+          {/* ================================================
+              DESKTOP NAV
+          ================================================= */}
+
+          <nav ref={navRef} className="zosan-nav" aria-label="Điều hướng chính">
+            <span
+              ref={indicatorRef}
+              className="zosan-nav-indicator"
+              aria-hidden="true"
+            />
+
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.end === true}
+                className={({ isActive }) =>
+                  ["zosan-nav-link", isActive ? "is-active" : ""]
+                    .filter(Boolean)
+                    .join(" ")
+                }
+                onMouseEnter={(event) => moveIndicator(event.currentTarget)}
+                onFocus={(event) => moveIndicator(event.currentTarget)}
+                onMouseLeave={updateIndicator}
+                onBlur={updateIndicator}
+              >
+                <span className="zosan-nav-link-text">
+                  {getNavigationLabel(item, language)}
+                </span>
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* ================================================
+              RIGHT ACTIONS
+          ================================================= */}
+
+          <div className="zosan-header-actions">
+            {/* LANGUAGE */}
+
+            <button
+              type="button"
+              className="zosan-language-button"
+              onClick={handleLanguageToggle}
+              aria-label={
+                language === "vi"
+                  ? "Chuyển sang English"
+                  : "Switch to Vietnamese"
+              }
+              title={language === "vi" ? "English" : "Tiếng Việt"}
+            >
+              <Globe2 size={15} />
+
+              <span>{language === "vi" ? "VI" : "EN"}</span>
             </button>
-          </li>
-        </ul>
 
-      </div>
+            {/* CART */}
+            <div className="zosan-header-cart">
+              <CartButton
+                showLabel={false}
+                showPreview={true}
+                previewOnHover={false}
+                iconSize={19}
+              />
+            </div>
 
-      <AuthModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
-    </header>
+            {/* ================================================
+                AUTH AREA
+            ================================================= */}
+
+            {!isAuthLoading && !user && (
+              <button
+                type="button"
+                className="zosan-header-login-button"
+                onClick={handleOpenLogin}
+                aria-haspopup="dialog"
+                aria-expanded={isLoginModalOpen}
+              >
+                <span>{language === "en" ? "Sign in" : "Đăng nhập"}</span>
+              </button>
+            )}
+
+            {!isAuthLoading && user && (
+              <div className="zosan-user-dropdown">
+                <UserDropdown
+                  user={user}
+                  onLogout={handleLogout}
+                  onLogin={handleOpenLogin}
+                  currentLanguage={language}
+                  theme={theme}
+                />
+              </div>
+            )}
+
+            {/* MOBILE */}
+
+            <button
+              type="button"
+              className="zosan-mobile-menu-button"
+              onClick={() => setIsMobileMenuOpen((current) => !current)}
+              aria-label={isMobileMenuOpen ? "Đóng menu" : "Mở menu"}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="zosan-mobile-menu"
+            >
+              {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+        </div>
+
+        {/* ==================================================
+            MOBILE MENU
+        ================================================== */}
+
+        <div
+          id="zosan-mobile-menu"
+          className={`zosan-mobile-menu ${isMobileMenuOpen ? "is-open" : ""}`}
+        >
+          <nav className="zosan-mobile-nav" aria-label="Điều hướng di động">
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.end === true}
+                className={({ isActive }) =>
+                  ["zosan-mobile-nav-link", isActive ? "is-active" : ""]
+                    .filter(Boolean)
+                    .join(" ")
+                }
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <span>{getNavigationLabel(item, language)}</span>
+
+                <ChevronDown size={15} className="zosan-mobile-nav-arrow" />
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* ================================================
+              MOBILE ACCOUNT
+          ================================================= */}
+
+          <div className="zosan-mobile-account">
+            {user ? (
+              <div className="zosan-mobile-user-summary">
+                <div className="zosan-mobile-user-avatar">
+                  {user.avatar_url ? (
+                    <img src={user.avatar_url} alt="" />
+                  ) : (
+                    <span>{getUserInitials(user)}</span>
+                  )}
+                </div>
+
+                <div className="zosan-mobile-user-info">
+                  <strong>{getUserFullName(user)}</strong>
+
+                  <span>{user.email || ""}</span>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="zosan-mobile-login-button"
+                onClick={handleOpenLogin}
+              >
+                <span>{language === "en" ? "Sign in" : "Đăng nhập"}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* ==================================================
+            MOBILE BACKDROP
+        ================================================== */}
+
+        {isMobileMenuOpen && (
+          <button
+            type="button"
+            className="zosan-mobile-backdrop"
+            aria-label="Đóng menu"
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+        )}
+      </header>
+
+      {/* ======================================================
+          LOGIN MODAL
+      ====================================================== */}
+
+      <LoginModal isOpen={isLoginModalOpen} onClose={handleCloseLogin} />
+    </>
   );
 }

@@ -1,76 +1,517 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+
 import { FaFacebook, FaInstagram, FaTwitter, FaYoutube } from "react-icons/fa";
+
 import { Link } from "react-router-dom";
+
+import { getLanguage, t } from "../../i18n";
+
 import "../style/homepage/footer.css";
 
+/* =========================================================
+   CONSTANTS
+   ========================================================= */
+
+const LANGUAGE_KEY = "zosan_language";
+
+const LANGUAGE_EVENT = "zosan:language-change";
+
+/* =========================================================
+   LANGUAGE HELPER
+   ========================================================= */
+
+function normalizeLanguage(value) {
+  return value === "en" || value === "vi" ? value : null;
+}
+
+function readLanguage() {
+  try {
+    const current = normalizeLanguage(getLanguage());
+
+    if (current) {
+      return current;
+    }
+  } catch {
+    // Continue.
+  }
+
+  try {
+    const stored = normalizeLanguage(localStorage.getItem(LANGUAGE_KEY));
+
+    if (stored) {
+      return stored;
+    }
+  } catch {
+    // Continue.
+  }
+
+  return "vi";
+}
+
+/* =========================================================
+   SAFE TRANSLATION
+   ========================================================= */
+
+function translate(key, fallback = "") {
+  try {
+    const result = t(key);
+
+    if (result !== undefined && result !== null && result !== key) {
+      return result;
+    }
+  } catch {
+    // Use fallback.
+  }
+
+  return fallback;
+}
+
+/* =========================================================
+   FOOTER
+   ========================================================= */
+
 export default function Footer() {
+  /* =======================================================
+     LANGUAGE
+     ======================================================= */
+
+  const [language, setLanguage] = useState(readLanguage());
+
+  /* =======================================================
+     LANGUAGE EVENT
+     ======================================================= */
+
+  useEffect(() => {
+    const handleLanguageChange = (event) => {
+      const next = normalizeLanguage(event?.detail) || readLanguage();
+
+      setLanguage(next);
+    };
+
+    window.addEventListener(LANGUAGE_EVENT, handleLanguageChange);
+
+    return () => {
+      window.removeEventListener(LANGUAGE_EVENT, handleLanguageChange);
+    };
+  }, []);
+
+  /* =======================================================
+     STORAGE EVENT
+     ======================================================= */
+
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key !== LANGUAGE_KEY) {
+        return;
+      }
+
+      const next = normalizeLanguage(event.newValue);
+
+      if (next) {
+        setLanguage(next);
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
+
+  /* =======================================================
+     FALLBACK SYNC
+     ======================================================= */
+
+  useEffect(() => {
+    /*
+     * Cho trường hợp Settings chỉ ghi
+     * localStorage mà không dispatch event.
+     */
+
+    const interval = window.setInterval(() => {
+      const current = readLanguage();
+
+      setLanguage((previous) => (previous === current ? previous : current));
+    }, 700);
+
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  /* =======================================================
+     TRANSLATIONS
+     ======================================================= */
+
+  const footer = {
+    brandSubtext: translate(
+      "footer.brandSubtext",
+      language === "en" ? "O2O Sports Ecosystem" : "Hệ sinh thái Thể thao O2O",
+    ),
+
+    company: translate(
+      "footer.company",
+      language === "en"
+        ? "SPORTHUB TECHNOLOGY JOINT STOCK COMPANY"
+        : "CÔNG TY CỔ PHẦN CÔNG NGHỆ SPORTHUB",
+    ),
+
+    hotline: translate(
+      "footer.hotline",
+      language === "en" ? "Hotline" : "Hotline",
+    ),
+
+    email: translate("footer.email", "Email"),
+
+    address: translate(
+      "footer.address",
+      language === "en" ? "Address" : "Địa chỉ",
+    ),
+
+    about: translate(
+      "footer.about",
+      language === "en" ? "About SportHub" : "Về SportHub",
+    ),
+
+    explore: translate(
+      "footer.explore",
+      language === "en" ? "Explore" : "Khám phá",
+    ),
+
+    policies: translate(
+      "footer.policies",
+      language === "en" ? "General Policies" : "Chính sách chung",
+    ),
+
+    links: {
+      platform: translate(
+        "footer.links.platform",
+        language === "en" ? "About the Platform" : "Giới thiệu nền tảng",
+      ),
+
+      partnership: translate(
+        "footer.links.partnership",
+        language === "en" ? "Business & Partnership" : "Liên hệ hợp tác",
+      ),
+
+      sizeGuide: translate(
+        "footer.links.sizeGuide",
+        language === "en" ? "Size Guide" : "Hướng dẫn chọn Size",
+      ),
+
+      customerService: translate(
+        "footer.links.customerService",
+        language === "en" ? "Customer Service" : "Chăm sóc khách hàng",
+      ),
+
+      products: translate(
+        "footer.links.products",
+        language === "en" ? "Official Products" : "Sản phẩm chính hãng",
+      ),
+
+      booking: translate(
+        "footer.links.booking",
+        language === "en" ? "Book a Court" : "Đặt sân nhanh chóng",
+      ),
+
+      community: translate(
+        "footer.links.community",
+        language === "en" ? "Sports Community" : "Cộng đồng thể thao",
+      ),
+
+      blog: translate(
+        "footer.links.blog",
+        language === "en" ? "News & Blog" : "Tin tức & Blog",
+      ),
+
+      privacy: translate(
+        "footer.links.privacy",
+        language === "en" ? "Privacy Policy" : "Chính sách bảo mật",
+      ),
+
+      returns: translate(
+        "footer.links.returns",
+        language === "en" ? "Return & Refund Policy" : "Chính sách đổi trả",
+      ),
+
+      pricing: translate(
+        "footer.links.pricing",
+        language === "en" ? "Pricing Policy" : "Chính sách giá",
+      ),
+
+      shipping: translate(
+        "footer.links.shipping",
+        language === "en" ? "Shipping Policy" : "Chính sách giao hàng",
+      ),
+
+      payment: translate(
+        "footer.links.payment",
+        language === "en"
+          ? "Payment & Refund Policy"
+          : "Chính sách thanh toán & hoàn tiền",
+      ),
+    },
+
+    copyright: translate(
+      "footer.copyright",
+      language === "en"
+        ? "© 2026 SportHub. All rights reserved."
+        : "© 2026 SportHub. Đã đăng ký bản quyền.",
+    ),
+  };
+
+  /* =======================================================
+     RENDER
+     ======================================================= */
+
   return (
     <footer className="zosan-footer">
-      <div className="footer-container">
-        
-        <div className="footer-grid">
-          {/* Cột 1: Thông tin thương hiệu */}
-          <div className="footer-col brand-col">
-            <a className="footer-brand" href="/">
-              <img src="/logo.png" alt="ZoSan Logo" className="footer-logo-img" />
-              <div className="logo-container">
-                <span className="brand-text">ZoSan</span>
-                <span className="brand-subtext">Hệ sinh thái Thể thao O2O</span>
-              </div>
-            </a>
-            <p className="contact-org">CÔNG TY CỔ PHẦN CÔNG NGHỆ ZOSAN</p>
-            <p>Hotline: 0945 669 525</p>
-            <p>Email: <a href="mailto:hello@zosan.vn">zosan@gmail.com</a></p>
-            <p>Địa chỉ: Số 39 Trần Quang Diệu, Khóm 7, Phường An Xuyên, Thành phố Cà Mau</p>
-            
-            <div className="footer-social">
-              <a href="#"><FaFacebook size={18} /></a>
-              <a href="#"><FaInstagram size={18} /></a>
-              <a href="#"><FaTwitter size={18} /></a>
-              <a href="#"><FaYoutube size={18} /></a>
+      <div className="zosan-footer-container">
+        <div className="zosan-footer-grid">
+          {/* =================================================
+              BRAND
+          ================================================= */}
+
+          <div className="zosan-footer-col zosan-footer-brand-col">
+            <Link className="zosan-footer-brand" to="/" aria-label="SportHub">
+              <span className="zosan-footer-logo-wrap">
+                <img
+                  src="/logo.png"
+                  alt="SportHub Logo"
+                  className="zosan-footer-logo"
+                  draggable="false"
+                />
+              </span>
+
+              <span className="zosan-footer-brand-text">
+                <span className="zosan-footer-brand-name">SportHub</span>
+
+                <span className="zosan-footer-brand-subtext">
+                  {footer.brandSubtext}
+                </span>
+              </span>
+            </Link>
+
+            <p className="zosan-footer-org">{footer.company}</p>
+
+            <p>
+              {footer.hotline}:{" "}
+              <a href="tel:0945669525" className="zosan-footer-inline-link">
+                0945 669 525
+              </a>
+            </p>
+
+            <p>
+              {footer.email}:{" "}
+              <a
+                href="mailto:zosan@gmail.com"
+                className="zosan-footer-inline-link"
+              >
+                zosan@gmail.com
+              </a>
+            </p>
+
+            <p>
+              {footer.address}: Số 39 Trần Quang Diệu, Khóm 7, Phường An Xuyên,
+              Thành phố Cà Mau
+            </p>
+
+            <div
+              className="zosan-footer-social"
+              aria-label="SportHub Social Media"
+            >
+              <a
+                href="#"
+                className="zosan-footer-social-link"
+                aria-label="Facebook"
+                onClick={(event) => event.preventDefault()}
+              >
+                <FaFacebook size={17} />
+              </a>
+
+              <a
+                href="#"
+                className="zosan-footer-social-link"
+                aria-label="Instagram"
+                onClick={(event) => event.preventDefault()}
+              >
+                <FaInstagram size={17} />
+              </a>
+
+              <a
+                href="#"
+                className="zosan-footer-social-link"
+                aria-label="Twitter"
+                onClick={(event) => event.preventDefault()}
+              >
+                <FaTwitter size={17} />
+              </a>
+
+              <a
+                href="#"
+                className="zosan-footer-social-link"
+                aria-label="YouTube"
+                onClick={(event) => event.preventDefault()}
+              >
+                <FaYoutube size={17} />
+              </a>
             </div>
           </div>
 
-          {/* Cột 2: Về hệ thống */}
-          <div className="footer-col">
-            <h5>Về ZoSan</h5>
+          {/* =================================================
+              ABOUT
+          ================================================= */}
+
+          <div className="zosan-footer-col">
+            <h5>{footer.about}</h5>
+
             <ul>
-              <li><Link to="/about" state={{ tab: "gioi-thieu" }}>Giới thiệu nền tảng</Link></li>
-              <li><Link to="/about" state={{ tab: "lien-he" }}>Liên hệ hợp tác</Link></li>
-              <li><Link to="/about" state={{ tab: "Size" }}>Hướng dẫn chọn Size</Link></li>
-              <li><Link to="/about" state={{ tab: "CSKH" }}>Chăm sóc khách hàng</Link></li>
+              <li>
+                <Link
+                  to="/about"
+                  state={{
+                    tab: "gioi-thieu",
+                  }}
+                >
+                  {footer.links.platform}
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/about"
+                  state={{
+                    tab: "lien-he",
+                  }}
+                >
+                  {footer.links.partnership}
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/about"
+                  state={{
+                    tab: "Size",
+                  }}
+                >
+                  {footer.links.sizeGuide}
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/about"
+                  state={{
+                    tab: "CSKH",
+                  }}
+                >
+                  {footer.links.customerService}
+                </Link>
+              </li>
             </ul>
           </div>
 
-          {/* Cột 3: Dịch vụ & Khám phá */}
-          <div className="footer-col">
-            <h5>Khám phá</h5>
+          {/* =================================================
+              EXPLORE
+          ================================================= */}
+
+          <div className="zosan-footer-col">
+            <h5>{footer.explore}</h5>
+
             <ul>
-              <li><Link to="/products">Sản phẩm chính hãng</Link></li>
-              <li><Link to="/booking">Đặt sân nhanh chóng</Link></li>
-              <li><Link to="/community">Cộng đồng thể thao</Link></li>
-              <li><Link to="/blog">Tin tức & Blog</Link></li>
+              <li>
+                <Link to="/products">{footer.links.products}</Link>
+              </li>
+
+              <li>
+                <Link to="/booking">{footer.links.booking}</Link>
+              </li>
+
+              <li>
+                <Link to="/community">{footer.links.community}</Link>
+              </li>
+
+              <li>
+                <Link to="/blog">{footer.links.blog}</Link>
+              </li>
             </ul>
           </div>
 
-          {/* Cột 4: Chính sách */}
-          <div className="footer-col">
-            <h5>Chính sách chung</h5>
+          {/* =================================================
+              POLICIES
+          ================================================= */}
+
+          <div className="zosan-footer-col">
+            <h5>{footer.policies}</h5>
+
             <ul>
-              <li><Link to="/about" state={{ tab: "bao-mat" }}>Chính sách bảo mật</Link></li>
-              <li><Link to="/about" state={{ tab: "doi-tra" }}>Chính sách đổi trả</Link></li>
-              <li><Link to="/about" state={{ tab: "gia" }}>Chính sách giá</Link></li>
-              <li><Link to="/about" state={{ tab: "giao-hang" }}>Chính sách giao hàng</Link></li>
-              <li><Link to="/about" state={{ tab: "thanh-toan" }}>Chính sách thanh toán & hoàn tiền</Link></li>
+              <li>
+                <Link
+                  to="/about"
+                  state={{
+                    tab: "bao-mat",
+                  }}
+                >
+                  {footer.links.privacy}
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/about"
+                  state={{
+                    tab: "doi-tra",
+                  }}
+                >
+                  {footer.links.returns}
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/about"
+                  state={{
+                    tab: "gia",
+                  }}
+                >
+                  {footer.links.pricing}
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/about"
+                  state={{
+                    tab: "giao-hang",
+                  }}
+                >
+                  {footer.links.shipping}
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/about"
+                  state={{
+                    tab: "thanh-toan",
+                  }}
+                >
+                  {footer.links.payment}
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
 
-        {/* Phần đáy Footer */}
-        <div className="footer-bottom">
-          <p>© 2026 ZoSan. Đã đăng ký bản quyền.</p>
+        {/* =================================================
+            BOTTOM
+        ================================================= */}
+
+        <div className="zosan-footer-bottom">
+          <p>{footer.copyright}</p>
         </div>
-        
       </div>
     </footer>
   );

@@ -1,5 +1,5 @@
 /* ============================================================
-   ZoSan — theme tokens
+   SportHub — theme tokens
    ============================================================ */
 .zosan-home {
   --bg: #030711;
@@ -15,7 +15,12 @@
   position: relative;
   min-height: 100vh;
   padding-top: 100px; /* Thêm padding-top 100px để tránh bị Header fixed đè lên */
-  background: radial-gradient(ellipse at 75% 30%, #06162e 0%, var(--bg) 55%, #010308 100%);
+  background: radial-gradient(
+    ellipse at 75% 30%,
+    #06162e 0%,
+    var(--bg) 55%,
+    #010308 100%
+  );
   color: var(--ink);
   overflow-x: clip;
   font-family: "Inter", "Segoe UI", sans-serif;
@@ -31,12 +36,12 @@
   grid-template-columns: minmax(340px, 560px) 1fr;
   gap: 40px;
   align-items: center;
-  padding: 20px 48px 20px 68px;;
+  padding: 20px 48px 20px 68px;
   max-width: 1600px;
   margin: 0 auto;
 }
 .hero-left {
-  margin-top: -40px; 
+  margin-top: -40px;
 }
 .hero-left h1 {
   font-size: clamp(34px, 4.2vw, 52px);
@@ -54,7 +59,11 @@
   margin-bottom: 32px;
 }
 
-.hero-cta { display: flex; gap: 14px; margin-bottom: 44px; }
+.hero-cta {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 44px;
+}
 
 .btn-primary {
   display: inline-flex;
@@ -68,9 +77,11 @@
   border-radius: 12px;
   border: none;
   cursor: pointer;
-  transition: transform .15s ease;
+  transition: transform 0.15s ease;
 }
-.btn-primary:hover { transform: translateY(-1px); }
+.btn-primary:hover {
+  transform: translateY(-1px);
+}
 
 .btn-outline {
   display: inline-flex;
@@ -88,7 +99,8 @@
 .play-dot {
   display: grid;
   place-items: center;
-  width: 26px; height: 26px;
+  width: 26px;
+  height: 26px;
   border-radius: 999px;
   background: var(--green);
   color: #06101f;
@@ -96,31 +108,72 @@
 
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0,1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
   margin-bottom: 40px;
 }
-.feature-item { display: flex; flex-direction: column; gap: 10px; }
+.feature-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .feature-icon {
   display: grid;
   place-items: center;
-  width: 44px; height: 44px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
-  background: rgba(53,208,255,0.08);
+  background: rgba(53, 208, 255, 0.08);
   border: 1px solid var(--card-border);
   color: var(--cyan);
 }
-.feature-label { font-size: 12.5px; color: var(--ink-dim); line-height: 1.4; }
+.feature-label {
+  font-size: 12.5px;
+  color: var(--ink-dim);
+  line-height: 1.4;
+}
 
-.stats-row { display: flex; gap: 40px; margin-bottom: 34px; }
-.stat-item { display: flex; flex-direction: column; }
-.stat-value { font-size: 24px; font-weight: 800; color: var(--green); }
-.stat-label { font-size: 12px; color: var(--ink-dim); margin-top: 2px; }
+.stats-row {
+  display: flex;
+  gap: 40px;
+  margin-bottom: 34px;
+}
+.stat-item {
+  display: flex;
+  flex-direction: column;
+}
+.stat-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--green);
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--ink-dim);
+  margin-top: 2px;
+}
 
-.partners-row { border-top: 1px solid rgba(255,255,255,0.08); padding-top: 22px; }
-.partners-label { display: block; font-size: 12px; color: var(--ink-dim); margin-bottom: 12px; }
-.partners-logos { display: flex; gap: 26px; flex-wrap: wrap; }
-.partner-logo { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: #5c6d88; }
+.partners-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 22px;
+}
+.partners-label {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-dim);
+  margin-bottom: 12px;
+}
+.partners-logos {
+  display: flex;
+  gap: 26px;
+  flex-wrap: wrap;
+}
+.partner-logo {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #5c6d88;
+}
 
 /* ============================================================
    Rotating cylinder rig (Hệ thống Khối trụ 3D)
@@ -130,12 +183,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-top: 15px; 
-  padding-bottom: 10px; 
-  margin-top: -40px; 
+  padding-top: 15px;
+  padding-bottom: 10px;
+  margin-top: -40px;
   perspective: 1600px;
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 15%,
+    black 85%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 15%,
+    black 85%,
+    transparent 100%
+  );
 }
 
 .rig-stack {
@@ -154,14 +219,15 @@
 .rig-ring-block {
   position: relative;
   width: 100%;
-  height: 330px; 
+  height: 330px;
   border-radius: 24px;
   transform-style: preserve-3d;
 }
 
 .ring-label {
   position: absolute;
-  top: 14px; left: 50%;
+  top: 14px;
+  left: 50%;
   /* Đẩy nhãn ra phía trước 60px để không bị khối 3D chém vào */
   transform: translateX(-50%) translateZ(60px);
   z-index: 30;
@@ -184,10 +250,11 @@
   pointer-events: auto;
   display: grid;
   place-items: center;
-  width: 20px; height: 20px;
+  width: 20px;
+  height: 20px;
   border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.15);
-  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--ink-dim);
   cursor: pointer;
 }
@@ -202,8 +269,10 @@
 /* === BỘ KHUNG ĐỒ HỌA HÌNH TRỤ 3D === */
 .cylinder-glass {
   position: absolute;
-  top: 50%; left: 50%;
-  width: 100%; height: 100%;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
   transform: translate(-50%, -50%);
   transform-style: preserve-3d;
   pointer-events: none;
@@ -211,11 +280,12 @@
 
 .cylinder-rim {
   position: absolute;
-  top: 50%; left: 50%;
+  top: 50%;
+  left: 50%;
   border-radius: 50%;
   border: 2px solid rgba(53, 208, 255, 0.5);
-  box-shadow: 
-    0 0 20px rgba(53, 208, 255, 0.3), 
+  box-shadow:
+    0 0 20px rgba(53, 208, 255, 0.3),
     inset 0 0 20px rgba(53, 208, 255, 0.3);
   transform-style: preserve-3d;
 }
@@ -230,10 +300,12 @@
 
 .cylinder-body {
   position: absolute;
-  top: 50%; left: 50%;
+  top: 50%;
+  left: 50%;
   height: 290px;
   transform: translate(-50%, -50%);
-  background: linear-gradient(90deg,
+  background: linear-gradient(
+    90deg,
     rgba(53, 208, 255, 0) 0%,
     rgba(53, 208, 255, 0.05) 15%,
     rgba(53, 208, 255, 0.15) 50%,
@@ -247,14 +319,17 @@
 
 .ring {
   position: absolute;
-  top: 50%; left: 50%;
-  width: 0; height: 0;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
   transform-style: preserve-3d;
 }
 
 .ring-card {
   position: absolute;
-  top: 50%; left: 50%;
+  top: 50%;
+  left: 50%;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -265,37 +340,80 @@
   border: 1px solid var(--card-border);
   border-radius: 18px;
   backdrop-filter: blur(10px);
-  box-shadow: 0 0 30px rgba(53,208,255,0.08), inset 0 1px 0 rgba(255,255,255,0.06);
+  box-shadow:
+    0 0 30px rgba(53, 208, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 /* Product card */
-.product-card { padding: 16px; display: flex; flex-direction: column; }
-.brand-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--cyan); }
-.product-name { font-size: 14px; font-weight: 700; margin: 4px 0 2px; }
-.product-desc { font-size: 11.5px; color: var(--ink-dim); margin-bottom: 10px; }
+.product-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.brand-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--cyan);
+}
+.product-name {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 4px 0 2px;
+}
+.product-desc {
+  font-size: 11.5px;
+  color: var(--ink-dim);
+  margin-bottom: 10px;
+}
 .product-img {
-  height: 140px; 
+  height: 140px;
   border-radius: 12px;
-  background: radial-gradient(circle at 50% 40%, rgba(53,208,255,0.12), transparent 70%);
-  display: flex; 
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgba(53, 208, 255, 0.12),
+    transparent 70%
+  );
+  display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 12px;
-  overflow: hidden; 
+  overflow: hidden;
 }
 
-.product-img img { 
+.product-img img {
   width: 100%;
-  height: 100%; 
-  object-fit: contain; 
-  padding: 8px; 
+  height: 100%;
+  object-fit: contain;
+  padding: 8px;
 }
-.product-footer { display: flex; align-items: center; justify-content: space-between; }
-.product-price { font-size: 13.5px; font-weight: 700; }
-.product-rating { display: flex; align-items: center; gap: 2px; color: var(--green); }
-.star-filled { color: var(--green); }
-.star-empty { color: rgba(255,255,255,0.2); }
-.rating-count { font-size: 10.5px; color: var(--ink-dim); margin-left: 4px; }
+.product-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.product-price {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.product-rating {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--green);
+}
+.star-filled {
+  color: var(--green);
+}
+.star-empty {
+  color: rgba(255, 255, 255, 0.2);
+}
+.rating-count {
+  font-size: 10.5px;
+  color: var(--ink-dim);
+  margin-left: 4px;
+}
 
 /* Court card */
 .court-card {
@@ -306,25 +424,54 @@
   position: relative;
 }
 .court-overlay {
-  position: absolute; inset: 0;
-  display: flex; flex-direction: column; justify-content: space-between;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   padding: 14px;
-  background: linear-gradient(180deg, rgba(3,8,18,0.15) 0%, rgba(3,8,18,0.15) 40%, rgba(3,8,18,0.92) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(3, 8, 18, 0.15) 0%,
+    rgba(3, 8, 18, 0.15) 40%,
+    rgba(3, 8, 18, 0.92) 100%
+  );
 }
-.court-header { display: flex; align-items: center; justify-content: space-between; }
-.court-name { font-size: 13.5px; font-weight: 700; }
+.court-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.court-name {
+  font-size: 13.5px;
+  font-weight: 700;
+}
 .court-status {
   font-size: 10px;
   font-weight: 700;
   color: var(--green);
-  background: rgba(55,227,154,0.12);
-  border: 1px solid rgba(55,227,154,0.4);
+  background: rgba(55, 227, 154, 0.12);
+  border: 1px solid rgba(55, 227, 154, 0.4);
   padding: 3px 8px;
   border-radius: 999px;
 }
-.court-time, .court-location { font-size: 10.5px; color: var(--ink-dim); margin: 0 0 2px; }
-.court-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
-.court-price { font-size: 13px; font-weight: 700; color: var(--cyan); }
+.court-time,
+.court-location {
+  font-size: 10.5px;
+  color: var(--ink-dim);
+  margin: 0 0 2px;
+}
+.court-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.court-price {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cyan);
+}
 .court-btn {
   font-size: 11.5px;
   font-weight: 700;
@@ -342,9 +489,14 @@
   height: 90px;
   margin-top: 10px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(53,208,255,0.4) 0%, rgba(53,208,255,0.05) 50%, transparent 70%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(53, 208, 255, 0.4) 0%,
+    rgba(53, 208, 255, 0.05) 50%,
+    transparent 70%
+  );
   filter: blur(4px);
-  transform: rotateX(70deg); 
+  transform: rotateX(70deg);
 }
 
 /* Side icon rails */
@@ -357,27 +509,41 @@
 .rail-btn {
   display: grid;
   place-items: center;
-  width: 42px; height: 42px;
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
   border: 1px solid var(--card-border);
-  background: rgba(6,14,30,0.6);
+  background: rgba(6, 14, 30, 0.6);
   color: var(--ink-dim);
   backdrop-filter: blur(6px);
   cursor: pointer;
-  transition: color .2s, border-color .2s;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
 }
-.rail-btn:hover { color: var(--cyan); border-color: var(--cyan-soft); }
+.rail-btn:hover {
+  color: var(--cyan);
+  border-color: var(--cyan-soft);
+}
 
 /* Dừng xoay khi hover chuột */
-.rig-ring-block:hover .ring { animation-play-state: paused; }
+.rig-ring-block:hover .ring {
+  animation-play-state: paused;
+}
 
 /* ============================================================
    Responsive
    ============================================================ */
 @media (max-width: 1100px) {
-  .zosan-hero { grid-template-columns: 1fr; }
-  .hero-rig { display: none; }
-  .feature-grid { grid-template-columns: repeat(2, 1fr); }
+  .zosan-hero {
+    grid-template-columns: 1fr;
+  }
+  .hero-rig {
+    display: none;
+  }
+  .feature-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 /* ============================================================
    Banner Section
@@ -385,8 +551,8 @@
 .home-banner-section {
   width: 100%;
   max-width: 1200px;
-  margin: 40px auto 60px; 
-  padding: 0 48px; 
+  margin: 40px auto 60px;
+  padding: 0 48px;
   display: flex;
   justify-content: center;
 }
@@ -394,9 +560,9 @@
 .home-banner-img {
   width: 100%;
   height: auto;
-  border-radius: 28px; 
-  object-fit: cover; 
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3); 
+  border-radius: 28px;
+  object-fit: cover;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
 }
 
 /* Responsive cho màn hình điện thoại/tablet */
@@ -406,7 +572,7 @@
     margin: 30px auto 40px;
   }
   .home-banner-img {
-    border-radius: 20px; 
+    border-radius: 20px;
   }
 }
 
@@ -415,10 +581,10 @@
   display: flex;
   align-items: center;
   flex-direction: row;
-  flex-wrap: wrap; 
-  gap: 16px;       
+  flex-wrap: wrap;
+  gap: 16px;
   margin-top: 24px;
-  margin-bottom: 40px; 
+  margin-bottom: 40px;
 }
 
 /* Nút "Khám phá ngay" màu trắng */
@@ -441,7 +607,7 @@
 .btn-login-hero {
   background-color: transparent;
   color: #ffffff;
-  border: 1px solid #10b981; 
+  border: 1px solid #10b981;
   border-radius: 12px;
   padding: 12px 28px;
   font-weight: 600;
@@ -453,7 +619,7 @@
   transition: all 0.2s;
 }
 
-.btn-explore:hover, 
+.btn-explore:hover,
 .btn-login-hero:hover {
   opacity: 0.8;
 }

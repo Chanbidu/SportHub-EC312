@@ -16,7 +16,7 @@ function loadGoogleIdentityScript() {
     }
 
     const existingScript = document.querySelector(
-      `script[src="${GOOGLE_SCRIPT_SRC}"]`
+      `script[src="${GOOGLE_SCRIPT_SRC}"]`,
     );
 
     if (existingScript) {
@@ -201,7 +201,7 @@ export default function AuthModal({ isOpen, onClose }) {
 
       if (!res.ok || !data.success) {
         throw new Error(
-          data.message || "Đăng nhập bằng Google thất bại. Vui lòng thử lại."
+          data.message || "Đăng nhập bằng Google thất bại. Vui lòng thử lại.",
         );
       }
 
@@ -247,7 +247,10 @@ export default function AuthModal({ isOpen, onClose }) {
         throw new Error(data.message || "Đăng nhập thất bại.");
       }
 
-      setMessage({ type: "success", text: data.message || "Đăng nhập thành công!" });
+      setMessage({
+        type: "success",
+        text: data.message || "Đăng nhập thành công!",
+      });
 
       setTimeout(() => {
         onClose?.();
@@ -365,8 +368,7 @@ export default function AuthModal({ isOpen, onClose }) {
       setMessage({
         type: "success",
         text:
-          data.message ||
-          "Đã gửi email khôi phục! Kiểm tra hộp thư của bạn.",
+          data.message || "Đã gửi email khôi phục! Kiểm tra hộp thư của bạn.",
       });
       setResetEmailInput("");
     } catch (error) {
@@ -396,8 +398,7 @@ export default function AuthModal({ isOpen, onClose }) {
           marginBottom: "15px",
           borderRadius: "8px",
           fontSize: "14px",
-          backgroundColor:
-            message.type === "error" ? "#fee2e2" : "#dcfce3",
+          backgroundColor: message.type === "error" ? "#fee2e2" : "#dcfce3",
           color: message.type === "error" ? "#b91c1c" : "#166534",
         }}
       >
@@ -530,9 +531,7 @@ export default function AuthModal({ isOpen, onClose }) {
                             className="eye-toggle"
                             onClick={() => setShowLoginPwd((value) => !value)}
                             aria-label={
-                              showLoginPwd
-                                ? "Ẩn mật khẩu"
-                                : "Hiển thị mật khẩu"
+                              showLoginPwd ? "Ẩn mật khẩu" : "Hiển thị mật khẩu"
                             }
                           >
                             <img
@@ -627,9 +626,7 @@ export default function AuthModal({ isOpen, onClose }) {
                             opacity: googleButtonReady ? 0.01 : 0,
                             overflow: "hidden",
                             borderRadius: "inherit",
-                            pointerEvents: googleButtonReady
-                              ? "auto"
-                              : "none",
+                            pointerEvents: googleButtonReady ? "auto" : "none",
                           }}
                         />
                       )}
@@ -667,7 +664,7 @@ export default function AuthModal({ isOpen, onClose }) {
                   <div className="auth-container">
                     <div className="auth-header">
                       <h1>Tạo tài khoản mới</h1>
-                      <p>Bắt đầu hành trình cùng hệ sinh thái ZoSan</p>
+                      <p>Bắt đầu hành trình cùng hệ sinh thái SportHub</p>
                     </div>
 
                     <AlertMessage />
@@ -683,7 +680,9 @@ export default function AuthModal({ isOpen, onClose }) {
                                 type="text"
                                 placeholder="Tên"
                                 value={regFirstName}
-                                onChange={(e) => setRegFirstName(e.target.value)}
+                                onChange={(e) =>
+                                  setRegFirstName(e.target.value)
+                                }
                                 autoComplete="given-name"
                                 required
                               />
@@ -773,7 +772,9 @@ export default function AuthModal({ isOpen, onClose }) {
                           <button
                             type="button"
                             className="eye-toggle"
-                            onClick={() => setShowSignupRePwd((value) => !value)}
+                            onClick={() =>
+                              setShowSignupRePwd((value) => !value)
+                            }
                             aria-label={
                               showSignupRePwd
                                 ? "Ẩn mật khẩu"
@@ -817,7 +818,9 @@ export default function AuthModal({ isOpen, onClose }) {
                   <div className="auth-container">
                     <div className="auth-header">
                       <h1>Quên mật khẩu</h1>
-                      <p>Nhập email đăng ký để nhận hướng dẫn đặt lại mật khẩu</p>
+                      <p>
+                        Nhập email đăng ký để nhận hướng dẫn đặt lại mật khẩu
+                      </p>
                     </div>
 
                     <AlertMessage />
@@ -877,8 +880,8 @@ export default function AuthModal({ isOpen, onClose }) {
                         <div className="testi-info">
                           <p className="testi-name">Trần Hải Yến</p>
                           <p className="testi-text">
-                            Nền tảng tuyệt vời! Trải nghiệm người dùng mượt mà và
-                            các tính năng rất hữu ích.
+                            Nền tảng tuyệt vời! Trải nghiệm người dùng mượt mà
+                            và các tính năng rất hữu ích.
                           </p>
                         </div>
                       </div>

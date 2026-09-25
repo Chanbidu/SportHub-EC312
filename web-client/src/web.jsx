@@ -1,15 +1,28 @@
-import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import React from "react";
+import { Routes, Route } from "react-router-dom";
 
-import Home from './pages/home.jsx'; 
-import About from './pages/about.jsx'; 
+import Home from "./pages/home.jsx";
+import About from "./pages/about.jsx";
 import RedirectPage from "./pages/redirect.jsx";
+import Profile from "./pages/profile.jsx";
+import Settings from "./pages/settings.jsx";
+import Products from "./pages/products/Products.jsx";
+import ProductDetail from "./pages/products/ProductDetail.jsx";
+import Cart from "./pages/products/Cart.jsx";
+import Chatbox from "./pages/components/ChatBox.jsx";
+
 export default function Web() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/redirect" element={<RedirectPage />} />
       <Route path="/about" element={<About />} />
+      <Route path="/profile" element={<Profile />} />
+      <Route path="/settings" element={<Settings />} />
+      <Route path="/products" element={<Products />} />
+      <Route path="/products/:slug" element={<ProductDetail />} />
+      <Route path="/cart" element={<Cart />} />
+      <Route path="/chat" element={<Chatbox />} />
     </Routes>
   );
 }

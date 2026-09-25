@@ -1,56 +1,143 @@
 <?php
+
 declare(strict_types=1);
 
-// server-api/controllers/auth-controller.php
-//
-// ZoSan authentication controller.
-// Database users PK: user_id
-// Local password column: password_hash
-// Google identity: google_id
-// Session-based authentication.
+/**
+ * ============================================================
+ * ZoSan - Authentication Controller
+ * ============================================================
+ *
+ * Chức năng:
+ * - Đăng ký tài khoản bằng email/password
+ * - Gửi email xác thực tài khoản
+ * - Đăng nhập email/password
+ * - Đăng nhập Google Identity Services
+ * - Lấy user hiện tại từ PHP Session
+ * - Xác thực email
+ * - Đăng xuất
+ *
+ * Reset password được tách riêng sang:
+ * server-api/controllers/reset-controller.php
+ *
+ * Database:
+ * - Primary key: user_id
+ * - Password: password_hash
+ * - Google ID: google_id
+ * - Avatar: avatar_url
+ *
+ * Authentication:
+ * - PHP native session
+ * ============================================================
+ */
+
+
+/* ============================================================
+ * 1. START SESSION
+ * ============================================================ */
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+
+/* ============================================================
+ * 2. LOAD DEPENDENCIES
+ * ============================================================ */
+
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../database/config.php';
 
-/* =========================
- * Common helpers
- * ========================= */
 
+/* ============================================================
+ * 3. COMMON HELPERS
+ * ============================================================ */
+
+
+/**
+ * Đọc JSON body.
+ */
 function getJsonInput(): array
 {
     $raw = file_get_contents('php://input');
 
-    if ($raw === false || trim($raw) === '') {
+    if (
+        $raw === false ||
+        trim($raw) === ''
+    ) {
         return [];
     }
 
-    $data = json_decode($raw, true);
-    return is_array($data) ? $data : [];
+    $data = json_decode(
+        $raw,
+        true
+    );
+
+    return is_array($data)
+        ? $data
+        : [];
 }
 
+
+/**
+ * Lấy dữ liệu login/register.
+ */
 function getAuthInput(): array
 {
     $input = getJsonInput();
 
     return [
-        'first_name' => trim((string)($input['first_name'] ?? '')),
-        'last_name'  => trim((string)($input['last_name'] ?? '')),
-        'email'      => trim((string)($input['email'] ?? '')),
-        'password'   => (string)($input['password'] ?? ''),
+        'first_name' =>
+        trim(
+            (string)(
+                $input['first_name']
+                ?? ''
+            )
+        ),
+
+        'last_name' =>
+        trim(
+            (string)(
+                $input['last_name']
+                ?? ''
+            )
+        ),
+
+        'email' =>
+        strtolower(
+            trim(
+                (string)(
+                    $input['email']
+                    ?? ''
+                )
+            )
+        ),
+
+        'password' =>
+        (string)(
+            $input['password']
+            ?? ''
+        ),
     ];
 }
 
+
+/**
+ * Trả response JSON thống nhất.
+ */
 function sendJsonResponse(
     bool $success,
     string $message,
     array $data = [],
     int $statusCode = 200
 ): never {
-    http_response_code($statusCode);
+
+    http_response_code(
+        $statusCode
+    );
+
+    header(
+        'Content-Type: application/json; charset=utf-8'
+    );
 
     echo json_encode(
         [
@@ -58,224 +145,739 @@ function sendJsonResponse(
             'message' => $message,
             'data' => $data,
         ],
-        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        JSON_UNESCAPED_UNICODE |
+            JSON_UNESCAPED_SLASHES
     );
 
     exit;
 }
 
-function getUserById(PDO $conn, int $userId): ?array
-{
-    $stmt = $conn->prepare(
-        'SELECT * FROM users WHERE user_id = :user_id LIMIT 1'
-    );
-    $stmt->execute(['user_id' => $userId]);
 
-    $user = $stmt->fetch();
+/**
+ * Tìm user theo user_id.
+ */
+function getUserById(
+    PDO $conn,
+    int $userId
+): ?array {
+
+    $stmt = $conn->prepare(
+        'SELECT *
+         FROM users
+         WHERE user_id = :user_id
+         LIMIT 1'
+    );
+
+    $stmt->execute(
+        [
+            'user_id' => $userId,
+        ]
+    );
+
+    $user =
+        $stmt->fetch();
+
     return $user ?: null;
 }
 
-function getUserByEmail(PDO $conn, string $email): ?array
-{
-    $stmt = $conn->prepare(
-        'SELECT * FROM users WHERE email = :email LIMIT 1'
-    );
-    $stmt->execute(['email' => $email]);
 
-    $user = $stmt->fetch();
+/**
+ * Tìm user theo email.
+ */
+function getUserByEmail(
+    PDO $conn,
+    string $email
+): ?array {
+
+    $stmt = $conn->prepare(
+        'SELECT *
+         FROM users
+         WHERE email = :email
+         LIMIT 1'
+    );
+
+    $stmt->execute(
+        [
+            'email' =>
+            strtolower(
+                trim($email)
+            ),
+        ]
+    );
+
+    $user =
+        $stmt->fetch();
+
     return $user ?: null;
 }
 
-function getUserByGoogleId(PDO $conn, string $googleId): ?array
-{
-    $stmt = $conn->prepare(
-        'SELECT * FROM users WHERE google_id = :google_id LIMIT 1'
-    );
-    $stmt->execute(['google_id' => $googleId]);
 
-    $user = $stmt->fetch();
+/**
+ * Tìm user theo Google ID.
+ */
+function getUserByGoogleId(
+    PDO $conn,
+    string $googleId
+): ?array {
+
+    $stmt = $conn->prepare(
+        'SELECT *
+         FROM users
+         WHERE google_id = :google_id
+         LIMIT 1'
+    );
+
+    $stmt->execute(
+        [
+            'google_id' =>
+            $googleId,
+        ]
+    );
+
+    $user =
+        $stmt->fetch();
+
     return $user ?: null;
 }
 
-function formatUserResponse(array $user): array
-{
+
+/**
+ * Chỉ trả các trường an toàn cho frontend.
+ *
+ * Không trả password_hash,
+ * reset_token_hash,
+ * account_activation_hash...
+ */
+function formatUserResponse(
+    array $user
+): array {
+
     return [
-        'id' => isset($user['user_id']) ? (int)$user['user_id'] : null,
-        'first_name' => $user['first_name'] ?? '',
-        'last_name' => $user['last_name'] ?? '',
-        'email' => $user['email'] ?? '',
-        'phone_number' => $user['phone_number'] ?? null,
-        'role' => $user['role'] ?? 'member',
-        'membership_tier' => $user['membership_tier'] ?? 'Bronze',
-        'loyalty_coin' => isset($user['loyalty_coin']) ? (int)$user['loyalty_coin'] : 0,
-        'auth_provider' => $user['auth_provider'] ?? 'local',
-        'avatar_url' => $user['avatar_url'] ?? null,
+        'id' =>
+        isset(
+            $user['user_id']
+        )
+            ? (int)$user['user_id']
+            : null,
+
+        'first_name' =>
+        $user['first_name']
+            ?? '',
+
+        'last_name' =>
+        $user['last_name']
+            ?? '',
+
+        'email' =>
+        $user['email']
+            ?? '',
+
+        'phone_number' =>
+        $user['phone_number']
+            ?? null,
+
+        'role' =>
+        $user['role']
+            ?? 'member',
+
+        'membership_tier' =>
+        $user['membership_tier']
+            ?? 'Bronze',
+
+        'loyalty_coin' =>
+        isset(
+            $user['loyalty_coin']
+        )
+            ? (int)$user['loyalty_coin']
+            : 0,
+
+        'auth_provider' =>
+        $user['auth_provider']
+            ?? 'local',
+
+        'avatar_url' =>
+        $user['avatar_url']
+            ?? null,
     ];
 }
 
-function startAuthenticatedSession(array $user, string $provider): void
-{
-    if (session_status() === PHP_SESSION_NONE) {
+
+/**
+ * Tạo session sau khi login thành công.
+ */
+function startAuthenticatedSession(
+    array $user,
+    string $provider
+): void {
+
+    if (
+        session_status()
+        === PHP_SESSION_NONE
+    ) {
         session_start();
     }
 
+    /*
+     * Đổi session ID để chống session fixation.
+     */
     session_regenerate_id(true);
 
-    $_SESSION['user_id'] = (int)$user['user_id'];
-    $_SESSION['role'] = $user['role'] ?? 'member';
-    $_SESSION['membership_tier'] = $user['membership_tier'] ?? 'Bronze';
-    $_SESSION['auth_provider'] = $provider;
-    $_SESSION['first_name'] = $user['first_name'] ?? '';
-    $_SESSION['last_name'] = $user['last_name'] ?? '';
-    $_SESSION['email'] = $user['email'] ?? '';
+    $_SESSION['user_id'] =
+        (int)$user['user_id'];
+
+    $_SESSION['role'] =
+        $user['role']
+        ?? 'member';
+
+    $_SESSION['membership_tier'] =
+        $user['membership_tier']
+        ?? 'Bronze';
+
+    $_SESSION['auth_provider'] =
+        $provider;
+
+    $_SESSION['first_name'] =
+        $user['first_name']
+        ?? '';
+
+    $_SESSION['last_name'] =
+        $user['last_name']
+        ?? '';
+
+    $_SESSION['email'] =
+        $user['email']
+        ?? '';
 }
 
+
+/**
+ * Tạo token bảo mật.
+ *
+ * Raw token:
+ * -> gửi cho user
+ *
+ * Hash:
+ * -> lưu DB
+ */
 function createToken(): array
 {
-    $token = bin2hex(random_bytes(32));
+    $token =
+        bin2hex(
+            random_bytes(32)
+        );
 
     return [
-        'token' => $token,
-        'hash' => hash('sha256', $token),
+        'token' =>
+        $token,
+
+        'hash' =>
+        hash(
+            'sha256',
+            $token
+        ),
     ];
 }
 
+
+/**
+ * URL public frontend.
+ */
 function frontendBaseUrl(): string
 {
     return rtrim(
-        getenv('FRONTEND_BASE_URL') ?: 'http://localhost',
+        getenv(
+            'FRONTEND_BASE_URL'
+        )
+            ?: 'http://localhost',
         '/'
     );
 }
 
-/* =========================
- * Register
- * ========================= */
+
+/**
+ * Gửi email thông qua:
+ *
+ * server-api/services/mailer.php
+ *
+ * File mailer.php hiện tại của ZoSan
+ * được sử dụng làm mail service.
+ */
+function sendZoSanMail(
+    string $recipient,
+    string $subject,
+    string $htmlBody
+): bool {
+
+    $mailerFile =
+        __DIR__
+        . '/../services/mailer.php';
+
+    if (!is_file($mailerFile)) {
+        throw new RuntimeException(
+            'Không tìm thấy services/mailer.php.'
+        );
+    }
+
+    $mail =
+        require $mailerFile;
+
+    if (!is_object($mail)) {
+        throw new RuntimeException(
+            'Mailer không hợp lệ.'
+        );
+    }
+
+    /*
+     * Tránh recipient cũ bị giữ lại
+     * nếu mailer object được reuse.
+     */
+    if (
+        method_exists(
+            $mail,
+            'clearAllRecipients'
+        )
+    ) {
+        $mail->clearAllRecipients();
+    }
+
+    $mail->addAddress(
+        $recipient
+    );
+
+    $mail->Subject =
+        $subject;
+
+    $mail->isHTML(true);
+
+    $mail->Body =
+        $htmlBody;
+
+    return (bool)$mail->send();
+}
+
+
+/* ============================================================
+ * 4. REGISTER
+ *
+ * POST /api/auth/register
+ * ============================================================ */
 
 function handleRegister(): never
 {
-    $db = new Database();
-    $conn = $db->getConnection();
-    $data = getAuthInput();
+    $data =
+        getAuthInput();
 
-    if ($data['email'] === '' || $data['password'] === '') {
-        sendJsonResponse(false, 'Vui lòng nhập email và mật khẩu.', [], 400);
+    /*
+     * Validate name.
+     */
+    if (
+        $data['first_name']
+        === ''
+    ) {
+        sendJsonResponse(
+            false,
+            'Vui lòng nhập tên.',
+            [],
+            400
+        );
     }
 
-    if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-        sendJsonResponse(false, 'Địa chỉ email không hợp lệ.', [], 400);
+    if (
+        $data['last_name']
+        === ''
+    ) {
+        sendJsonResponse(
+            false,
+            'Vui lòng nhập họ.',
+            [],
+            400
+        );
     }
 
-    if (strlen($data['password']) < 8) {
-        sendJsonResponse(false, 'Mật khẩu phải có ít nhất 8 ký tự.', [], 400);
+    /*
+     * Validate email/password.
+     */
+    if (
+        $data['email']
+        === ''
+        ||
+        $data['password']
+        === ''
+    ) {
+        sendJsonResponse(
+            false,
+            'Vui lòng nhập email và mật khẩu.',
+            [],
+            400
+        );
+    }
+
+    if (
+        !filter_var(
+            $data['email'],
+            FILTER_VALIDATE_EMAIL
+        )
+    ) {
+        sendJsonResponse(
+            false,
+            'Địa chỉ email không hợp lệ.',
+            [],
+            400
+        );
+    }
+
+    if (
+        strlen(
+            $data['password']
+        ) < 8
+    ) {
+        sendJsonResponse(
+            false,
+            'Mật khẩu phải có ít nhất 8 ký tự.',
+            [],
+            400
+        );
     }
 
     try {
-        if (getUserByEmail($conn, $data['email'])) {
-            sendJsonResponse(false, 'Email này đã được đăng ký.', [], 409);
+
+        $db =
+            new Database();
+
+        $conn =
+            $db->getConnection();
+
+        /*
+         * Email đã tồn tại?
+         */
+        if (
+            getUserByEmail(
+                $conn,
+                $data['email']
+            )
+        ) {
+            sendJsonResponse(
+                false,
+                'Email này đã được đăng ký.',
+                [],
+                409
+            );
         }
 
-        $verification = createToken();
-        $passwordHash = password_hash($data['password'], PASSWORD_DEFAULT);
+        /*
+         * Token xác thực email.
+         */
+        $verification =
+            createToken();
 
-        $stmt = $conn->prepare(
-            'INSERT INTO users
-             (first_name, last_name, email, password_hash,
-              account_activation_hash, auth_provider, membership_tier)
-             VALUES
-             (:first_name, :last_name, :email, :password_hash,
-              :account_activation_hash, :auth_provider, :membership_tier)'
+        /*
+         * Hash password.
+         */
+        $passwordHash =
+            password_hash(
+                $data['password'],
+                PASSWORD_DEFAULT
+            );
+
+        if (
+            $passwordHash === false
+        ) {
+            throw new RuntimeException(
+                'Không thể tạo password hash.'
+            );
+        }
+
+        /*
+         * Insert user.
+         */
+        $stmt =
+            $conn->prepare(
+                'INSERT INTO users (
+                    first_name,
+                    last_name,
+                    email,
+                    password_hash,
+                    account_activation_hash,
+                    auth_provider,
+                    membership_tier
+                 )
+                 VALUES (
+                    :first_name,
+                    :last_name,
+                    :email,
+                    :password_hash,
+                    :account_activation_hash,
+                    :auth_provider,
+                    :membership_tier
+                 )'
+            );
+
+        $stmt->execute(
+            [
+                'first_name' =>
+                $data['first_name'],
+
+                'last_name' =>
+                $data['last_name'],
+
+                'email' =>
+                $data['email'],
+
+                'password_hash' =>
+                $passwordHash,
+
+                'account_activation_hash' =>
+                $verification['hash'],
+
+                'auth_provider' =>
+                'local',
+
+                'membership_tier' =>
+                'Bronze',
+            ]
         );
 
-        $stmt->execute([
-            'first_name' => $data['first_name'],
-            'last_name' => $data['last_name'],
-            'email' => $data['email'],
-            'password_hash' => $passwordHash,
-            'account_activation_hash' => $verification['hash'],
-            'auth_provider' => 'local',
-            'membership_tier' => 'Bronze',
-        ]);
-
-        // Mail failure does not cancel registration in local development.
+        /*
+         * Gửi email xác thực.
+         *
+         * Mail lỗi không rollback user trong
+         * môi trường development.
+         */
         try {
-            $mailerFile = __DIR__ . '/../services/mailer.php';
 
-            if (is_file($mailerFile)) {
-                $mail = require $mailerFile;
+            $verificationLink =
+                frontendBaseUrl()
+                . '/redirect?action=verify&token='
+                . urlencode(
+                    $verification['token']
+                );
 
-                if (is_object($mail)) {
-                    $mail->addAddress($data['email']);
-                    $mail->Subject = 'Xác thực tài khoản hệ thống ZoSan';
+            $safeLink =
+                htmlspecialchars(
+                    $verificationLink,
+                    ENT_QUOTES,
+                    'UTF-8'
+                );
 
-                    $verificationLink =
-                        frontendBaseUrl() .
-                        '/redirect?action=verify&token=' .
-                        urlencode($verification['token']);
+            sendZoSanMail(
+                $data['email'],
+                'Xác thực tài khoản hệ thống ZoSan',
+                '
+                <div style="
+                    font-family: Arial, sans-serif;
+                    color: #0f172a;
+                    line-height: 1.6;
+                ">
 
-                    $mail->Body =
-                        'Vui lòng click vào link sau để xác thực tài khoản ZoSan: ' .
-                        htmlspecialchars($verificationLink, ENT_QUOTES, 'UTF-8');
+                    <h2>
+                        Chào mừng bạn đến với ZoSan
+                    </h2>
 
-                    $mail->send();
-                }
-            }
+                    <p>
+                        Cảm ơn bạn đã đăng ký
+                        tài khoản ZoSan.
+                    </p>
+
+                    <p>
+                        Vui lòng xác thực email
+                        để hoàn tất đăng ký.
+                    </p>
+
+                    <p>
+                        <a
+                            href="' . $safeLink . '"
+                            style="
+                                display:inline-block;
+                                padding:12px 20px;
+                                background:#05102b;
+                                color:#ffffff;
+                                text-decoration:none;
+                                border-radius:8px;
+                                font-weight:600;
+                            "
+                        >
+                            Xác thực tài khoản
+                        </a>
+                    </p>
+
+                    <p style="
+                        color:#64748b;
+                        font-size:13px;
+                    ">
+                        Nếu nút trên không hoạt động,
+                        hãy mở liên kết xác thực
+                        trong email.
+                    </p>
+
+                </div>
+                '
+            );
         } catch (Throwable $mailError) {
-            error_log('handleRegister mail error: ' . $mailError->getMessage());
+
+            error_log(
+                'Register mail error: '
+                    . $mailError->getMessage()
+            );
         }
 
         sendJsonResponse(
             true,
-            'Đăng ký thành công! Vui lòng kiểm tra email để xác thực.',
+            'Đăng ký thành công! Vui lòng kiểm tra email để xác thực tài khoản.',
             [],
             201
         );
     } catch (PDOException $e) {
-        error_log('handleRegister: ' . $e->getMessage());
-        sendJsonResponse(false, 'Lỗi hệ thống khi đăng ký.', [], 500);
+
+        error_log(
+            'handleRegister PDO: '
+                . $e->getMessage()
+        );
+
+        if (
+            $e->getCode()
+            === '23000'
+        ) {
+            sendJsonResponse(
+                false,
+                'Email hoặc thông tin tài khoản đã tồn tại.',
+                [],
+                409
+            );
+        }
+
+        sendJsonResponse(
+            false,
+            'Lỗi hệ thống khi đăng ký.',
+            [],
+            500
+        );
+    } catch (Throwable $e) {
+
+        error_log(
+            'handleRegister: '
+                . $e->getMessage()
+        );
+
+        sendJsonResponse(
+            false,
+            'Không thể đăng ký tài khoản.',
+            [],
+            500
+        );
     }
 }
 
-/* =========================
- * Email / password login
- * ========================= */
+
+/* ============================================================
+ * 5. LOCAL LOGIN
+ *
+ * POST /api/auth/login
+ * ============================================================ */
 
 function handleLogin(): never
 {
-    $db = new Database();
-    $conn = $db->getConnection();
-    $data = getAuthInput();
+    $data =
+        getAuthInput();
 
-    if ($data['email'] === '' || $data['password'] === '') {
-        sendJsonResponse(false, 'Vui lòng nhập email và mật khẩu.', [], 400);
+    if (
+        $data['email']
+        === ''
+        ||
+        $data['password']
+        === ''
+    ) {
+        sendJsonResponse(
+            false,
+            'Vui lòng nhập email và mật khẩu.',
+            [],
+            400
+        );
     }
 
-    if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-        sendJsonResponse(false, 'Địa chỉ email không hợp lệ.', [], 400);
+    if (
+        !filter_var(
+            $data['email'],
+            FILTER_VALIDATE_EMAIL
+        )
+    ) {
+        sendJsonResponse(
+            false,
+            'Địa chỉ email không hợp lệ.',
+            [],
+            400
+        );
     }
 
     try {
-        $user = getUserByEmail($conn, $data['email']);
+
+        $db =
+            new Database();
+
+        $conn =
+            $db->getConnection();
+
+        $user =
+            getUserByEmail(
+                $conn,
+                $data['email']
+            );
 
         if (!$user) {
-            sendJsonResponse(false, 'Email hoặc mật khẩu không đúng.', [], 401);
+            sendJsonResponse(
+                false,
+                'Email hoặc mật khẩu không đúng.',
+                [],
+                401
+            );
         }
 
-        if (!empty($user['is_banned'])) {
-            sendJsonResponse(false, 'Tài khoản của bạn đã bị khóa.', [], 403);
-        }
-
+        /*
+         * Banned user.
+         */
         if (
-            empty($user['password_hash']) ||
-            !password_verify($data['password'], $user['password_hash'])
+            !empty($user['is_banned'])
         ) {
-            sendJsonResponse(false, 'Email hoặc mật khẩu không đúng.', [], 401);
+            sendJsonResponse(
+                false,
+                'Tài khoản của bạn đã bị khóa.',
+                [],
+                403
+            );
         }
 
+        /*
+         * Google-only account may have
+         * password_hash = NULL.
+         */
         if (
-            isset($user['account_activation_hash']) &&
-            $user['account_activation_hash'] !== null &&
-            $user['account_activation_hash'] !== ''
+            empty($user['password_hash'])
+            ||
+            !password_verify(
+                $data['password'],
+                $user['password_hash']
+            )
+        ) {
+            sendJsonResponse(
+                false,
+                'Email hoặc mật khẩu không đúng.',
+                [],
+                401
+            );
+        }
+
+        /*
+         * Local account must verify email.
+         */
+        if (
+            isset(
+                $user['account_activation_hash']
+            )
+            &&
+            $user['account_activation_hash']
+            !== null
+            &&
+            $user['account_activation_hash']
+            !== ''
         ) {
             sendJsonResponse(
                 false,
@@ -285,44 +887,106 @@ function handleLogin(): never
             );
         }
 
+        /*
+         * Login.
+         */
         startAuthenticatedSession(
             $user,
-            $user['auth_provider'] ?? 'local'
+            $user['auth_provider']
+                ?? 'local'
         );
 
         sendJsonResponse(
             true,
             'Đăng nhập thành công.',
-            formatUserResponse($user),
+            formatUserResponse(
+                $user
+            ),
             200
         );
     } catch (PDOException $e) {
-        error_log('handleLogin: ' . $e->getMessage());
-        sendJsonResponse(false, 'Lỗi server khi đăng nhập.', [], 500);
+
+        error_log(
+            'handleLogin PDO: '
+                . $e->getMessage()
+        );
+
+        sendJsonResponse(
+            false,
+            'Lỗi server khi đăng nhập.',
+            [],
+            500
+        );
+    } catch (Throwable $e) {
+
+        error_log(
+            'handleLogin: '
+                . $e->getMessage()
+        );
+
+        sendJsonResponse(
+            false,
+            'Không thể đăng nhập.',
+            [],
+            500
+        );
     }
 }
 
-/* =========================
- * Google Login
+
+/* ============================================================
+ * 6. GOOGLE LOGIN
  *
  * POST /api/auth/google
- * { "credential": "<Google ID token>" }
- * ========================= */
+ *
+ * {
+ *   "credential": "GOOGLE_ID_TOKEN"
+ * }
+ * ============================================================ */
 
 function handleGoogleLogin(): never
 {
-    $input = getJsonInput();
-    $credential = trim((string)($input['credential'] ?? ''));
+    $input =
+        getJsonInput();
 
-    if ($credential === '') {
-        sendJsonResponse(false, 'Thiếu Google credential.', [], 400);
+    $credential =
+        trim(
+            (string)(
+                $input['credential']
+                ?? ''
+            )
+        );
+
+    if (
+        $credential === ''
+    ) {
+        sendJsonResponse(
+            false,
+            'Thiếu Google credential.',
+            [],
+            400
+        );
     }
 
-    $googleConfig = require __DIR__ . '/../config/google.php';
-    $clientId = trim((string)($googleConfig['client_id'] ?? ''));
+    $googleConfig =
+        require __DIR__
+        . '/../config/google.php';
 
-    if ($clientId === '') {
-        error_log('handleGoogleLogin: GOOGLE_CLIENT_ID is empty.');
+    $clientId =
+        trim(
+            (string)(
+                $googleConfig['client_id']
+                ?? ''
+            )
+        );
+
+    if (
+        $clientId === ''
+    ) {
+        error_log(
+            'Google Login: GOOGLE_CLIENT_ID is empty.'
+        );
+
         sendJsonResponse(
             false,
             'Server chưa được cấu hình Google Client ID.',
@@ -331,8 +995,15 @@ function handleGoogleLogin(): never
         );
     }
 
-    if (!class_exists('Google\Client')) {
-        error_log('handleGoogleLogin: google/apiclient is not loaded.');
+    if (
+        !class_exists(
+            'Google\Client'
+        )
+    ) {
+        error_log(
+            'Google Login: Google API Client missing.'
+        );
+
         sendJsonResponse(
             false,
             'Server thiếu thư viện Google API Client.',
@@ -342,12 +1013,25 @@ function handleGoogleLogin(): never
     }
 
     try {
-        $client = new Google\Client([
-            'client_id' => $clientId,
-        ]);
 
-        // Google client verifies the token signature, audience, issuer and expiry.
-        $payload = $client->verifyIdToken($credential);
+        /*
+         * Khởi tạo Google Client.
+         */
+        $client =
+            new Google\Client(
+                [
+                    'client_id' =>
+                    $clientId,
+                ]
+            );
+
+        /*
+         * Verify ID token.
+         */
+        $payload =
+            $client->verifyIdToken(
+                $credential
+            );
 
         if (!$payload) {
             sendJsonResponse(
@@ -358,15 +1042,70 @@ function handleGoogleLogin(): never
             );
         }
 
-        $googleId = trim((string)($payload['sub'] ?? ''));
-        $email = trim((string)($payload['email'] ?? ''));
-        $emailVerified = (bool)($payload['email_verified'] ?? false);
-        $givenName = trim((string)($payload['given_name'] ?? ''));
-        $familyName = trim((string)($payload['family_name'] ?? ''));
-        $fullName = trim((string)($payload['name'] ?? ''));
-        $picture = trim((string)($payload['picture'] ?? ''));
+        /*
+         * Google subject = stable identifier.
+         */
+        $googleId =
+            trim(
+                (string)(
+                    $payload['sub']
+                    ?? ''
+                )
+            );
 
-        if ($googleId === '' || $email === '') {
+        $email =
+            strtolower(
+                trim(
+                    (string)(
+                        $payload['email']
+                        ?? ''
+                    )
+                )
+            );
+
+        $emailVerified =
+            (bool)(
+                $payload['email_verified']
+                ?? false
+            );
+
+        $givenName =
+            trim(
+                (string)(
+                    $payload['given_name']
+                    ?? ''
+                )
+            );
+
+        $familyName =
+            trim(
+                (string)(
+                    $payload['family_name']
+                    ?? ''
+                )
+            );
+
+        $fullName =
+            trim(
+                (string)(
+                    $payload['name']
+                    ?? ''
+                )
+            );
+
+        $picture =
+            trim(
+                (string)(
+                    $payload['picture']
+                    ?? ''
+                )
+            );
+
+        if (
+            $googleId === ''
+            ||
+            $email === ''
+        ) {
             sendJsonResponse(
                 false,
                 'Google không trả về đủ thông tin tài khoản.',
@@ -375,7 +1114,9 @@ function handleGoogleLogin(): never
             );
         }
 
-        if (!$emailVerified) {
+        if (
+            !$emailVerified
+        ) {
             sendJsonResponse(
                 false,
                 'Email Google chưa được xác thực.',
@@ -384,92 +1125,214 @@ function handleGoogleLogin(): never
             );
         }
 
-        // Fallback name parsing.
-        if ($givenName === '' && $fullName !== '') {
-            $parts = preg_split('/\s+/u', $fullName) ?: [];
+        /*
+         * Fallback name parsing.
+         */
+        if (
+            $givenName === ''
+            &&
+            $fullName !== ''
+        ) {
+
+            $parts =
+                preg_split(
+                    '/\s+/u',
+                    $fullName
+                ) ?: [];
 
             if ($parts) {
-                $givenName = (string)array_pop($parts);
-                $familyName = trim(implode(' ', $parts));
+
+                $givenName =
+                    (string)
+                    array_pop(
+                        $parts
+                    );
+
+                $familyName =
+                    trim(
+                        implode(
+                            ' ',
+                            $parts
+                        )
+                    );
             }
         }
 
-        $db = new Database();
-        $conn = $db->getConnection();
+        $db =
+            new Database();
+
+        $conn =
+            $db->getConnection();
+
         $conn->beginTransaction();
 
-        // A. Existing Google account.
-       $userByEmail = getUserByEmail($conn, $email);
-
-if ($userByEmail) {
-    if (!empty($userByEmail['is_banned'])) {
-        $conn->rollBack();
-
-        sendJsonResponse(
-            false,
-            'Tài khoản của bạn đã bị khóa.',
-            [],
-            403
-        );
-    }
-
-    $update = $conn->prepare(
-        'UPDATE users
-         SET google_id = :google_id,
-             auth_provider = :auth_provider,
-             avatar_url = COALESCE(NULLIF(:avatar_url, \'\'), avatar_url)
-         WHERE user_id = :user_id'
-    );
-
-    $update->execute([
-        'google_id' => $googleId,
-        'auth_provider' => 'google',
-        'avatar_url' => $picture,
-        'user_id' => (int)$userByEmail['user_id'],
-    ]);
-
-    $user = getUserById(
-        $conn,
-        (int)$userByEmail['user_id']
-    );
-}
-
-        // C. Brand-new Google account.
-        if (!$user) {
-            $insert = $conn->prepare(
-                'INSERT INTO users
-                 (first_name, last_name, email, password_hash,
-                  account_activation_hash, google_id, auth_provider,
-                  avatar_url, membership_tier)
-                 VALUES
-                 (:first_name, :last_name, :email, NULL,
-                  NULL, :google_id, :auth_provider,
-                  :avatar_url, :membership_tier)'
+        /*
+         * CASE A:
+         * Google ID đã tồn tại.
+         */
+        $user =
+            getUserByGoogleId(
+                $conn,
+                $googleId
             );
 
-            $insert->execute([
-                'first_name' => $givenName,
-                'last_name' => $familyName,
-                'email' => $email,
-                'google_id' => $googleId,
-                'auth_provider' => 'google',
-                'avatar_url' => $picture !== '' ? $picture : null,
-                'membership_tier' => 'Bronze',
-            ]);
+        /*
+         * CASE B:
+         * Email ZoSan đã tồn tại.
+         * Link Google vào account đó.
+         */
+        if (!$user) {
 
-            $newUserId = (int)$conn->lastInsertId();
+            $userByEmail =
+                getUserByEmail(
+                    $conn,
+                    $email
+                );
 
-            $user = getUserById($conn, $newUserId);
+            if ($userByEmail) {
+
+                if (
+                    !empty($userByEmail['is_banned'])
+                ) {
+
+                    $conn->rollBack();
+
+                    sendJsonResponse(
+                        false,
+                        'Tài khoản của bạn đã bị khóa.',
+                        [],
+                        403
+                    );
+                }
+
+                /*
+                 * Gắn Google vào account hiện tại.
+                 *
+                 * Chỉ cập nhật avatar nếu Google
+                 * có picture.
+                 */
+                $update =
+                    $conn->prepare(
+                        'UPDATE users
+                         SET google_id = :google_id,
+                             auth_provider = :auth_provider,
+                             avatar_url = CASE
+                                 WHEN :avatar_url <> ""
+                                 THEN :avatar_url
+                                 ELSE avatar_url
+                             END
+                         WHERE user_id = :user_id'
+                    );
+
+                $update->execute(
+                    [
+                        'google_id' =>
+                        $googleId,
+
+                        'auth_provider' =>
+                        'google',
+
+                        'avatar_url' =>
+                        $picture,
+
+                        'user_id' =>
+                        (int)
+                        $userByEmail['user_id'],
+                    ]
+                );
+
+                $user =
+                    getUserById(
+                        $conn,
+                        (int)
+                        $userByEmail['user_id']
+                    );
+            }
+        }
+
+        /*
+         * CASE C:
+         * Google account hoàn toàn mới.
+         */
+        if (!$user) {
+
+            $insert =
+                $conn->prepare(
+                    'INSERT INTO users (
+                        first_name,
+                        last_name,
+                        email,
+                        password_hash,
+                        account_activation_hash,
+                        google_id,
+                        auth_provider,
+                        avatar_url,
+                        membership_tier
+                     )
+                     VALUES (
+                        :first_name,
+                        :last_name,
+                        :email,
+                        NULL,
+                        NULL,
+                        :google_id,
+                        :auth_provider,
+                        :avatar_url,
+                        :membership_tier
+                     )'
+                );
+
+            $insert->execute(
+                [
+                    'first_name' =>
+                    $givenName,
+
+                    'last_name' =>
+                    $familyName,
+
+                    'email' =>
+                    $email,
+
+                    'google_id' =>
+                    $googleId,
+
+                    'auth_provider' =>
+                    'google',
+
+                    'avatar_url' =>
+                    $picture !== ''
+                        ? $picture
+                        : null,
+
+                    'membership_tier' =>
+                    'Bronze',
+                ]
+            );
+
+            $newUserId =
+                (int)
+                $conn->lastInsertId();
+
+            $user =
+                getUserById(
+                    $conn,
+                    $newUserId
+                );
         }
 
         if (!$user) {
+
             throw new RuntimeException(
                 'Không thể lấy user sau khi xử lý Google Login.'
             );
         }
 
-        if (!empty($user['is_banned'])) {
+        if (
+            !empty($user['is_banned'])
+        ) {
+
             $conn->rollBack();
+
             sendJsonResponse(
                 false,
                 'Tài khoản của bạn đã bị khóa.',
@@ -480,26 +1343,40 @@ if ($userByEmail) {
 
         $conn->commit();
 
-        startAuthenticatedSession($user, 'google');
+        startAuthenticatedSession(
+            $user,
+            'google'
+        );
 
         sendJsonResponse(
             true,
             'Đăng nhập Google thành công.',
-            formatUserResponse($user),
+            formatUserResponse(
+                $user
+            ),
             200
         );
     } catch (PDOException $e) {
+
         if (
-            isset($conn) &&
-            $conn instanceof PDO &&
+            isset($conn)
+            &&
+            $conn instanceof PDO
+            &&
             $conn->inTransaction()
         ) {
             $conn->rollBack();
         }
 
-        error_log('handleGoogleLogin PDO: ' . $e->getMessage());
+        error_log(
+            'handleGoogleLogin PDO: '
+                . $e->getMessage()
+        );
 
-        if ($e->getCode() === '23000') {
+        if (
+            $e->getCode()
+            === '23000'
+        ) {
             sendJsonResponse(
                 false,
                 'Email hoặc tài khoản Google đã được liên kết với tài khoản khác.',
@@ -515,15 +1392,21 @@ if ($userByEmail) {
             500
         );
     } catch (Throwable $e) {
+
         if (
-            isset($conn) &&
-            $conn instanceof PDO &&
+            isset($conn)
+            &&
+            $conn instanceof PDO
+            &&
             $conn->inTransaction()
         ) {
             $conn->rollBack();
         }
 
-        error_log('handleGoogleLogin: ' . $e->getMessage());
+        error_log(
+            'handleGoogleLogin: '
+                . $e->getMessage()
+        );
 
         sendJsonResponse(
             false,
@@ -534,115 +1417,259 @@ if ($userByEmail) {
     }
 }
 
-/* =========================
- * Reset password request
- * ========================= */
 
-function handleReset(): never
+/* ============================================================
+ * 7. CURRENT USER
+ *
+ * GET /api/auth/me
+ * ============================================================ */
+
+function handleCurrentUser(): never
 {
-    $db = new Database();
-    $conn = $db->getConnection();
-    $data = getAuthInput();
-
-    if ($data['email'] === '') {
-        sendJsonResponse(false, 'Vui lòng nhập email.', [], 400);
+    if (
+        session_status()
+        === PHP_SESSION_NONE
+    ) {
+        session_start();
     }
 
-    if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-        sendJsonResponse(false, 'Địa chỉ email không hợp lệ.', [], 400);
+    if (
+        empty($_SESSION['user_id'])
+    ) {
+        sendJsonResponse(
+            false,
+            'Chưa đăng nhập.',
+            [],
+            401
+        );
     }
-
-    $token = bin2hex(random_bytes(32));
-    $tokenHash = hash('sha256', $token);
-    $expiresAt = date('Y-m-d H:i:s', time() + (15 * 60));
 
     try {
-        $stmt = $conn->prepare(
-            'UPDATE users
-             SET reset_token_hash = :reset_token_hash,
-                 reset_token_expires_at = :reset_token_expires_at
-             WHERE email = :email'
-        );
 
-        $stmt->execute([
-            'reset_token_hash' => $tokenHash,
-            'reset_token_expires_at' => $expiresAt,
-            'email' => $data['email'],
-        ]);
+        $db =
+            new Database();
 
-        // Do not reveal whether the email exists.
-        if ($stmt->rowCount() > 0) {
-            try {
-                $mailerFile = __DIR__ . '/../services/mailer.php';
+        $conn =
+            $db->getConnection();
 
-                if (is_file($mailerFile)) {
-                    $mail = require $mailerFile;
+        $user =
+            getUserById(
+                $conn,
+                (int)
+                $_SESSION['user_id']
+            );
 
-                    if (is_object($mail)) {
-                        $mail->addAddress($data['email']);
-                        $mail->Subject = 'Đặt lại mật khẩu ZoSan';
+        /*
+         * Session tồn tại nhưng database user
+         * đã bị xóa.
+         */
+        if (!$user) {
 
-                        $resetLink =
-                            frontendBaseUrl() .
-                            '/redirect?action=reset&token=' .
-                            urlencode($token);
+            $_SESSION = [];
 
-                        $mail->Body =
-                            'Link đặt lại mật khẩu của bạn: ' .
-                            htmlspecialchars(
-                                $resetLink,
-                                ENT_QUOTES,
-                                'UTF-8'
-                            );
+            if (
+                ini_get(
+                    'session.use_cookies'
+                )
+            ) {
 
-                        $mail->send();
-                    }
-                }
-            } catch (Throwable $mailError) {
-                error_log('handleReset mail error: ' . $mailError->getMessage());
+                $params =
+                    session_get_cookie_params();
+
+                setcookie(
+                    session_name(),
+                    '',
+                    [
+                        'expires' =>
+                        time() - 42000,
+
+                        'path' =>
+                        $params['path']
+                            ?? '/',
+
+                        'domain' =>
+                        $params['domain']
+                            ?? '',
+
+                        'secure' =>
+                        (bool)(
+                            $params['secure']
+                            ?? false
+                        ),
+
+                        'httponly' =>
+                        (bool)(
+                            $params['httponly']
+                            ?? true
+                        ),
+
+                        'samesite' =>
+                        $params['samesite']
+                            ?? 'Lax',
+                    ]
+                );
             }
+
+            if (
+                session_status()
+                === PHP_SESSION_ACTIVE
+            ) {
+                session_destroy();
+            }
+
+            sendJsonResponse(
+                false,
+                'Phiên đăng nhập không còn hợp lệ.',
+                [],
+                401
+            );
         }
+
+        if (
+            !empty($user['is_banned'])
+        ) {
+            sendJsonResponse(
+                false,
+                'Tài khoản của bạn đã bị khóa.',
+                [],
+                403
+            );
+        }
+
+        /*
+         * Refresh session từ database.
+         * Rất hữu ích sau khi user đổi tên/avatar.
+         */
+        $_SESSION['user_id'] =
+            (int)$user['user_id'];
+
+        $_SESSION['role'] =
+            $user['role']
+            ?? 'member';
+
+        $_SESSION['membership_tier'] =
+            $user['membership_tier']
+            ?? 'Bronze';
+
+        $_SESSION['auth_provider'] =
+            $user['auth_provider']
+            ?? 'local';
+
+        $_SESSION['first_name'] =
+            $user['first_name']
+            ?? '';
+
+        $_SESSION['last_name'] =
+            $user['last_name']
+            ?? '';
+
+        $_SESSION['email'] =
+            $user['email']
+            ?? '';
 
         sendJsonResponse(
             true,
-            'Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi.',
-            [],
+            'Lấy thông tin người dùng thành công.',
+            formatUserResponse(
+                $user
+            ),
             200
         );
     } catch (PDOException $e) {
-        error_log('handleReset: ' . $e->getMessage());
-        sendJsonResponse(false, 'Lỗi server.', [], 500);
+
+        error_log(
+            'handleCurrentUser PDO: '
+                . $e->getMessage()
+        );
+
+        sendJsonResponse(
+            false,
+            'Lỗi server khi lấy thông tin người dùng.',
+            [],
+            500
+        );
+    } catch (Throwable $e) {
+
+        error_log(
+            'handleCurrentUser: '
+                . $e->getMessage()
+        );
+
+        sendJsonResponse(
+            false,
+            'Không thể lấy thông tin người dùng.',
+            [],
+            500
+        );
     }
 }
 
-/* =========================
- * Verify email
- * ========================= */
+
+/* ============================================================
+ * 8. VERIFY EMAIL
+ *
+ * POST /api/auth/verify
+ *
+ * {
+ *   "token": "..."
+ * }
+ * ============================================================ */
 
 function handleVerifyEmail(): never
 {
-    $input = getJsonInput();
-    $token = trim((string)($input['token'] ?? ''));
+    $input =
+        getJsonInput();
 
-    if ($token === '') {
-        sendJsonResponse(false, 'Token xác thực không hợp lệ.', [], 400);
-    }
-
-    $tokenHash = hash('sha256', $token);
-
-    try {
-        $db = new Database();
-        $conn = $db->getConnection();
-
-        $stmt = $conn->prepare(
-            'SELECT user_id
-             FROM users
-             WHERE account_activation_hash = :token_hash
-             LIMIT 1'
+    $token =
+        trim(
+            (string)(
+                $input['token']
+                ?? ''
+            )
         );
 
-        $stmt->execute(['token_hash' => $tokenHash]);
-        $user = $stmt->fetch();
+    if (
+        $token === ''
+    ) {
+        sendJsonResponse(
+            false,
+            'Token xác thực không hợp lệ.',
+            [],
+            400
+        );
+    }
+
+    $tokenHash =
+        hash(
+            'sha256',
+            $token
+        );
+
+    try {
+
+        $db =
+            new Database();
+
+        $conn =
+            $db->getConnection();
+
+        $stmt =
+            $conn->prepare(
+                'SELECT user_id
+                 FROM users
+                 WHERE account_activation_hash = :token_hash
+                 LIMIT 1'
+            );
+
+        $stmt->execute(
+            [
+                'token_hash' =>
+                $tokenHash,
+            ]
+        );
+
+        $user =
+            $stmt->fetch();
 
         if (!$user) {
             sendJsonResponse(
@@ -653,132 +1680,138 @@ function handleVerifyEmail(): never
             );
         }
 
-        $update = $conn->prepare(
-            'UPDATE users
-             SET account_activation_hash = NULL
-             WHERE user_id = :user_id'
-        );
-
-        $update->execute([
-            'user_id' => (int)$user['user_id'],
-        ]);
-
-        sendJsonResponse(true, 'Xác thực email thành công.', [], 200);
-    } catch (PDOException $e) {
-        error_log('handleVerifyEmail: ' . $e->getMessage());
-        sendJsonResponse(false, 'Lỗi server.', [], 500);
-    }
-}
-
-/* =========================
- * Update password
- * ========================= */
-
-function handleUpdatePassword(): never
-{
-    $input = getJsonInput();
-
-    $token = trim((string)($input['token'] ?? ''));
-    $newPassword = (string)($input['new_password'] ?? '');
-
-    if ($token === '' || $newPassword === '') {
-        sendJsonResponse(
-            false,
-            'Thiếu token hoặc mật khẩu mới.',
-            [],
-            400
-        );
-    }
-
-    if (strlen($newPassword) < 8) {
-        sendJsonResponse(
-            false,
-            'Mật khẩu phải có ít nhất 8 ký tự.',
-            [],
-            400
-        );
-    }
-
-    $tokenHash = hash('sha256', $token);
-
-    try {
-        $db = new Database();
-        $conn = $db->getConnection();
-
-        $stmt = $conn->prepare(
-            'SELECT user_id
-             FROM users
-             WHERE reset_token_hash = :token_hash
-               AND reset_token_expires_at IS NOT NULL
-               AND reset_token_expires_at > NOW()
-             LIMIT 1'
-        );
-
-        $stmt->execute(['token_hash' => $tokenHash]);
-        $user = $stmt->fetch();
-
-        if (!$user) {
-            sendJsonResponse(
-                false,
-                'Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
-                [],
-                400
+        $update =
+            $conn->prepare(
+                'UPDATE users
+                 SET account_activation_hash = NULL
+                 WHERE user_id = :user_id'
             );
-        }
 
-        $passwordHash = password_hash(
-            $newPassword,
-            PASSWORD_DEFAULT
+        $update->execute(
+            [
+                'user_id' =>
+                (int)
+                $user['user_id'],
+            ]
         );
 
-        $update = $conn->prepare(
-            'UPDATE users
-             SET password_hash = :password_hash,
-                 reset_token_hash = NULL,
-                 reset_token_expires_at = NULL,
-                 account_activation_hash = NULL
-             WHERE user_id = :user_id'
+        sendJsonResponse(
+            true,
+            'Xác thực email thành công.',
+            [],
+            200
         );
-
-        $update->execute([
-            'password_hash' => $passwordHash,
-            'user_id' => (int)$user['user_id'],
-        ]);
-
-        sendJsonResponse(true, 'Đổi mật khẩu thành công.', [], 200);
     } catch (PDOException $e) {
-        error_log('handleUpdatePassword: ' . $e->getMessage());
-        sendJsonResponse(false, 'Lỗi server.', [], 500);
+
+        error_log(
+            'handleVerifyEmail PDO: '
+                . $e->getMessage()
+        );
+
+        sendJsonResponse(
+            false,
+            'Lỗi server khi xác thực email.',
+            [],
+            500
+        );
     }
 }
 
-/* =========================
- * Logout
- * ========================= */
+
+/* ============================================================
+ * 9. LOGOUT
+ *
+ * POST /api/auth/logout
+ * ============================================================ */
 
 function handleLogout(): never
 {
-    if (session_status() === PHP_SESSION_NONE) {
+    if (
+        session_status()
+        === PHP_SESSION_NONE
+    ) {
         session_start();
     }
 
+    /*
+     * Xóa dữ liệu session.
+     */
     $_SESSION = [];
 
-    if (ini_get('session.use_cookies')) {
-        $params = session_get_cookie_params();
+    /*
+     * Xóa session cookie.
+     */
+    if (
+        ini_get(
+            'session.use_cookies'
+        )
+    ) {
+
+        $params =
+            session_get_cookie_params();
 
         setcookie(
             session_name(),
             '',
-            time() - 42000,
-            $params['path'],
-            $params['domain'] ?? '',
-            (bool)$params['secure'],
-            (bool)$params['httponly']
+            [
+                'expires' =>
+                time() - 42000,
+
+                'path' =>
+                $params['path']
+                    ?? '/',
+
+                'domain' =>
+                $params['domain']
+                    ?? '',
+
+                'secure' =>
+                (bool)(
+                    $params['secure']
+                    ?? false
+                ),
+
+                'httponly' =>
+                (bool)(
+                    $params['httponly']
+                    ?? true
+                ),
+
+                'samesite' =>
+                $params['samesite']
+                    ?? 'Lax',
+            ]
         );
     }
 
-    session_destroy();
+    if (
+        session_status()
+        === PHP_SESSION_ACTIVE
+    ) {
+        session_destroy();
+    }
 
-    sendJsonResponse(true, 'Đăng xuất thành công.', [], 200);
+    sendJsonResponse(
+        true,
+        'Đăng xuất thành công.',
+        [],
+        200
+    );
+}
+
+
+/* ============================================================
+ * 10. LEGACY COMPATIBILITY
+ *
+ * routes/Auth.php cũ vẫn có thể gọi handleReset().
+ * Logic reset thật sự đã nằm ở reset-controller.php.
+ * ============================================================ */
+
+function handleReset(): never
+{
+    require_once
+        __DIR__
+        . '/reset-controller.php';
+
+    handleForgotPassword();
 }

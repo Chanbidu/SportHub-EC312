@@ -86,7 +86,7 @@ services:
   # ============================================================
 
   web-client:
-    image: node:20-alpine
+    image: node:22-alpine
 
     container_name: zosan_web_client
 
@@ -95,20 +95,42 @@ services:
     working_dir: /app
 
     volumes:
+      # Source code React/Vite
       - ./web-client:/app
 
-      # Giữ node_modules bên trong container.
-      # Tránh node_modules từ Windows ghi đè Linux packages.
+      # Giữ node_modules bên trong Linux container
+      # Không dùng node_modules từ Windows host
       - web_node_modules:/app/node_modules
 
     expose:
       - "5173"
 
     command:
-      sh -c "npm install && npm run dev -- --host 0.0.0.0"
+      [
+        "sh",
+        "-c",
+        "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+      ]
 
     depends_on:
-      - server-api
+      server-api:
+        condition: service_started
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:5173"
+        ]
+
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
 
 
   # ============================================================
@@ -135,8 +157,7 @@ services:
 
 
       # --------------------------------------------------------
-      # IMPORTANT:
-      # Cho Nginx đọc trực tiếp file upload.
+      # Uploads
       #
       # Windows:
       # D:\ZoSan\server-api\public\uploads
@@ -148,8 +169,14 @@ services:
       - ./server-api/public/uploads:/var/www/html/public/uploads:ro
 
     depends_on:
-      - web-client
-      - server-api
+
+      # Nginx chỉ start sau khi frontend thực sự ready
+      web-client:
+        condition: service_healthy
+
+      # API phải được start trước Nginx
+      server-api:
+        condition: service_started
 
 
 # ============================================================
@@ -159,7 +186,8 @@ services:
 volumes:
 
   # MySQL persistent storage
+  # KHÔNG xóa volume này khi rebuild project
   db_data:
 
-  # node_modules riêng trong Linux container
+  # node_modules chạy bên trong Linux container
   web_node_modules:

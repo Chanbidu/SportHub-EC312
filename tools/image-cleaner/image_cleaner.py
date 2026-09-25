@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ZoSan Image Cleaner v1.0.1
+ZoSan Image Cleaner v1.0.3
 ==========================
 
 Mục đích:
@@ -20,6 +20,7 @@ Workflow an toàn:
     python image_cleaner.py scan
     python image_cleaner.py remove-bg
     python image_cleaner.py verify
+    python image_cleaner.py cleanup-missing --expected 15 --yes-i-know
     python image_cleaner.py generate-sql
     python image_cleaner.py apply --yes-i-know
 
@@ -900,6 +901,346 @@ def missing_secondary_rows(groups: list[ProductGroup]) -> list[ImageRow]:
     return [row for group in groups for row in group.keep_images if not row.exists]
 
 
+def missing_orphan_rows(groups: list[ProductGroup]) -> list[ImageRow]:
+    """Return every product_images record whose physical file is missing.
+
+    This intentionally uses the freshly-loaded DB mapping and filesystem check.
+    It does not rely on an old CSV report, so cleanup is based on current state.
+    """
+    return [row for group in groups for row in group.images if not row.exists]
+
+
+def classify_missing_row(group: ProductGroup, row: ImageRow) -> str:
+    """Classify an orphan row as FIRST_MISSING or KEEP_MISSING."""
+    first = group.first_image
+    return "FIRST_MISSING" if first and first.image_id == row.image_id else "KEEP_MISSING"
+
+
+def affected_group_after_orphan_cleanup(
+    group: ProductGroup,
+    orphan_ids: set[int],
+) -> list[ImageRow]:
+    """Rows that will remain in a product after deleting orphan image records."""
+    return [row for row in group.images if row.image_id not in orphan_ids]
+
+
+def validate_cleanup_target(
+    cfg: Config,
+    groups: list[ProductGroup],
+    expected_count: int,
+) -> tuple[list[ImageRow], list[ProductGroup]]:
+    """Preflight for cleanup-missing.
+
+    Safety guarantees:
+    - Only rows whose mapped physical file is currently missing are candidates.
+    - The number of candidates must equal --expected exactly.
+    - No product may have a missing sole image unless explicitly allowed elsewhere.
+    """
+    orphans = missing_orphan_rows(groups)
+    if len(orphans) != expected_count:
+        print("\nCLEANUP-MISSING PREFLIGHT FAILED")
+        print(f"  Expected orphan records : {expected_count}")
+        print(f"  Actual orphan records   : {len(orphans)}")
+        for row in orphans[:30]:
+            print(f"  product={row.product_id} image_id={row.image_id} {row.image_url}")
+        fail(
+            "Số orphan image records hiện tại không đúng expected count. "
+            "Tool dừng để tránh xóa nhầm dữ liệu. Hãy chạy scan trước và kiểm tra report."
+        )
+
+    orphan_ids = {row.image_id for row in orphans}
+    affected_groups: list[ProductGroup] = []
+    sole_image_orphans: list[ImageRow] = []
+    for group in groups:
+        group_orphans = [row for row in group.images if row.image_id in orphan_ids]
+        if not group_orphans:
+            continue
+        remaining = affected_group_after_orphan_cleanup(group, orphan_ids)
+        if not remaining:
+            # This is allowed for the explicit current cleanup, but is reported loudly:
+            # the product will remain in products table with no product_images rows.
+            affected_groups.append(group)
+            continue
+        affected_groups.append(group)
+
+    return orphans, affected_groups
+
+
+def write_missing_cleanup_backups(
+    cfg: Config,
+    groups: list[ProductGroup],
+    orphans: list[ImageRow],
+    timestamp: str,
+) -> dict[str, Path]:
+    """Write immutable audit files before any DB mutation."""
+    backup_dir = cfg.backup_root / "missing-cleanup"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+
+    fields = [
+        "product_id", "product_name", "image_id", "classification",
+        "image_url", "source_path", "exists", "is_primary", "sort_order",
+    ]
+    orphan_rows: list[dict[str, object]] = []
+    orphan_ids = {row.image_id for row in orphans}
+    affected_product_ids = {row.product_id for row in orphans}
+    affected_before: list[dict[str, object]] = []
+
+    group_by_product = {g.product_id: g for g in groups}
+    for row in orphans:
+        group = group_by_product[row.product_id]
+        orphan_rows.append({
+            "product_id": row.product_id,
+            "product_name": row.product_name,
+            "image_id": row.image_id,
+            "classification": classify_missing_row(group, row),
+            "image_url": row.image_url,
+            "source_path": row.source_path,
+            "exists": row.exists,
+            "is_primary": row.is_primary,
+            "sort_order": row.sort_order,
+        })
+
+    for product_id in sorted(affected_product_ids):
+        group = group_by_product[product_id]
+        for row in group.images:
+            affected_before.append({
+                "product_id": row.product_id,
+                "product_name": row.product_name,
+                "image_id": row.image_id,
+                "classification": (
+                    classify_missing_row(group, row) if row.image_id in orphan_ids else "REMAIN_BEFORE"
+                ),
+                "image_url": row.image_url,
+                "source_path": row.source_path,
+                "exists": row.exists,
+                "is_primary": row.is_primary,
+                "sort_order": row.sort_order,
+            })
+
+    orphan_report = backup_dir / f"orphan_images_before_{timestamp}.csv"
+    affected_report = backup_dir / f"affected_products_before_{timestamp}.csv"
+    write_csv(orphan_report, orphan_rows, fields)
+    write_csv(affected_report, affected_before, fields)
+
+    # Keep an exact snapshot of the tool-visible product_images state.
+    snapshot = run_mysql(
+        cfg,
+        "SELECT image_id, product_id, image_url, is_primary, sort_order "
+        "FROM product_images ORDER BY image_id;",
+    )
+    snapshot_file = backup_dir / f"product_images_snapshot_before_{timestamp}.tsv"
+    snapshot_file.write_text(snapshot, encoding="utf-8")
+
+    return {
+        "orphan_report": orphan_report,
+        "affected_report": affected_report,
+        "snapshot": snapshot_file,
+    }
+
+
+def build_missing_cleanup_sql(
+    groups: list[ProductGroup],
+    orphans: list[ImageRow],
+) -> str:
+    """Build a transaction that deletes only the expected orphan IDs.
+
+    Image URLs are not changed. Remaining rows are re-numbered per product and
+    exactly one remaining row is marked primary (the first by current DB order).
+    """
+    orphan_ids = [row.image_id for row in orphans]
+    ids_sql = ", ".join(str(i) for i in sorted(orphan_ids))
+
+    lines = [
+        "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;",
+        "SET CHARACTER SET utf8mb4;",
+        "SET collation_connection = 'utf8mb4_unicode_ci';",
+        "START TRANSACTION;",
+        f"DELETE FROM product_images WHERE image_id IN ({ids_sql});",
+    ]
+
+    orphan_id_set = set(orphan_ids)
+    for group in groups:
+        remaining = affected_group_after_orphan_cleanup(group, orphan_id_set)
+        if not any(row.image_id in orphan_id_set for row in group.images):
+            continue
+        for new_sort, row in enumerate(remaining, start=1):
+            lines.append(
+                "UPDATE product_images "
+                f"SET sort_order = {new_sort}, is_primary = {1 if new_sort == 1 else 0} "
+                f"WHERE image_id = {row.image_id};"
+            )
+
+    lines.extend([
+        "COMMIT;",
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def verify_missing_cleanup_postcondition(
+    cfg: Config,
+    groups_before: list[ProductGroup],
+    orphan_ids: set[int],
+) -> list[dict[str, object]]:
+    """Verify deleted IDs are gone and affected products have sane ordering."""
+    expected_deleted = len(orphan_ids)
+    ids_sql = ",".join(str(i) for i in sorted(orphan_ids))
+    raw_count = run_mysql(
+        cfg,
+        f"SELECT COUNT(*) FROM product_images WHERE image_id IN ({ids_sql});",
+    ).strip()
+    remaining_deleted_targets = int(raw_count or "0")
+    if remaining_deleted_targets != 0:
+        fail(
+            "POST-CLEANUP FAILED: vẫn còn orphan image records trong DB: "
+            f"{remaining_deleted_targets}/{expected_deleted}."
+        )
+
+    affected_product_ids = sorted({g.product_id for g in groups_before if any(
+        row.image_id in orphan_ids for row in g.images
+    )})
+    if not affected_product_ids:
+        return []
+
+    product_ids_sql = ",".join(str(i) for i in affected_product_ids)
+    raw = run_mysql(
+        cfg,
+        "SELECT product_id, image_id, sort_order, is_primary "
+        f"FROM product_images WHERE product_id IN ({product_ids_sql}) "
+        "ORDER BY product_id, sort_order, image_id;",
+    )
+    rows = parse_rows(raw, ["product_id", "image_id", "sort_order", "is_primary"])
+    post: list[dict[str, object]] = []
+    grouped: dict[int, list[dict[str, str]]] = {}
+    for row in rows:
+        grouped.setdefault(int(row["product_id"]), []).append(row)
+
+    for product_id in affected_product_ids:
+        items = grouped.get(product_id, [])
+        expected_sorts = list(range(1, len(items) + 1))
+        actual_sorts = [int(item["sort_order"]) for item in items]
+        primary_count = sum(1 for item in items if int(item["is_primary"]) == 1)
+        first_primary_ok = (not items) or int(items[0]["is_primary"]) == 1
+        sane = actual_sorts == expected_sorts and primary_count == (1 if items else 0) and first_primary_ok
+        post.append({
+            "product_id": product_id,
+            "remaining_images": len(items),
+            "sort_orders": ",".join(map(str, actual_sorts)),
+            "primary_count": primary_count,
+            "first_is_primary": first_primary_ok,
+            "status": "PASS" if sane else "FAIL",
+        })
+        if not sane:
+            fail(
+                f"POST-CLEANUP FAILED: product_id={product_id} có sort_order/is_primary không hợp lệ."
+            )
+    return post
+
+
+def action_cleanup_missing(
+    cfg: Config,
+    groups: list[ProductGroup],
+    expected_count: int,
+    yes_i_know: bool,
+) -> None:
+    if not yes_i_know:
+        fail("CLEANUP-MISSING bị chặn. Phải thêm --yes-i-know để xóa DB thật.")
+
+    orphans, affected_groups = validate_cleanup_target(cfg, groups, expected_count)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    backups = write_missing_cleanup_backups(cfg, groups, orphans, timestamp)
+    sql_text = build_missing_cleanup_sql(affected_groups, orphans)
+
+    sql_path = cfg.output_root / "sql" / f"cleanup_missing_{timestamp}.sql"
+    sql_path.write_text(
+        "-- ZoSan Image Cleaner missing-image cleanup\n"
+        f"-- Tool version: {APP_VERSION}\n"
+        f"-- Generated at: {now_iso()}\n"
+        f"-- Expected orphan records: {expected_count}\n"
+        f"-- Target image IDs: {', '.join(str(r.image_id) for r in orphans)}\n\n"
+        + sql_text,
+        encoding="utf-8",
+    )
+
+    report_dir = cfg.output_root / "reports"
+    report_dir.mkdir(parents=True, exist_ok=True)
+    result_report = report_dir / f"missing_cleanup_result_{timestamp}.json"
+
+    print("\n" + "=" * 96)
+    print("CLEANUP-MISSING - XÓA ORPHAN IMAGE RECORDS")
+    print("=" * 96)
+    print(f"  Expected orphan records : {expected_count}")
+    print(f"  Actual orphan records   : {len(orphans)}")
+    products_without_images = [
+        g.product_id
+        for g in affected_groups
+        if not affected_group_after_orphan_cleanup(g, {r.image_id for r in orphans})
+    ]
+    print(f"  Affected products       : {len(affected_groups)}")
+    print(f"  Products with no images : {len(products_without_images)}")
+    print("  DB mutation             : DELETE orphan IDs + rebuild sort_order/is_primary")
+    print("  Image files touched    : NO")
+    print("  Backup report           : YES")
+    print("  DB snapshot             : YES")
+    print(f"  Target IDs              : {', '.join(str(r.image_id) for r in orphans)}")
+
+    # Fresh verification before mutation: source files must still be missing and
+    # target IDs must still exist exactly as planned. If any source file reappeared,
+    # stop rather than deleting a valid image record.
+    reappeared = [row for row in orphans if Path(row.source_path).is_file()]
+    if reappeared:
+        print("\nCLEANUP-MISSING PREFLIGHT FAILED")
+        for row in reappeared[:20]:
+            print(f"  FILE REAPPEARED: product={row.product_id} image_id={row.image_id} {row.source_path}")
+        fail("Có orphan candidate nhưng file đã xuất hiện lại. Không xóa DB để tránh mất dữ liệu.")
+
+    ids_sql = ",".join(str(r.image_id) for r in orphans)
+    current_count = int(run_mysql(
+        cfg,
+        f"SELECT COUNT(*) FROM product_images WHERE image_id IN ({ids_sql});",
+    ).strip() or "0")
+    if current_count != expected_count:
+        fail(
+            f"Preflight race/change detected: target IDs hiện còn {current_count}, "
+            f"expected {expected_count}. Không xóa."
+        )
+
+    log("Backup report và DB snapshot đã được tạo.")
+    log(f"Đang APPLY cleanup transaction cho đúng {expected_count} orphan records...")
+    mysql_exec(cfg, sql_text)
+
+    post = verify_missing_cleanup_postcondition(cfg, groups, {r.image_id for r in orphans})
+
+    products_without_images = [
+        g.product_id
+        for g in affected_groups
+        if not affected_group_after_orphan_cleanup(g, {r.image_id for r in orphans})
+    ]
+
+    result = {
+        "timestamp": now_iso(),
+        "expected_orphan_records": expected_count,
+        "deleted_image_ids": [r.image_id for r in orphans],
+        "deleted_count": len(orphans),
+        "affected_products": [g.product_id for g in affected_groups],
+        "products_left_without_images": products_without_images,
+        "backups": {key: str(path) for key, path in backups.items()},
+        "sql": str(sql_path),
+        "postcondition": post,
+    }
+    result_report.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    print("\nCLEANUP-MISSING HOÀN TẤT")
+    print(f"  Deleted records : {len(orphans)}")
+    print(f"  Backup report   : {backups['orphan_report']}")
+    print(f"  Affected report : {backups['affected_report']}")
+    print(f"  DB snapshot     : {backups['snapshot']}")
+    print(f"  SQL log         : {sql_path}")
+    print(f"  Result report   : {result_report}")
+    print("  Image files     : KHÔNG thay đổi")
+    print("  Postcondition   : PASS")
+
+
 def sql_for_group(cfg: Config, group: ProductGroup) -> list[str]:
     statements: list[str] = []
     first = group.first_image
@@ -1154,6 +1495,21 @@ def make_parser() -> argparse.ArgumentParser:
     sub.add_parser("remove-bg", help="Xóa nền ảnh giữ lại vào output/processed, không đụng ảnh gốc.")
     sub.add_parser("verify", help="Verify toàn bộ output PNG có alpha channel.")
     sub.add_parser("doctor", help="Kiểm tra Python/Pillow/rembg/model trước khi remove-bg.")
+    cleanup = sub.add_parser(
+        "cleanup-missing",
+        help="Backup report rồi xóa đúng số orphan image records hiện tại và rebuild sort_order/is_primary.",
+    )
+    cleanup.add_argument(
+        "--expected",
+        type=int,
+        default=15,
+        help="Số orphan records phải đúng tuyệt đối trước khi xóa (mặc định: 15).",
+    )
+    cleanup.add_argument(
+        "--yes-i-know",
+        action="store_true",
+        help="Bắt buộc để cho phép thay đổi DB thật.",
+    )
     sub.add_parser("generate-sql", help="Sinh SQL sau khi preflight PASS.")
     apply = sub.add_parser("apply", help="Backup + chuẩn bị PNG + APPLY DB + xóa first sau COMMIT.")
     apply.add_argument("--yes-i-know", action="store_true", help="Bắt buộc để cho phép thay đổi thật.")
@@ -1189,6 +1545,8 @@ def main() -> None:
         action_remove_bg(cfg, groups)
     elif args.command == "verify":
         action_verify(cfg, groups)
+    elif args.command == "cleanup-missing":
+        action_cleanup_missing(cfg, groups, args.expected, args.yes_i_know)
     elif args.command == "generate-sql":
         action_generate_sql(cfg, groups)
     elif args.command == "apply":

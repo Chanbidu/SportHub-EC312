@@ -1186,3 +1186,34 @@ $router->dispatch(
     $method,
     $request_uri
 );
+
+/* ============================================================
+ * 12. ADMIN
+ * ============================================================ */
+
+/*
+ * GET /api/admin/products
+ * Lấy danh sách sản phẩm cho trang Dashboard
+ */
+$router->add(
+    'GET',
+    'admin/products',
+    [
+        'file' => 'AdminProductController.php',
+        'class' => 'AdminProductController',
+        'method' => 'index',
+    ]
+);
+/*
+ * GET /api/admin/dashboard
+ * Lấy dữ liệu thống kê tổng quan
+ */
+$router->add(
+    'GET',
+    'admin/dashboard',
+    [
+        'file' => 'AdminDashboardController.php',
+        'class' => 'AdminDashboardController',
+        'method' => 'index',
+    ]
+);

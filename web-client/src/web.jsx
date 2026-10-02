@@ -4,7 +4,7 @@ import { Routes, Route } from "react-router-dom";
 // Import của Admin
 import AdminLayout from './layout/AdminLayout';
 import DashboardAdmin from './pages/admin/DashboardAdmin';
-import Products from './pages/admin/Products'; // Đổi tên thành AdminProducts để tránh đụng hàng
+import AdminProducts from './pages/admin/Products';
 
 // Import của User
 import Home from "./pages/home.jsx";

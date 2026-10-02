@@ -1,0 +1,1219 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * ============================================================
+ * ZoSan API Router
+ * ============================================================
+ *
+ * Browser
+ *   ↓
+ * Nginx :80
+ *   ↓
+ * /api/*
+ *   ↓
+ * server-api
+ *   ↓
+ * routes/api.php
+ * ============================================================
+ */
+
+
+/* ============================================================
+ * 1. CORS
+ * ============================================================ */
+
+/*
+ * ZoSan hiện chạy chủ yếu qua:
+ *
+ * http://localhost
+ *
+ * Khi debug trực tiếp Vite:
+ *
+ * http://localhost:5173
+ *
+ * Không dùng wildcard "*" vì hệ thống sử dụng
+ * PHP Session + credentials.
+ */
+
+$allowedOrigins = [
+    'http://localhost',
+    'http://localhost:5173',
+];
+
+$origin =
+    $_SERVER['HTTP_ORIGIN']
+    ?? '';
+
+if (
+    $origin !== ''
+    &&
+    in_array(
+        $origin,
+        $allowedOrigins,
+        true
+    )
+) {
+
+    header(
+        "Access-Control-Allow-Origin: {$origin}"
+    );
+
+    header(
+        'Access-Control-Allow-Credentials: true'
+    );
+
+    header(
+        'Vary: Origin'
+    );
+}
+
+header(
+    'Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS'
+);
+
+header(
+    'Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With'
+);
+
+header(
+    'Content-Type: application/json; charset=utf-8'
+);
+
+
+/* ============================================================
+ * 2. PREFLIGHT
+ * ============================================================ */
+
+if (
+    ($_SERVER['REQUEST_METHOD'] ?? '')
+    === 'OPTIONS'
+) {
+    http_response_code(204);
+    exit;
+}
+
+
+/* ============================================================
+ * 3. REQUEST INFORMATION
+ * ============================================================ */
+
+/*
+ * server-api/index.php hiện tại truyền $request.
+ *
+ * Fallback:
+ * ?url=...
+ */
+$request_uri =
+    $request
+    ??
+    (
+        isset(
+            $_GET['url']
+        )
+        ? rtrim(
+            (string)
+            $_GET['url'],
+            '/'
+        )
+        : ''
+    );
+
+$method =
+    strtoupper(
+        $_SERVER['REQUEST_METHOD']
+            ?? 'GET'
+    );
+
+
+/* ============================================================
+ * 4. ROUTER CORE
+ * ============================================================ */
+
+class APIRouter
+{
+    private array $routes = [];
+
+
+    /**
+     * Đăng ký route.
+     */
+    public function add(
+        string $method,
+        string $route,
+        array $handler
+    ): void {
+
+        $method =
+            strtoupper(
+                $method
+            );
+
+        $route =
+            trim(
+                $route,
+                '/'
+            );
+
+        $this->routes[$method][$route] =
+            $handler;
+    }
+
+
+    /**
+     * Dispatch request.
+     *
+     * Hỗ trợ cả:
+     *
+     *   /products
+     *   /products/{identifier}
+     *   /auth/me
+     *   /settings
+     *
+     * Route động dùng cú pháp:
+     *   {identifier}
+     *
+     * Giá trị route động sẽ được đưa vào:
+     *   $GLOBALS['route_params']
+     *
+     * và đồng thời expose:
+     *   $GLOBALS['product_identifier']
+     * cho product-controller.php.
+     */
+    public function dispatch(
+        string $method,
+        string $uri
+    ): void {
+
+        /*
+         * Loại query string.
+         */
+        $uri =
+            explode(
+                '?',
+                $uri
+            )[0];
+
+        $uri =
+            trim(
+                $uri,
+                '/'
+            );
+
+        $method =
+            strtoupper(
+                $method
+            );
+
+        /*
+         * Route root.
+         */
+        $uri =
+            $uri === ''
+            ? ''
+            : $uri;
+
+
+        /* ======================================================
+         * 1. EXACT MATCH
+         * ====================================================== */
+
+        if (
+            isset(
+                $this->routes[$method][$uri]
+            )
+        ) {
+
+            $GLOBALS['route_params'] = [];
+
+            $this->executeHandler(
+                $this->routes[$method][$uri]
+            );
+
+            return;
+        }
+
+
+        /* ======================================================
+         * 2. DYNAMIC MATCH
+         * ====================================================== */
+
+        $matchedDynamicRoute =
+            false;
+
+        if (
+            isset(
+                $this->routes[$method]
+            )
+        ) {
+
+            foreach (
+                $this->routes[$method]
+                as
+                $registeredRoute
+                =>
+                $handler
+            ) {
+
+                $routePattern =
+                    $this->buildRoutePattern(
+                        $registeredRoute
+                    );
+
+                if (
+                    preg_match(
+                        $routePattern,
+                        $uri,
+                        $matches
+                    )
+                ) {
+
+                    $params = [];
+
+                    if (
+                        preg_match_all(
+                            '/\{([A-Za-z_][A-Za-z0-9_]*)\}/',
+                            $registeredRoute,
+                            $paramNames
+                        )
+                    ) {
+
+                        foreach (
+                            $paramNames[1]
+                            as
+                            $index
+                            =>
+                            $paramName
+                        ) {
+
+                            $params[$paramName] =
+                                isset(
+                                    $matches[$index + 1]
+                                )
+                                ? urldecode(
+                                    $matches[$index + 1]
+                                )
+                                : null;
+                        }
+                    }
+
+                    $GLOBALS['route_params'] =
+                        $params;
+
+                    /*
+                     * Product controller dùng biến này
+                     * để lấy slug/id.
+                     */
+                    if (
+                        isset(
+                            $params['identifier']
+                        )
+                    ) {
+
+                        $GLOBALS['product_identifier'] =
+                            $params['identifier'];
+                    }
+
+                    $matchedDynamicRoute =
+                        true;
+
+                    $this->executeHandler(
+                        $handler
+                    );
+
+                    return;
+                }
+            }
+        }
+
+
+        /* ======================================================
+         * 3. METHOD NOT ALLOWED
+         * ====================================================== */
+
+        foreach (
+            $this->routes
+            as
+            $routeMethod
+            =>
+            $routeList
+        ) {
+
+            if (
+                $routeMethod === $method
+            ) {
+                continue;
+            }
+
+            /* Exact route. */
+            if (
+                isset(
+                    $routeList[$uri]
+                )
+            ) {
+
+                $this->sendError(
+                    405,
+                    '405 Method Not Allowed - Bạn đang dùng sai HTTP Method cho API này.'
+                );
+            }
+
+            /* Dynamic route. */
+            foreach (
+                $routeList
+                as
+                $registeredRoute
+                =>
+                $_handler
+            ) {
+
+                $routePattern =
+                    $this->buildRoutePattern(
+                        $registeredRoute
+                    );
+
+                if (
+                    preg_match(
+                        $routePattern,
+                        $uri
+                    )
+                ) {
+
+                    $this->sendError(
+                        405,
+                        '405 Method Not Allowed - Bạn đang dùng sai HTTP Method cho API này.'
+                    );
+                }
+            }
+        }
+
+
+        /* ======================================================
+         * 4. NOT FOUND
+         * ====================================================== */
+
+        $this->sendError(
+            404,
+            "404 Not Found - Endpoint '{$uri}' không tồn tại trong hệ thống ZoSan."
+        );
+    }
+
+
+    /**
+     * Convert route definition to regex.
+     *
+     * Ví dụ:
+     *   products/{identifier}
+     *
+     * trở thành regex nhận:
+     *   products/1
+     *   products/adidas-adizero-adios-pro-4
+     */
+    private function buildRoutePattern(
+        string $route
+    ): string {
+
+        $segments =
+            explode(
+                '/',
+                trim(
+                    $route,
+                    '/'
+                )
+            );
+
+        $parts = [];
+
+        foreach (
+            $segments
+            as
+            $segment
+        ) {
+
+            if (
+                preg_match(
+                    '/^\{[A-Za-z_][A-Za-z0-9_]*\}$/',
+                    $segment
+                )
+            ) {
+                $parts[] =
+                    '([^/]+)';
+            } else {
+                $parts[] =
+                    preg_quote(
+                        $segment,
+                        '#'
+                    );
+            }
+        }
+
+        if (
+            empty($parts)
+        ) {
+            return '#^$#';
+        }
+
+        return '#^'
+            . implode(
+                '/',
+                $parts
+            )
+            . '$#';
+    }
+
+
+    /**
+     * Execute controller.
+     */
+    private function executeHandler(
+        array $handler
+    ): void {
+
+        if (
+            empty($handler['file'])
+        ) {
+
+            $this->sendError(
+                500,
+                'Internal Error: Route thiếu controller file.'
+            );
+        }
+
+
+        $controllerFile =
+            __DIR__
+            . '/../controllers/'
+            . $handler['file'];
+
+
+        if (
+            !is_file(
+                $controllerFile
+            )
+        ) {
+
+            $this->sendError(
+                500,
+                "Controller file không tồn tại: {$handler['file']}"
+            );
+        }
+
+
+        require_once
+            $controllerFile;
+
+        /*
+         * Auto controller.
+         *
+         * Dùng cho controller tự thực thi sau khi require_once,
+         * ví dụ product-controller.php hiện tại.
+         */
+        if (
+            isset(
+                $handler['auto']
+            )
+            &&
+            $handler['auto'] === true
+        ) {
+            return;
+        }
+
+
+        /*
+         * Procedural Controller.
+         *
+         * Ví dụ:
+         * handleLogin()
+         */
+        if (
+            isset(
+                $handler['func']
+            )
+        ) {
+
+            $function =
+                $handler['func'];
+
+
+            if (
+                function_exists(
+                    $function
+                )
+            ) {
+
+                call_user_func(
+                    $function
+                );
+
+                return;
+            }
+
+
+            $this->sendError(
+                500,
+                "Internal Error: Không tìm thấy hàm '{$function}' trong {$handler['file']}"
+            );
+        }
+
+
+        /*
+         * OOP Controller.
+         *
+         * Ví dụ:
+         * BookingController
+         */
+        if (
+            isset(
+                $handler['class'],
+                $handler['method']
+            )
+        ) {
+
+            $class =
+                $handler['class'];
+
+            $controllerMethod =
+                $handler['method'];
+
+
+            if (
+                !class_exists(
+                    $class
+                )
+            ) {
+
+                $this->sendError(
+                    500,
+                    "Internal Error: Class '{$class}' không tồn tại."
+                );
+            }
+
+
+            $controller =
+                new $class();
+
+
+            if (
+                !method_exists(
+                    $controller,
+                    $controllerMethod
+                )
+            ) {
+
+                $this->sendError(
+                    500,
+                    "Internal Error: Method '{$controllerMethod}' không tồn tại trong class {$class}"
+                );
+            }
+
+
+            $controller->{$controllerMethod}();
+
+            return;
+        }
+
+
+        $this->sendError(
+            500,
+            'Internal Error: Khai báo cấu hình Route không hợp lệ.'
+        );
+    }
+
+
+    /**
+     * JSON error.
+     */
+    private function sendError(
+        int $code,
+        string $message
+    ): never {
+
+        http_response_code(
+            $code
+        );
+
+        echo json_encode(
+            [
+                'success' =>
+                false,
+
+                'message' =>
+                $message,
+
+                'data' =>
+                [],
+            ],
+            JSON_UNESCAPED_UNICODE
+                |
+                JSON_UNESCAPED_SLASHES
+        );
+
+        exit;
+    }
+}
+
+
+/* ============================================================
+ * 5. CREATE ROUTER
+ * ============================================================ */
+
+$router =
+    new APIRouter();
+
+
+/* ============================================================
+ * 6. AUTH - LOCAL
+ * ============================================================ */
+
+
+/*
+ * Đăng ký.
+ *
+ * POST /api/auth/register
+ */
+$router->add(
+    'POST',
+    'auth/register',
+    [
+        'file' =>
+        'auth-controller.php',
+
+        'func' =>
+        'handleRegister',
+    ]
+);
+
+
+/*
+ * Login email/password.
+ *
+ * POST /api/auth/login
+ */
+$router->add(
+    'POST',
+    'auth/login',
+    [
+        'file' =>
+        'auth-controller.php',
+
+        'func' =>
+        'handleLogin',
+    ]
+);
+
+
+/*
+ * Current user.
+ *
+ * GET /api/auth/me
+ *
+ * UserDropdown + Profile sử dụng endpoint này.
+ */
+$router->add(
+    'GET',
+    'auth/me',
+    [
+        'file' =>
+        'auth-controller.php',
+
+        'func' =>
+        'handleCurrentUser',
+    ]
+);
+
+
+/*
+ * Verify email.
+ *
+ * POST /api/auth/verify
+ */
+$router->add(
+    'POST',
+    'auth/verify',
+    [
+        'file' =>
+        'auth-controller.php',
+
+        'func' =>
+        'handleVerifyEmail',
+    ]
+);
+
+
+/*
+ * Logout.
+ *
+ * POST /api/auth/logout
+ */
+$router->add(
+    'POST',
+    'auth/logout',
+    [
+        'file' =>
+        'auth-controller.php',
+
+        'func' =>
+        'handleLogout',
+    ]
+);
+
+
+/* ============================================================
+ * 7. AUTH - GOOGLE
+ * ============================================================ */
+
+
+/*
+ * Google Identity Services.
+ *
+ * POST /api/auth/google
+ *
+ * Body:
+ * {
+ *   "credential": "..."
+ * }
+ */
+$router->add(
+    'POST',
+    'auth/google',
+    [
+        'file' =>
+        'auth-controller.php',
+
+        'func' =>
+        'handleGoogleLogin',
+    ]
+);
+
+
+/* ============================================================
+ * 8. PASSWORD RESET
+ * ============================================================ */
+
+
+/*
+ * Forgot password.
+ *
+ * POST /api/auth/reset
+ *
+ * Frontend loginModal.jsx hiện tại
+ * đang gọi endpoint này.
+ */
+$router->add(
+    'POST',
+    'auth/reset',
+    [
+        'file' =>
+        'reset-controller.php',
+
+        'func' =>
+        'handleForgotPassword',
+    ]
+);
+
+
+/*
+ * Update/reset password.
+ *
+ * POST /api/auth/update-password
+ *
+ * redirect.jsx hiện tại
+ * đang gọi endpoint này.
+ */
+$router->add(
+    'POST',
+    'auth/update-password',
+    [
+        'file' =>
+        'reset-controller.php',
+
+        'func' =>
+        'handleUpdatePassword',
+    ]
+);
+
+
+/*
+ * Alias rõ nghĩa hơn.
+ *
+ * POST /api/auth/forgot-password
+ */
+$router->add(
+    'POST',
+    'auth/forgot-password',
+    [
+        'file' =>
+        'reset-controller.php',
+
+        'func' =>
+        'handleForgotPasswordRequest',
+    ]
+);
+
+
+/* ============================================================
+ * 9. PRODUCTS / E-COMMERCE
+ * ============================================================ */
+
+/*
+ * GET /api/products
+ *
+ * Danh sách sản phẩm.
+ *
+ * Hỗ trợ:
+ *   - search
+ *   - category
+ *   - brand
+ *   - min_price
+ *   - max_price
+ *   - sort
+ *   - page
+ *   - limit
+ *   - language
+ */
+$router->add(
+    'GET',
+    'products',
+    [
+        'file' => 'product-controller.php',
+        'auto' => true,
+    ]
+);
+
+
+/*
+ * GET /api/products/{identifier}
+ *
+ * identifier có thể là:
+ *   - product_id
+ *   - product_slug
+ *
+ * Ví dụ:
+ *   /api/products/1
+ *   /api/products/adidas-adizero-adios-pro-4
+ */
+$router->add(
+    'GET',
+    'products/{identifier}',
+    [
+        'file' => 'product-controller.php',
+        'auto' => true,
+    ]
+);
+
+
+/* ============================================================
+ * 10. BOOKING
+ * ============================================================ */
+
+
+/*
+ * GET /api/courts
+ */
+$router->add(
+    'GET',
+    'courts',
+    [
+        'file' =>
+        'BookingController.php',
+
+        'class' =>
+        'BookingController',
+
+        'method' =>
+        'getAvailableCourts',
+    ]
+);
+
+
+/* ============================================================
+ * 11. IOT
+ * ============================================================ */
+
+
+/*
+ * POST /api/iot/unlock
+ */
+$router->add(
+    'POST',
+    'iot/unlock',
+    [
+        'file' =>
+        'IoTController.php',
+
+        'class' =>
+        'IoTController',
+
+        'method' =>
+        'unlockCourt',
+    ]
+);
+/* ============================================================
+ * PROFILE
+ * ============================================================ */
+
+$router->add(
+    'GET',
+    'profile/me',
+    [
+        'file' =>
+        'profile-controller.php',
+
+        'func' =>
+        'handleProfileMe',
+    ]
+);
+
+$router->add(
+    'PUT',
+    'profile',
+    [
+        'file' =>
+        'profile-controller.php',
+
+        'func' =>
+        'handleProfileUpdateName',
+    ]
+);
+
+$router->add(
+    'POST',
+    'profile/change-password',
+    [
+        'file' =>
+        'profile-controller.php',
+
+        'func' =>
+        'handleProfileChangePassword',
+    ]
+);
+
+$router->add(
+    'POST',
+    'profile/avatar',
+    [
+        'file' =>
+        'profile-controller.php',
+
+        'func' =>
+        'handleProfileAvatar',
+    ]
+);
+
+/*
+ * Lấy file avatar.
+ *
+ * GET /api/profile/avatar-file?file=...
+ */
+$router->add(
+    'GET',
+    'profile/avatar-file',
+    [
+        'file' =>
+        'profile-controller.php',
+
+        'func' =>
+        'handleProfileAvatarFile',
+    ]
+);
+
+$router->add(
+    'POST',
+    'profile/delete',
+    [
+        'file' =>
+        'profile-controller.php',
+
+        'func' =>
+        'handleProfileDeleteAccount',
+    ]
+);
+
+$router->add(
+    'DELETE',
+    'profile/delete',
+    [
+        'file' =>
+        'profile-controller.php',
+
+        'func' =>
+        'handleProfileDeleteAccount',
+    ]
+);
+
+/* ============================================================
+ * SETTINGS
+ * ============================================================ */
+
+$router->add(
+    'GET',
+    'settings',
+    [
+        'file' => 'settings-controller.php',
+        'func' => 'handleSettingsGet',
+    ]
+);
+
+$router->add(
+    'PUT',
+    'settings',
+    [
+        'file' => 'settings-controller.php',
+        'func' => 'handleSettingsUpdate',
+    ]
+);
+
+$router->add(
+    'PATCH',
+    'settings',
+    [
+        'file' => 'settings-controller.php',
+        'func' => 'handleSettingsUpdate',
+    ]
+);
+
+$router->add(
+    'DELETE',
+    'settings',
+    [
+        'file' => 'settings-controller.php',
+        'func' => 'handleSettingsDelete',
+    ]
+);
+
+$router->add(
+    'POST',
+    'settings/reset',
+    [
+        'file' => 'settings-controller.php',
+        'func' => 'handleSettingsReset',
+    ]
+);
+
+$router->add(
+    'GET',
+    'settings/sessions',
+    [
+        'file' => 'settings-controller.php',
+        'func' => 'handleSettingsSessions',
+    ]
+);
+
+$router->add(
+    'POST',
+    'settings/logout-all',
+    [
+        'file' => 'settings-controller.php',
+        'func' => 'handleSettingsLogoutAll',
+    ]
+);
+
+$router->add(
+    'POST',
+    'settings/data/export',
+    [
+        'file' => 'settings-controller.php',
+        'func' => 'handleSettingsExportData',
+    ]
+);
+
+$router->add(
+    'POST',
+    'settings/data/delete-history',
+    [
+        'file' => 'settings-controller.php',
+        'func' => 'handleSettingsDeleteHistory',
+    ]
+);
+$router->add(
+    'GET',
+    'cart',
+    [
+        'file' => 'cart-controller.php',
+        'auto' => true,
+    ]
+);
+
+$router->add(
+    'POST',
+    'cart/items',
+    [
+        'file' => 'cart-controller.php',
+        'auto' => true,
+    ]
+);
+
+$router->add(
+    'PATCH',
+    'cart/items/{identifier}',
+    [
+        'file' => 'cart-controller.php',
+        'auto' => true,
+    ]
+);
+
+$router->add(
+    'DELETE',
+    'cart/items/{identifier}',
+    [
+        'file' => 'cart-controller.php',
+        'auto' => true,
+    ]
+);
+
+$router->add(
+    'DELETE',
+    'cart',
+    [
+        'file' => 'cart-controller.php',
+        'auto' => true,
+    ]
+);
+$router->add(
+    'POST',
+    'chat',
+    [
+        'file' => 'chat-controller.php',
+        'func' => 'handleChat',
+    ]
+);
+/* ============================================================
+ * DISPATCH
+ * ============================================================ */
+
+$router->dispatch(
+    $method,
+    $request_uri
+);
+
+/* ============================================================
+ * 12. ADMIN
+ * ============================================================ */
+
+/*
+ * GET /api/admin/products
+ * Lấy danh sách sản phẩm cho trang Dashboard
+ */
+$router->add(
+    'GET',
+    'admin/products',
+    [
+        'file' => 'AdminProductController.php',
+        'class' => 'AdminProductController',
+        'method' => 'index',
+    ]
+);
+/*
+ * GET /api/admin/dashboard
+ * Lấy dữ liệu thống kê tổng quan
+ */
+$router->add(
+    'GET',
+    'admin/dashboard',
+    [
+        'file' => 'AdminDashboardController.php',
+        'class' => 'AdminDashboardController',
+        'method' => 'index',
+    ]
+);

@@ -1,0 +1,1230 @@
+/* ============================================================
+   ZOSAN CHATBOX
+   File:
+   src/pages/style/homepage/chat-box.css
+
+   IMPORTANT:
+   This stylesheet matches the class names used by
+   src/pages/components/ChatBox.jsx
+   ============================================================ */
+
+.zosan-chatbox-root {
+  --chat-bg: var(--theme-bg, #ffffff);
+  --chat-surface: var(--theme-surface, #ffffff);
+  --chat-surface-soft: var(--theme-surface-soft, #f6f8fc);
+  --chat-text: var(--theme-text, #05102b);
+  --chat-muted: var(--theme-muted, #64748b);
+  --chat-border: var(--theme-border, #e5e7eb);
+
+  --chat-button-bg: var(--theme-button-bg, #05102b);
+  --chat-button-text: var(--theme-button-text, #ffffff);
+  --chat-button-hover: var(--theme-button-hover, #0b1d49);
+
+  --chat-danger: #dc2626;
+  --chat-danger-bg: rgba(220, 38, 38, 0.06);
+
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10000;
+
+  width: max-content;
+  height: max-content;
+
+  color: var(--chat-text);
+  font-family: inherit;
+  pointer-events: none;
+}
+
+.zosan-chatbox-root > * {
+  pointer-events: auto;
+}
+
+/* ============================================================
+   POSITION
+   ============================================================ */
+
+.zosan-chatbox-position-right {
+  right: 24px;
+  left: auto;
+}
+
+.zosan-chatbox-position-left {
+  left: 24px;
+  right: auto;
+}
+
+/* ============================================================
+   LAUNCHER
+   ============================================================ */
+
+.zosan-chatbox-launcher {
+  position: relative;
+
+  width: 58px;
+  height: 58px;
+
+  padding: 0;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid color-mix(in srgb, var(--chat-button-text) 14%, transparent);
+
+  border-radius: 50%;
+
+  background: linear-gradient(
+    135deg,
+    var(--chat-button-bg),
+    var(--chat-button-hover)
+  );
+
+  color: var(--chat-button-text);
+
+  box-shadow:
+    0 18px 42px rgba(2, 6, 23, 0.2),
+    0 6px 18px rgba(2, 6, 23, 0.1);
+
+  cursor: pointer;
+  user-select: none;
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+}
+
+.zosan-chatbox-launcher:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.04);
+
+  box-shadow:
+    0 23px 50px rgba(2, 6, 23, 0.25),
+    0 8px 20px rgba(2, 6, 23, 0.12);
+}
+
+.zosan-chatbox-launcher:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.zosan-chatbox-launcher-icon {
+  width: 38px;
+  height: 38px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.zosan-chatbox-launcher-badge {
+  position: absolute;
+
+  top: -2px;
+  right: -2px;
+
+  width: 21px;
+  height: 21px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 2px solid var(--chat-bg);
+  border-radius: 50%;
+
+  background: var(--chat-button-bg);
+  color: var(--chat-button-text);
+
+  box-shadow: 0 3px 10px rgba(2, 6, 23, 0.12);
+}
+
+.zosan-chatbox-unread-dot {
+  position: absolute;
+
+  top: -3px;
+  right: -3px;
+
+  width: 12px;
+  height: 12px;
+
+  border: 2px solid var(--chat-bg);
+  border-radius: 50%;
+
+  background: #ef4444;
+
+  box-shadow: 0 3px 8px rgba(239, 68, 68, 0.3);
+}
+
+/* ============================================================
+   MINIMIZED
+   ============================================================ */
+
+.zosan-chatbox-minimized {
+  position: relative;
+
+  min-height: 48px;
+
+  display: inline-flex;
+  align-items: center;
+
+  gap: 9px;
+
+  padding: 7px 13px 7px 8px;
+
+  border: 1px solid var(--chat-border);
+  border-radius: 999px;
+
+  background: var(--chat-surface);
+  color: var(--chat-text);
+
+  box-shadow:
+    0 16px 38px rgba(2, 6, 23, 0.17),
+    0 5px 14px rgba(2, 6, 23, 0.08);
+
+  cursor: pointer;
+  font-family: inherit;
+
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.zosan-chatbox-minimized:hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 20px 44px rgba(2, 6, 23, 0.21),
+    0 6px 16px rgba(2, 6, 23, 0.09);
+}
+
+.zosan-chatbox-minimized-icon {
+  width: 34px;
+  height: 34px;
+
+  flex: 0 0 34px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: var(--chat-button-bg);
+  color: var(--chat-button-text);
+}
+
+.zosan-chatbox-minimized-label {
+  max-width: 180px;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  color: var(--chat-text);
+
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+/* ============================================================
+   PANEL
+   ============================================================ */
+
+.zosan-chatbox-panel {
+  width: min(390px, calc(100vw - 48px));
+
+  height: min(610px, calc(100vh - 48px));
+
+  min-height: 420px;
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
+
+  border: 1px solid var(--chat-border);
+  border-radius: 22px;
+
+  background: var(--chat-surface);
+  color: var(--chat-text);
+
+  box-shadow:
+    0 28px 75px rgba(2, 6, 23, 0.23),
+    0 9px 28px rgba(2, 6, 23, 0.1);
+
+  animation: zosan-chatbox-panel-in 0.22s ease-out both;
+}
+
+@keyframes zosan-chatbox-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+
+.zosan-chatbox-header {
+  position: relative;
+
+  flex: 0 0 auto;
+
+  min-height: 72px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  padding: 14px 13px 14px 16px;
+
+  border-bottom: 1px solid var(--chat-border);
+
+  background: var(--chat-surface);
+
+  isolation: isolate;
+}
+
+.zosan-chatbox-header::after {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+
+  pointer-events: none;
+
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--chat-button-bg) 4%, transparent),
+    transparent 58%
+  );
+}
+
+.zosan-chatbox-header-main {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+
+  gap: 11px;
+}
+
+.zosan-chatbox-avatar {
+  position: relative;
+
+  width: 41px;
+  height: 41px;
+
+  flex: 0 0 41px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 13px;
+
+  background: var(--chat-button-bg);
+  color: var(--chat-button-text);
+
+  box-shadow: 0 7px 16px rgba(2, 6, 23, 0.12);
+}
+
+.zosan-chatbox-avatar-status {
+  position: absolute;
+
+  right: -2px;
+  bottom: -2px;
+
+  width: 11px;
+  height: 11px;
+
+  border: 2px solid var(--chat-surface);
+  border-radius: 50%;
+
+  background: #22c55e;
+}
+
+.zosan-chatbox-header-copy {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 3px;
+}
+
+.zosan-chatbox-header-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  color: var(--chat-text);
+
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 850;
+}
+
+.zosan-chatbox-header-copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  color: var(--chat-muted);
+
+  font-size: 10px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.zosan-chatbox-header-actions {
+  flex: 0 0 auto;
+
+  display: inline-flex;
+  align-items: center;
+
+  gap: 3px;
+}
+
+.zosan-chatbox-icon-button {
+  width: 31px;
+  height: 31px;
+
+  padding: 0;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 0;
+  border-radius: 9px;
+
+  background: transparent;
+  color: var(--chat-muted);
+
+  cursor: pointer;
+
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.16s ease;
+}
+
+.zosan-chatbox-icon-button:hover:not(:disabled) {
+  background: var(--chat-surface-soft);
+  color: var(--chat-text);
+}
+
+.zosan-chatbox-icon-button:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.zosan-chatbox-icon-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   MESSAGES
+   ============================================================ */
+
+.zosan-chatbox-messages {
+  flex: 1 1 auto;
+
+  min-height: 0;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  padding: 16px 14px 10px;
+
+  background: var(--chat-bg);
+
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.25) transparent;
+}
+
+.zosan-chatbox-messages::-webkit-scrollbar {
+  width: 6px;
+}
+
+.zosan-chatbox-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.zosan-chatbox-messages::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.25);
+}
+
+.zosan-chatbox-message-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.zosan-chatbox-message-row {
+  display: flex;
+  align-items: flex-end;
+
+  width: 100%;
+
+  gap: 8px;
+}
+
+.zosan-chatbox-message-row.is-user {
+  justify-content: flex-end;
+}
+
+.zosan-chatbox-message-row.is-assistant {
+  justify-content: flex-start;
+}
+
+.zosan-chatbox-message-avatar {
+  width: 28px;
+  height: 28px;
+
+  flex: 0 0 28px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-bottom: 2px;
+
+  border: 1px solid var(--chat-border);
+  border-radius: 9px;
+
+  background: var(--chat-surface);
+  color: var(--chat-text);
+}
+
+.zosan-chatbox-message-content {
+  min-width: 0;
+
+  max-width: 82%;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.zosan-chatbox-message-row.is-user .zosan-chatbox-message-content {
+  max-width: 84%;
+
+  align-items: flex-end;
+}
+
+.zosan-chatbox-message-meta {
+  display: flex;
+  align-items: center;
+
+  gap: 7px;
+
+  margin-bottom: 4px;
+  padding: 0 3px;
+
+  color: var(--chat-muted);
+
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 650;
+}
+
+.zosan-chatbox-message-row.is-user .zosan-chatbox-message-meta {
+  justify-content: flex-end;
+}
+
+.zosan-chatbox-message-meta time {
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.zosan-chatbox-bubble {
+  max-width: 100%;
+
+  padding: 10px 12px;
+
+  border-radius: 15px;
+
+  font-size: 12px;
+  line-height: 1.62;
+  font-weight: 520;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.zosan-chatbox-message-row.is-assistant .zosan-chatbox-bubble {
+  border: 1px solid var(--chat-border);
+
+  border-bottom-left-radius: 5px;
+
+  background: var(--chat-surface);
+  color: var(--chat-text);
+
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.025);
+}
+
+.zosan-chatbox-message-row.is-user .zosan-chatbox-bubble {
+  border-bottom-right-radius: 5px;
+
+  background: var(--chat-button-bg);
+  color: var(--chat-button-text);
+
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.1);
+}
+
+/* ============================================================
+   TYPING
+   ============================================================ */
+
+.zosan-chatbox-typing {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 8px;
+
+  width: fit-content;
+
+  padding: 10px 12px;
+
+  border: 1px solid var(--chat-border);
+
+  border-radius: 14px;
+  border-bottom-left-radius: 5px;
+
+  background: var(--chat-surface);
+
+  color: var(--chat-muted);
+
+  font-size: 10px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.zosan-chatbox-typing-dots {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 3px;
+}
+
+.zosan-chatbox-typing-dots i {
+  display: block;
+
+  width: 4px;
+  height: 4px;
+
+  border-radius: 50%;
+
+  background: var(--chat-button-bg);
+
+  opacity: 0.35;
+
+  animation: zosan-chatbox-typing-dot 1.1s infinite ease-in-out;
+}
+
+.zosan-chatbox-typing-dots i:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.zosan-chatbox-typing-dots i:nth-child(3) {
+  animation-delay: 0.28s;
+}
+
+@keyframes zosan-chatbox-typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+
+  30% {
+    opacity: 0.95;
+    transform: translateY(-3px);
+  }
+}
+
+/* ============================================================
+   QUICK QUESTIONS
+   ============================================================ */
+
+.zosan-chatbox-quick-section {
+  flex: 0 0 auto;
+
+  padding: 0 14px 10px;
+
+  background: var(--chat-bg);
+}
+
+.zosan-chatbox-quick-label {
+  margin-bottom: 7px;
+
+  color: var(--chat-muted);
+
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 800;
+
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.zosan-chatbox-quick-list {
+  display: flex;
+
+  gap: 6px;
+
+  overflow-x: auto;
+
+  padding: 1px 1px 3px;
+
+  scrollbar-width: none;
+}
+
+.zosan-chatbox-quick-list::-webkit-scrollbar {
+  display: none;
+}
+
+.zosan-chatbox-quick-chip {
+  flex: 0 0 auto;
+
+  max-width: 250px;
+
+  padding: 7px 10px;
+
+  border: 1px solid var(--chat-border);
+  border-radius: 999px;
+
+  background: var(--chat-surface);
+  color: var(--chat-muted);
+
+  font-family: inherit;
+
+  font-size: 9px;
+  line-height: 1.25;
+  font-weight: 650;
+
+  white-space: nowrap;
+
+  cursor: pointer;
+
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.16s ease;
+}
+
+.zosan-chatbox-quick-chip:hover {
+  transform: translateY(-1px);
+
+  color: var(--chat-text);
+
+  border-color: color-mix(
+    in srgb,
+    var(--chat-button-bg) 34%,
+    var(--chat-border)
+  );
+
+  background: color-mix(in srgb, var(--chat-button-bg) 5%, var(--chat-surface));
+}
+
+/* ============================================================
+   SHORTCUTS
+   ============================================================ */
+
+.zosan-chatbox-shortcuts {
+  flex: 0 0 auto;
+
+  display: flex;
+
+  gap: 6px;
+
+  padding: 0 14px 10px;
+
+  background: var(--chat-bg);
+}
+
+.zosan-chatbox-shortcuts button {
+  min-height: 29px;
+
+  padding: 6px 9px;
+
+  border: 1px solid var(--chat-border);
+  border-radius: 8px;
+
+  background: var(--chat-surface);
+  color: var(--chat-muted);
+
+  font-family: inherit;
+
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 650;
+
+  cursor: pointer;
+
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.zosan-chatbox-shortcuts button:hover {
+  color: var(--chat-text);
+
+  background: var(--chat-surface-soft);
+
+  border-color: color-mix(
+    in srgb,
+    var(--chat-button-bg) 16%,
+    var(--chat-border)
+  );
+}
+
+/* ============================================================
+   ERROR
+   ============================================================ */
+
+.zosan-chatbox-error {
+  flex: 0 0 auto;
+
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  gap: 8px;
+
+  margin: 0 14px 9px;
+  padding: 8px 9px;
+
+  border: 1px solid rgba(220, 38, 38, 0.18);
+
+  border-radius: 10px;
+
+  background: var(--chat-danger-bg);
+  color: var(--chat-danger);
+
+  font-size: 9px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.zosan-chatbox-error > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.zosan-chatbox-error button {
+  width: 22px;
+  height: 22px;
+
+  flex: 0 0 22px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-top: -2px;
+  padding: 0;
+
+  border: 0;
+  border-radius: 6px;
+
+  background: transparent;
+  color: inherit;
+
+  cursor: pointer;
+}
+
+.zosan-chatbox-error button:hover {
+  background: rgba(220, 38, 38, 0.08);
+}
+
+/* ============================================================
+   COMPOSER
+   ============================================================ */
+
+.zosan-chatbox-composer {
+  flex: 0 0 auto;
+
+  display: flex;
+  align-items: flex-end;
+
+  gap: 8px;
+
+  padding: 10px 12px 12px;
+
+  border-top: 1px solid var(--chat-border);
+
+  background: var(--chat-surface);
+}
+
+.zosan-chatbox-input-wrap {
+  flex: 1 1 auto;
+
+  min-width: 0;
+
+  border: 1px solid var(--chat-border);
+  border-radius: 13px;
+
+  background: var(--chat-bg);
+
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.zosan-chatbox-input-wrap:focus-within {
+  border-color: color-mix(
+    in srgb,
+    var(--chat-button-bg) 50%,
+    var(--chat-border)
+  );
+
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--chat-button-bg) 7%, transparent);
+}
+
+.zosan-chatbox-input-wrap textarea {
+  display: block;
+
+  width: 100%;
+
+  min-height: 40px;
+  max-height: 94px;
+
+  margin: 0;
+
+  padding: 9px 10px 3px;
+
+  border: 0;
+  outline: 0;
+
+  resize: none;
+
+  overflow-y: auto;
+
+  background: transparent;
+  color: var(--chat-text);
+
+  font-family: inherit;
+
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.zosan-chatbox-input-wrap textarea::placeholder {
+  color: var(--chat-muted);
+  opacity: 0.82;
+}
+
+.zosan-chatbox-input-wrap textarea:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.zosan-chatbox-input-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 8px;
+
+  padding: 2px 9px 6px;
+
+  color: var(--chat-muted);
+
+  font-size: 8px;
+  line-height: 1.2;
+  font-weight: 550;
+}
+
+.zosan-chatbox-send {
+  width: 43px;
+  height: 43px;
+
+  flex: 0 0 43px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+
+  border: 0;
+  border-radius: 12px;
+
+  background: var(--chat-button-bg);
+  color: var(--chat-button-text);
+
+  box-shadow: 0 8px 18px rgba(2, 6, 23, 0.12);
+
+  cursor: pointer;
+
+  transition:
+    transform 0.16s ease,
+    opacity 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.zosan-chatbox-send:hover:not(:disabled) {
+  background: var(--chat-button-hover);
+
+  transform: translateY(-1px);
+
+  box-shadow: 0 11px 22px rgba(2, 6, 23, 0.16);
+}
+
+.zosan-chatbox-send:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.zosan-chatbox-send:disabled {
+  opacity: 0.4;
+
+  cursor: not-allowed;
+
+  box-shadow: none;
+}
+
+/* ============================================================
+   FOCUS
+   ============================================================ */
+
+.zosan-chatbox-launcher:focus-visible,
+.zosan-chatbox-minimized:focus-visible,
+.zosan-chatbox-icon-button:focus-visible,
+.zosan-chatbox-quick-chip:focus-visible,
+.zosan-chatbox-shortcuts button:focus-visible,
+.zosan-chatbox-send:focus-visible {
+  outline: 2px solid var(--chat-button-bg);
+  outline-offset: 3px;
+}
+
+/* ============================================================
+   DARK THEME
+   ============================================================ */
+
+[data-theme="dark"] .zosan-chatbox-root,
+.theme-dark .zosan-chatbox-root {
+  --chat-bg: var(--theme-bg, #0b1120);
+
+  --chat-surface: var(--theme-surface, #111827);
+
+  --chat-surface-soft: var(--theme-surface-soft, #172033);
+
+  --chat-text: var(--theme-text, #f8fafc);
+
+  --chat-muted: var(--theme-muted, #94a3b8);
+
+  --chat-border: var(--theme-border, rgba(255, 255, 255, 0.1));
+}
+
+/* ============================================================
+   RESPONSIVE - TABLET
+   ============================================================ */
+
+@media (max-width: 760px) {
+  .zosan-chatbox-root,
+  .zosan-chatbox-position-right,
+  .zosan-chatbox-position-left {
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+  }
+
+  .zosan-chatbox-root {
+    width: auto;
+  }
+
+  .zosan-chatbox-panel {
+    width: 100%;
+
+    height: min(640px, calc(100vh - 28px));
+
+    max-height: calc(100dvh - 28px);
+
+    border-radius: 20px;
+  }
+}
+
+/* ============================================================
+   RESPONSIVE - MOBILE
+   ============================================================ */
+
+@media (max-width: 520px) {
+  .zosan-chatbox-root,
+  .zosan-chatbox-position-right,
+  .zosan-chatbox-position-left {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .zosan-chatbox-launcher {
+    width: 56px;
+    height: 56px;
+  }
+
+  .zosan-chatbox-panel {
+    width: 100%;
+
+    height: min(650px, calc(100dvh - 20px));
+
+    max-height: calc(100dvh - 20px);
+
+    border-radius: 18px;
+  }
+
+  .zosan-chatbox-header {
+    min-height: 66px;
+
+    padding: 11px 10px 11px 12px;
+  }
+
+  .zosan-chatbox-avatar {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+    border-radius: 12px;
+  }
+
+  .zosan-chatbox-header-actions {
+    gap: 1px;
+  }
+
+  .zosan-chatbox-icon-button {
+    width: 30px;
+    height: 30px;
+  }
+
+  .zosan-chatbox-messages {
+    padding: 14px 10px 9px;
+  }
+
+  .zosan-chatbox-message-content {
+    max-width: 86%;
+  }
+
+  .zosan-chatbox-message-row.is-user .zosan-chatbox-message-content {
+    max-width: 88%;
+  }
+
+  .zosan-chatbox-quick-section {
+    padding: 0 10px 9px;
+  }
+
+  .zosan-chatbox-shortcuts {
+    overflow-x: auto;
+    padding: 0 10px 9px;
+  }
+
+  .zosan-chatbox-shortcuts button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .zosan-chatbox-composer {
+    padding: 9px 9px 10px;
+  }
+
+  .zosan-chatbox-send {
+    width: 41px;
+    height: 41px;
+    flex-basis: 41px;
+    border-radius: 11px;
+  }
+}
+
+/* ============================================================
+   RESPONSIVE - VERY SMALL
+   ============================================================ */
+
+@media (max-width: 390px) {
+  .zosan-chatbox-root,
+  .zosan-chatbox-position-right,
+  .zosan-chatbox-position-left {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+  }
+
+  .zosan-chatbox-panel {
+    height: calc(100dvh - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: 16px;
+  }
+
+  .zosan-chatbox-header-copy strong {
+    font-size: 12px;
+  }
+
+  .zosan-chatbox-header-copy span {
+    font-size: 9px;
+  }
+
+  .zosan-chatbox-message-content {
+    max-width: 88%;
+  }
+
+  .zosan-chatbox-message-row.is-user .zosan-chatbox-message-content {
+    max-width: 90%;
+  }
+
+  .zosan-chatbox-message-avatar {
+    width: 26px;
+    height: 26px;
+    flex-basis: 26px;
+  }
+
+  .zosan-chatbox-bubble {
+    padding: 9px 10px;
+
+    font-size: 11px;
+    line-height: 1.55;
+  }
+
+  .zosan-chatbox-quick-chip {
+    font-size: 8.5px;
+  }
+
+  .zosan-chatbox-input-wrap textarea {
+    font-size: 10.5px;
+  }
+}
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .zosan-chatbox-root *,
+  .zosan-chatbox-root *::before,
+  .zosan-chatbox-root *::after {
+    scroll-behavior: auto !important;
+
+    animation-duration: 0.01ms !important;
+
+    animation-iteration-count: 1 !important;
+
+    transition-duration: 0.01ms !important;
+  }
+}

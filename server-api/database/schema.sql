@@ -87,6 +87,24 @@ DROP TABLE IF EXISTS
 DROP TABLE IF EXISTS
     payment_transactions;
 
+-- Create payment_transactions table
+CREATE TABLE payment_transactions (
+    transaction_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    order_id BIGINT UNSIGNED NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    currency CHAR(3) NOT NULL DEFAULT 'VND',
+    payment_method VARCHAR(30) NOT NULL DEFAULT 'VNPAY',
+    status ENUM('unpaid','pending','paid','failed','refunded') NOT NULL DEFAULT 'unpaid',
+    vnp_txn_ref VARCHAR(50) NULL,
+    vnp_secure_hash VARCHAR(255) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (transaction_id),
+    INDEX idx_order_id (order_id),
+    INDEX idx_status (status),
+    CONSTRAINT fk_pt_order FOREIGN KEY (order_id) REFERENCES orders (order_id) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 DROP TABLE IF EXISTS
     order_coupon_usages;
 

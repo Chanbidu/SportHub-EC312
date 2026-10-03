@@ -1182,6 +1182,16 @@ $router->add(
  * DISPATCH
  * ============================================================ */
 
+$router->add('POST', 'checkout', [
+    'file' => 'PaymentController.php',
+    'func' => 'checkout',
+]);
+
+$router->add('GET', 'vnpay/ipn', [
+    'file' => 'PaymentController.php',
+    'func' => 'ipn',
+]);
+
 $router->dispatch(
     $method,
     $request_uri

@@ -1192,6 +1192,11 @@ $router->add('GET', 'vnpay/ipn', [
     'func' => 'ipn',
 ]);
 
+$router->add('GET', 'vnpay/return', [
+    'file' => 'PaymentController.php',
+    'func' => 'ipn',
+]);
+
 
 /* ============================================================
  * ORDERS

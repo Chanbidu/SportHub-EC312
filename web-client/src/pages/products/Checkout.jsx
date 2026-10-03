@@ -267,6 +267,7 @@ export default function Checkout() {
           },
           body: JSON.stringify({
             order_id: createdOrder.order_id,
+            return_url: `${window.location.origin}/payment-result`,
             amount: createdOrder.total_amount,
             order_desc: `Thanh toan don hang #${createdOrder.order_number}`,
             bank_code: "",
@@ -599,6 +600,24 @@ export default function Checkout() {
                         >
                           {couponValidating ? <RefreshCw size={14} className="is-spinning" /> : "Áp dụng"}
                         </button>
+                      </div>
+                    )}
+
+                    {!appliedCoupon && (
+                      <div className="quick-coupons">
+                        <span>Gợi ý mã:</span>
+                        {["ZOSAN10", "GIAM50K", "CHAOMUNG"].map((c) => (
+                          <button
+                            type="button"
+                            key={c}
+                            className="quick-coupon-tag"
+                            onClick={() => {
+                              setCouponInput(c);
+                            }}
+                          >
+                            {c}
+                          </button>
+                        ))}
                       </div>
                     )}
 

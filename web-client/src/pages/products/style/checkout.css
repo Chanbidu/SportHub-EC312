@@ -432,6 +432,34 @@
   cursor: not-allowed;
 }
 
+.quick-coupons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--chk-muted);
+}
+
+.quick-coupon-tag {
+  background: var(--chk-soft);
+  color: var(--chk-blue);
+  border: 1px dashed var(--chk-blue);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.quick-coupon-tag:hover {
+  background: var(--chk-blue);
+  color: #fff;
+  border-style: solid;
+}
+
+
 .applied-coupon-pill {
   display: flex;
   align-items: center;

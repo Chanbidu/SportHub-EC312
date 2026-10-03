@@ -3889,6 +3889,74 @@ VALUES
 
 
 /* ============================================================
+   44. DEFAULT COUPONS
+   ============================================================ */
+
+INSERT INTO coupons (
+    code,
+    coupon_name,
+    description,
+    discount_type,
+    discount_value,
+    maximum_discount,
+    minimum_order_amount,
+    usage_limit,
+    usage_limit_per_user,
+    used_count,
+    starts_at,
+    expires_at,
+    is_active
+)
+VALUES
+(
+    'ZOSAN10',
+    'Giảm giá 10%',
+    'Giảm 10% giá trị đơn hàng, tối đa 100.000đ cho đơn từ 200.000đ',
+    'percentage',
+    10.00,
+    100000.00,
+    200000.00,
+    500,
+    1,
+    0,
+    NOW(),
+    DATE_ADD(NOW(), INTERVAL 1 YEAR),
+    TRUE
+),
+(
+    'GIAM50K',
+    'Giảm trực tiếp 50.000đ',
+    'Giảm ngay 50.000đ cho đơn hàng thể thao từ 300.000đ',
+    'fixed',
+    50000.00,
+    50000.00,
+    300000.00,
+    200,
+    1,
+    0,
+    NOW(),
+    DATE_ADD(NOW(), INTERVAL 1 YEAR),
+    TRUE
+),
+(
+    'CHAOMUNG',
+    'Ưu đãi thành viên mới 20%',
+    'Giảm 20% tối đa 150.000đ cho thành viên mới của SportHub/ZoSan',
+    'percentage',
+    20.00,
+    150000.00,
+    150000.00,
+    1000,
+    1,
+    0,
+    NOW(),
+    DATE_ADD(NOW(), INTERVAL 1 YEAR),
+    TRUE
+);
+
+
+
+/* ============================================================
    44. FINAL FOREIGN KEY CHECK
    ============================================================ */
 

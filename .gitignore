@@ -55,3 +55,6 @@ tools/image-cleaner/__pycache__/
 
 # Local files
 curl
+*VNPAY*sandbox*.txt
+*SANDBOX*.txt
+*.docx

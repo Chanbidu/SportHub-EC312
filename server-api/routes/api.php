@@ -1192,6 +1192,61 @@ $router->add('GET', 'vnpay/ipn', [
     'func' => 'ipn',
 ]);
 
+
+/* ============================================================
+ * ORDERS
+ * ============================================================ */
+
+/*
+ * POST /api/orders
+ * Đặt mua – tạo đơn hàng từ giỏ hàng
+ */
+$router->add('POST', 'orders', [
+    'file' => 'OrderController.php',
+    'func' => 'placeOrder',
+]);
+
+/*
+ * GET /api/orders
+ * Danh sách đơn hàng của user hiện tại
+ */
+$router->add('GET', 'orders', [
+    'file' => 'OrderController.php',
+    'func' => 'getOrders',
+]);
+
+/*
+ * GET /api/orders/{identifier}
+ * Chi tiết đơn hàng
+ */
+$router->add('GET', 'orders/{identifier}', [
+    'file' => 'OrderController.php',
+    'func' => 'getOrderDetail',
+]);
+
+/*
+ * POST /api/orders/{identifier}/cancel
+ * Hủy đơn hàng
+ */
+$router->add('POST', 'orders/{identifier}/cancel', [
+    'file' => 'OrderController.php',
+    'func' => 'cancelOrder',
+]);
+
+/*
+ * POST /api/coupons/validate
+ * Kiểm tra mã giảm giá
+ */
+$router->add('POST', 'coupons/validate', [
+    'file' => 'OrderController.php',
+    'func' => 'validateCoupon',
+]);
+
+
+/* ============================================================
+ * DISPATCH
+ * ============================================================ */
+
 $router->dispatch(
     $method,
     $request_uri

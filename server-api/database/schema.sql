@@ -87,6 +87,24 @@ DROP TABLE IF EXISTS
 DROP TABLE IF EXISTS
     payment_transactions;
 
+-- Create payment_transactions table
+CREATE TABLE payment_transactions (
+    transaction_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    order_id BIGINT UNSIGNED NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    currency CHAR(3) NOT NULL DEFAULT 'VND',
+    payment_method VARCHAR(30) NOT NULL DEFAULT 'VNPAY',
+    status ENUM('unpaid','pending','paid','failed','refunded') NOT NULL DEFAULT 'unpaid',
+    vnp_txn_ref VARCHAR(50) NULL,
+    vnp_secure_hash VARCHAR(255) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (transaction_id),
+    INDEX idx_order_id (order_id),
+    INDEX idx_status (status),
+    CONSTRAINT fk_pt_order FOREIGN KEY (order_id) REFERENCES orders (order_id) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 DROP TABLE IF EXISTS
     order_coupon_usages;
 
@@ -3868,6 +3886,74 @@ VALUES
     'Thành phố Hồ Chí Minh',
     TRUE
 );
+
+
+/* ============================================================
+   44. DEFAULT COUPONS
+   ============================================================ */
+
+INSERT INTO coupons (
+    code,
+    coupon_name,
+    description,
+    discount_type,
+    discount_value,
+    maximum_discount,
+    minimum_order_amount,
+    usage_limit,
+    usage_limit_per_user,
+    used_count,
+    starts_at,
+    expires_at,
+    is_active
+)
+VALUES
+(
+    'ZOSAN10',
+    'Giảm giá 10%',
+    'Giảm 10% giá trị đơn hàng, tối đa 100.000đ cho đơn từ 200.000đ',
+    'percentage',
+    10.00,
+    100000.00,
+    200000.00,
+    500,
+    1,
+    0,
+    NOW(),
+    DATE_ADD(NOW(), INTERVAL 1 YEAR),
+    TRUE
+),
+(
+    'GIAM50K',
+    'Giảm trực tiếp 50.000đ',
+    'Giảm ngay 50.000đ cho đơn hàng thể thao từ 300.000đ',
+    'fixed',
+    50000.00,
+    50000.00,
+    300000.00,
+    200,
+    1,
+    0,
+    NOW(),
+    DATE_ADD(NOW(), INTERVAL 1 YEAR),
+    TRUE
+),
+(
+    'CHAOMUNG',
+    'Ưu đãi thành viên mới 20%',
+    'Giảm 20% tối đa 150.000đ cho thành viên mới của SportHub/ZoSan',
+    'percentage',
+    20.00,
+    150000.00,
+    150000.00,
+    1000,
+    1,
+    0,
+    NOW(),
+    DATE_ADD(NOW(), INTERVAL 1 YEAR),
+    TRUE
+);
+
 
 
 /* ============================================================

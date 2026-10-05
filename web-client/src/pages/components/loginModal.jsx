@@ -137,7 +137,7 @@ export default function AuthModal({ isOpen, onClose }) {
           text: "continue_with",
           shape: "rectangular",
           logo_alignment: "left",
-          width: "100%",
+          width: "400",
           locale: "vi",
         });
 

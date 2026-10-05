@@ -15,6 +15,9 @@ import Settings from "./pages/settings.jsx";
 import Products from "./pages/products/Products.jsx"; // Giữ nguyên Products của user
 import ProductDetail from "./pages/products/ProductDetail.jsx";
 import Cart from "./pages/products/Cart.jsx";
+import Checkout from "./pages/products/Checkout.jsx";
+import Orders from "./pages/products/Orders.jsx";
+import PaymentResult from "./pages/products/PaymentResult.jsx";
 import Chatbox from "./pages/components/ChatBox.jsx";
 
 export default function Web() {
@@ -29,6 +32,9 @@ export default function Web() {
       <Route path="/products" element={<Products />} />
       <Route path="/products/:slug" element={<ProductDetail />} />
       <Route path="/cart" element={<Cart />} />
+      <Route path="/checkout" element={<Checkout />} />
+      <Route path="/orders" element={<Orders />} />
+      <Route path="/payment-result" element={<PaymentResult />} />
       <Route path="/chat" element={<Chatbox />} />
 
       {/* === CÁC ROUTE CỦA ADMIN  === */}

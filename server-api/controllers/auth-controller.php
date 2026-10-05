@@ -661,7 +661,7 @@ function handleRegister(): never
 
             sendZoSanMail(
                 $data['email'],
-                'Xác thực tài khoản hệ thống ZoSan',
+                'Xác thực tài khoản hệ thống SportHub',
                 '
                 <div style="
                     font-family: Arial, sans-serif;
@@ -670,12 +670,12 @@ function handleRegister(): never
                 ">
 
                     <h2>
-                        Chào mừng bạn đến với ZoSan
+                        Chào mừng bạn đến với SportHub
                     </h2>
 
                     <p>
                         Cảm ơn bạn đã đăng ký
-                        tài khoản ZoSan.
+                        tài khoản SportHub.
                     </p>
 
                     <p>
@@ -753,18 +753,28 @@ function handleRegister(): never
         );
     } catch (Throwable $e) {
 
-        error_log(
-            'handleRegister: '
-                . $e->getMessage()
-        );
-
-        sendJsonResponse(
-            false,
-            'Không thể đăng ký tài khoản.',
-            [],
-            500
-        );
+    if (
+        isset($conn)
+        &&
+        $conn instanceof PDO
+        &&
+        $conn->inTransaction()
+    ) {
+        $conn->rollBack();
     }
+
+    error_log(
+        'handleGoogleLogin: '
+            . $e->getMessage()
+    );
+
+    sendJsonResponse(
+        false,
+        'Google Login error: ' . $e->getMessage(),
+        [],
+        500
+    );
+}
 }
 
 
@@ -906,17 +916,27 @@ function handleLogin(): never
         );
     } catch (PDOException $e) {
 
-        error_log(
-            'handleLogin PDO: '
-                . $e->getMessage()
-        );
+    if (
+        isset($conn)
+        &&
+        $conn instanceof PDO
+        &&
+        $conn->inTransaction()
+    ) {
+        $conn->rollBack();
+    }
 
-        sendJsonResponse(
-            false,
-            'Lỗi server khi đăng nhập.',
-            [],
-            500
-        );
+    error_log(
+        'handleGoogleLogin PDO: '
+            . $e->getMessage()
+    );
+
+    sendJsonResponse(
+        false,
+        'Google Login PDO error: ' . $e->getMessage(),
+        [],
+        500
+    );
     } catch (Throwable $e) {
 
         error_log(
@@ -1212,18 +1232,13 @@ function handleGoogleLogin(): never
                  * có picture.
                  */
                 $update =
-                    $conn->prepare(
-                        'UPDATE users
-                         SET google_id = :google_id,
-                             auth_provider = :auth_provider,
-                             avatar_url = CASE
-                                 WHEN :avatar_url <> ""
-                                 THEN :avatar_url
-                                 ELSE avatar_url
-                             END
-                         WHERE user_id = :user_id'
-                    );
-
+    $conn->prepare(
+        'UPDATE users
+         SET google_id = :google_id,
+             auth_provider = :auth_provider,
+             avatar_url = COALESCE(NULLIF(:avatar_url, ""), avatar_url)
+         WHERE user_id = :user_id'
+    );
                 $update->execute(
                     [
                         'google_id' =>
@@ -1358,63 +1373,52 @@ function handleGoogleLogin(): never
         );
     } catch (PDOException $e) {
 
-        if (
-            isset($conn)
-            &&
-            $conn instanceof PDO
-            &&
-            $conn->inTransaction()
-        ) {
-            $conn->rollBack();
-        }
-
-        error_log(
-            'handleGoogleLogin PDO: '
-                . $e->getMessage()
-        );
-
-        if (
-            $e->getCode()
-            === '23000'
-        ) {
-            sendJsonResponse(
-                false,
-                'Email hoặc tài khoản Google đã được liên kết với tài khoản khác.',
-                [],
-                409
-            );
-        }
-
-        sendJsonResponse(
-            false,
-            'Không thể đăng nhập bằng Google. Vui lòng thử lại.',
-            [],
-            500
-        );
-    } catch (Throwable $e) {
-
-        if (
-            isset($conn)
-            &&
-            $conn instanceof PDO
-            &&
-            $conn->inTransaction()
-        ) {
-            $conn->rollBack();
-        }
-
-        error_log(
-            'handleGoogleLogin: '
-                . $e->getMessage()
-        );
-
-        sendJsonResponse(
-            false,
-            'Không thể đăng nhập bằng Google. Vui lòng thử lại.',
-            [],
-            500
-        );
+    if (
+        isset($conn)
+        &&
+        $conn instanceof PDO
+        &&
+        $conn->inTransaction()
+    ) {
+        $conn->rollBack();
     }
+
+    error_log(
+        'handleGoogleLogin PDO: '
+            . $e->getMessage()
+    );
+
+    sendJsonResponse(
+        false,
+        'Google Login PDO error: ' . $e->getMessage(),
+        [],
+        500
+    );
+
+} catch (Throwable $e) {
+
+    if (
+        isset($conn)
+        &&
+        $conn instanceof PDO
+        &&
+        $conn->inTransaction()
+    ) {
+        $conn->rollBack();
+    }
+
+    error_log(
+        'handleGoogleLogin: '
+            . $e->getMessage()
+    );
+
+    sendJsonResponse(
+        false,
+        'Google Login error: ' . $e->getMessage(),
+        [],
+        500
+    );
+}
 }
 
 

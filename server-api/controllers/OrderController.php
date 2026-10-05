@@ -73,220 +73,814 @@ function placeOrder(): void {
         jsonResponse(false, 'Vui lòng đăng nhập để đặt hàng', null, 401);
     }
 
+    /* ========================================================
+       1. READ REQUEST
+       ======================================================== */
+
     $input = file_get_contents('php://input');
     $data = json_decode($input, true);
-    
+
     if (!$data || !is_array($data)) {
         jsonResponse(false, 'Dữ liệu không hợp lệ', null, 400);
     }
 
-    $addressId = isset($data['address_id']) ? (int)$data['address_id'] : null;
-    $recipientName = trim($data['shipping_recipient_name'] ?? '');
-    $phone = trim($data['shipping_phone'] ?? '');
-    $addressLine = trim($data['shipping_address_line'] ?? '');
-    $ward = trim($data['shipping_ward'] ?? '');
-    $district = trim($data['shipping_district'] ?? '');
-    $province = trim($data['shipping_province'] ?? '');
-    $couponCode = trim($data['coupon_code'] ?? '');
-    $notes = trim($data['notes'] ?? '');
+    /* ========================================================
+       2. SELECTED CART ITEMS
+       ======================================================== */
 
-    // Validate thông tin giao hàng
-    if (empty($recipientName) || empty($phone) || empty($addressLine) || empty($province)) {
-        jsonResponse(false, 'Vui lòng cung cấp đầy đủ thông tin giao hàng bắt buộc (tên, số điện thoại, địa chỉ, tỉnh/thành phố)', null, 400);
+    $cartItemIds = [];
+
+    if (
+        isset($data['cart_item_ids']) &&
+        is_array($data['cart_item_ids'])
+    ) {
+        foreach ($data['cart_item_ids'] as $id) {
+            $id = filter_var($id, FILTER_VALIDATE_INT);
+
+            if ($id !== false && $id > 0) {
+                $cartItemIds[] = (int)$id;
+            }
+        }
+    }
+
+    $cartItemIds = array_values(array_unique($cartItemIds));
+
+    if (empty($cartItemIds)) {
+        jsonResponse(
+            false,
+            'Vui lòng chọn ít nhất một sản phẩm để đặt hàng.',
+            null,
+            400
+        );
+    }
+
+    /* ========================================================
+       3. PAYMENT METHOD
+       ======================================================== */
+
+    $paymentMethod = strtolower(
+        trim(
+            (string)($data['payment_method'] ?? 'cod')
+        )
+    );
+
+    if (!in_array($paymentMethod, ['cod', 'vnpay'], true)) {
+        jsonResponse(
+            false,
+            'Phương thức thanh toán không hợp lệ.',
+            null,
+            400
+        );
+    }
+
+    /* ========================================================
+       4. SHIPPING INFORMATION
+       ======================================================== */
+
+    $addressId = isset($data['address_id'])
+        ? (int)$data['address_id']
+        : null;
+
+    $recipientName = trim(
+        (string)($data['shipping_recipient_name'] ?? '')
+    );
+
+    $phone = trim(
+        (string)($data['shipping_phone'] ?? '')
+    );
+
+    $addressLine = trim(
+        (string)($data['shipping_address_line'] ?? '')
+    );
+
+    $ward = trim(
+        (string)($data['shipping_ward'] ?? '')
+    );
+
+    $district = trim(
+        (string)($data['shipping_district'] ?? '')
+    );
+
+    $province = trim(
+        (string)($data['shipping_province'] ?? '')
+    );
+
+    $couponCode = trim(
+        (string)($data['coupon_code'] ?? '')
+    );
+
+    $notes = trim(
+        (string)($data['notes'] ?? '')
+    );
+
+    if (
+        empty($recipientName) ||
+        empty($phone) ||
+        empty($addressLine) ||
+        empty($province)
+    ) {
+        jsonResponse(
+            false,
+            'Vui lòng cung cấp đầy đủ thông tin giao hàng bắt buộc (tên, số điện thoại, địa chỉ, tỉnh/thành phố)',
+            null,
+            400
+        );
     }
 
     try {
         $db = new Database();
         $pdo = $db->getConnection();
-        
-        // 1. Lấy giỏ hàng đang active của user
-        $stmtCart = $pdo->prepare("SELECT cart_id FROM carts WHERE user_id = ? AND status = 'active' LIMIT 1");
+
+        /* ====================================================
+           5. ACTIVE CART
+           ==================================================== */
+
+        $stmtCart = $pdo->prepare(
+            "SELECT cart_id
+             FROM carts
+             WHERE user_id = ?
+               AND status = 'active'
+             LIMIT 1"
+        );
+
         $stmtCart->execute([$userId]);
+
         $cart = $stmtCart->fetch(PDO::FETCH_ASSOC);
-        
+
         if (!$cart) {
             jsonResponse(false, 'Giỏ hàng trống', null, 400);
         }
-        
+
         $cartId = (int)$cart['cart_id'];
-        
-        // Lấy chi tiết giỏ hàng
+
+        /* ====================================================
+           6. GET ONLY SELECTED CART ITEMS
+           ==================================================== */
+
+        $placeholders = implode(
+            ',',
+            array_fill(0, count($cartItemIds), '?')
+        );
+
         $queryItems = "
-            SELECT ci.cart_item_id, ci.variant_id, ci.quantity, ci.unit_price as cart_price,
-                   pv.sku, pv.variant_name, pv.price as variant_price, 
-                   p.product_id, p.product_name, p.status as product_status,
-                   (SELECT image_url FROM product_images pi WHERE pi.product_id = p.product_id ORDER BY is_primary DESC, sort_order ASC LIMIT 1) as image_url
+            SELECT
+                ci.cart_item_id,
+                ci.variant_id,
+                ci.quantity,
+                ci.unit_price AS cart_price,
+
+                pv.sku,
+                pv.variant_name,
+                pv.price AS variant_price,
+
+                p.product_id,
+                p.product_name,
+                p.status AS product_status,
+
+                (
+                    SELECT image_url
+                    FROM product_images pi
+                    WHERE pi.product_id = p.product_id
+                    ORDER BY
+                        pi.is_primary DESC,
+                        pi.sort_order ASC
+                    LIMIT 1
+                ) AS image_url
+
             FROM cart_items ci
-            JOIN product_variants pv ON ci.variant_id = pv.variant_id
-            JOIN products p ON pv.product_id = p.product_id
+
+            INNER JOIN product_variants pv
+                ON ci.variant_id = pv.variant_id
+
+            INNER JOIN products p
+                ON pv.product_id = p.product_id
+
             WHERE ci.cart_id = ?
+              AND ci.cart_item_id IN ($placeholders)
         ";
+
         $stmtItems = $pdo->prepare($queryItems);
-        $stmtItems->execute([$cartId]);
+
+        $stmtItems->execute(
+            array_merge([$cartId], $cartItemIds)
+        );
+
         $cartItems = $stmtItems->fetchAll(PDO::FETCH_ASSOC);
-        
+
+        if (count($cartItems) !== count($cartItemIds)) {
+            jsonResponse(
+                false,
+                'Một hoặc nhiều sản phẩm được chọn không còn trong giỏ hàng.',
+                null,
+                400
+            );
+        }
+
         if (empty($cartItems)) {
             jsonResponse(false, 'Giỏ hàng trống', null, 400);
         }
-        
+
+        /* ====================================================
+           7. PRODUCT VALIDATION + SUBTOTAL
+           ==================================================== */
+
         $subtotal = 0.0;
+
         foreach ($cartItems as $item) {
             if ($item['product_status'] !== 'active') {
-                jsonResponse(false, "Sản phẩm {$item['product_name']} hiện không còn bán", null, 400);
+                jsonResponse(
+                    false,
+                    "Sản phẩm {$item['product_name']} hiện không còn bán",
+                    null,
+                    400
+                );
             }
-            $price = (float)($item['variant_price'] ?? $item['cart_price'] ?? 0);
+
+            $price = (float)(
+                $item['variant_price']
+                ?? $item['cart_price']
+                ?? 0
+            );
+
             $qty = (int)$item['quantity'];
-            $subtotal += ($price * $qty);
+
+            if ($qty <= 0) {
+                jsonResponse(
+                    false,
+                    "Số lượng sản phẩm {$item['product_name']} không hợp lệ.",
+                    null,
+                    400
+                );
+            }
+
+            $subtotal += $price * $qty;
         }
-        
-        // 2. Tính toán giảm giá từ coupon nếu có
+
+        /* ====================================================
+           8. COUPON
+           ==================================================== */
+
         $discountAmount = 0.0;
         $coupon = null;
-        
+
         if (!empty($couponCode)) {
-            $stmtCoupon = $pdo->prepare("SELECT * FROM coupons WHERE code = ? AND is_active = 1 LIMIT 1");
+            $stmtCoupon = $pdo->prepare(
+                "SELECT *
+                 FROM coupons
+                 WHERE code = ?
+                   AND is_active = 1
+                 LIMIT 1"
+            );
+
             $stmtCoupon->execute([$couponCode]);
             $coupon = $stmtCoupon->fetch(PDO::FETCH_ASSOC);
-            
+
             if (!$coupon) {
-                jsonResponse(false, 'Mã giảm giá không tồn tại hoặc đã bị khóa', null, 400);
+                jsonResponse(
+                    false,
+                    'Mã giảm giá không tồn tại hoặc đã bị khóa',
+                    null,
+                    400
+                );
             }
-            
+
             $now = date('Y-m-d H:i:s');
+
             if (!empty($coupon['starts_at']) && $coupon['starts_at'] > $now) {
-                jsonResponse(false, 'Mã giảm giá chưa đến thời gian áp dụng', null, 400);
+                jsonResponse(
+                    false,
+                    'Mã giảm giá chưa đến thời gian áp dụng',
+                    null,
+                    400
+                );
             }
+
             if (!empty($coupon['expires_at']) && $coupon['expires_at'] < $now) {
-                jsonResponse(false, 'Mã giảm giá đã hết hạn sử dụng', null, 400);
+                jsonResponse(
+                    false,
+                    'Mã giảm giá đã hết hạn sử dụng',
+                    null,
+                    400
+                );
             }
-            if (!empty($coupon['minimum_order_amount']) && $subtotal < (float)$coupon['minimum_order_amount']) {
-                jsonResponse(false, 'Đơn hàng chưa đạt giá trị tối thiểu để sử dụng mã này (Tối thiểu: ' . number_format((float)$coupon['minimum_order_amount']) . 'đ)', null, 400);
+
+            if (
+                !empty($coupon['minimum_order_amount']) &&
+                $subtotal < (float)$coupon['minimum_order_amount']
+            ) {
+                jsonResponse(
+                    false,
+                    'Đơn hàng chưa đạt giá trị tối thiểu để sử dụng mã này (Tối thiểu: ' .
+                        number_format((float)$coupon['minimum_order_amount']) .
+                        'đ)',
+                    null,
+                    400
+                );
             }
-            if (!empty($coupon['usage_limit']) && (int)$coupon['used_count'] >= (int)$coupon['usage_limit']) {
-                jsonResponse(false, 'Mã giảm giá đã hết lượt sử dụng', null, 400);
+
+            if (
+                !empty($coupon['usage_limit']) &&
+                (int)$coupon['used_count'] >= (int)$coupon['usage_limit']
+            ) {
+                jsonResponse(
+                    false,
+                    'Mã giảm giá đã hết lượt sử dụng',
+                    null,
+                    400
+                );
             }
-            
-            // Tính số tiền giảm
+
             if ($coupon['discount_type'] === 'percentage') {
-                $discountAmount = $subtotal * ((float)$coupon['discount_value'] / 100);
-                if (!empty($coupon['maximum_discount']) && $discountAmount > (float)$coupon['maximum_discount']) {
-                    $discountAmount = (float)$coupon['maximum_discount'];
+                $discountAmount =
+                    $subtotal * (
+                        (float)$coupon['discount_value'] / 100
+                    );
+
+                if (
+                    !empty($coupon['maximum_discount']) &&
+                    $discountAmount > (float)$coupon['maximum_discount']
+                ) {
+                    $discountAmount =
+                        (float)$coupon['maximum_discount'];
                 }
             } else {
-                $discountAmount = (float)$coupon['discount_value'];
+                $discountAmount =
+                    (float)$coupon['discount_value'];
             }
-            
+
             if ($discountAmount > $subtotal) {
                 $discountAmount = $subtotal;
             }
         }
-        
+
         $shippingFee = 0.0;
-        $totalAmount = max(0.0, $subtotal - $discountAmount + $shippingFee);
-        
-        // Tạo order number: ZS + NămThángNgày + 4 số ngẫu nhiên
-        $orderNumber = 'ZS' . date('Ymd') . str_pad((string)random_int(1000, 9999), 4, '0', STR_PAD_LEFT);
-        
+
+        $totalAmount = max(
+            0.0,
+            $subtotal - $discountAmount + $shippingFee
+        );
+
+        /* ====================================================
+           9. START TRANSACTION
+           ==================================================== */
+
         $pdo->beginTransaction();
-        
-        // 3. Tạo đơn hàng (orders)
+
+        /* ====================================================
+           10. CHECK STOCK + LOCK INVENTORY
+           ==================================================== */
+
+        foreach ($cartItems as $item) {
+            $stockStmt = $pdo->prepare(
+                "
+                SELECT
+                    vi.inventory_id,
+                    vi.quantity,
+                    vi.reserved_quantity
+                FROM variant_inventories vi
+                INNER JOIN inventory_locations il
+                    ON il.location_id = vi.location_id
+                WHERE vi.variant_id = ?
+                  AND il.is_active = 1
+                FOR UPDATE
+                "
+            );
+
+            $stockStmt->execute([
+                (int)$item['variant_id']
+            ]);
+
+            $inventoryRows = $stockStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $availableStock = 0;
+
+            foreach ($inventoryRows as $inventoryRow) {
+                $availableStock += max(
+                    0,
+                    (int)$inventoryRow['quantity'] -
+                    (int)$inventoryRow['reserved_quantity']
+                );
+            }
+
+            $requestedQuantity = (int)$item['quantity'];
+
+            if ($availableStock < $requestedQuantity) {
+                $pdo->rollBack();
+
+                jsonResponse(
+                    false,
+                    "Sản phẩm {$item['product_name']} không đủ tồn kho.",
+                    [
+                        'variant_id' => (int)$item['variant_id'],
+                        'requested_quantity' => $requestedQuantity,
+                        'available_stock' => $availableStock,
+                    ],
+                    409
+                );
+            }
+        }
+
+        /* ====================================================
+           11. CREATE ORDER
+           ==================================================== */
+
+        $orderNumber =
+            'ZS' .
+            date('Ymd') .
+            str_pad(
+                (string)random_int(1000, 9999),
+                4,
+                '0',
+                STR_PAD_LEFT
+            );
+
         $queryOrder = "
             INSERT INTO orders (
-                order_number, user_id, address_id, status, payment_status, fulfillment_status,
-                currency, subtotal_amount, discount_amount, shipping_fee, total_amount,
-                coupon_code, notes, shipping_recipient_name, shipping_phone, shipping_address_line,
-                shipping_ward, shipping_district, shipping_province
-            ) VALUES (
-                ?, ?, ?, 'pending', 'unpaid', 'unfulfilled',
-                'VND', ?, ?, ?, ?,
+                order_number,
+                user_id,
+                address_id,
+                status,
+                payment_status,
+                fulfillment_status,
+                currency,
+                subtotal_amount,
+                discount_amount,
+                shipping_fee,
+                total_amount,
+                coupon_code,
+                notes,
+                shipping_recipient_name,
+                shipping_phone,
+                shipping_address_line,
+                shipping_ward,
+                shipping_district,
+                shipping_province
+            )
+            VALUES (
+                ?, ?, ?,
+                'pending',
+                'unpaid',
+                'unfulfilled',
+                'VND',
+                ?, ?, ?, ?,
                 ?, ?, ?, ?, ?,
                 ?, ?, ?
             )
         ";
+
         $stmtOrder = $pdo->prepare($queryOrder);
+
         $stmtOrder->execute([
-            $orderNumber, $userId, $addressId,
-            $subtotal, $discountAmount, $shippingFee, $totalAmount,
-            !empty($couponCode) ? $couponCode : null, $notes, $recipientName, $phone, $addressLine,
-            $ward, $district, $province
+            $orderNumber,
+            $userId,
+            $addressId,
+            $subtotal,
+            $discountAmount,
+            $shippingFee,
+            $totalAmount,
+            !empty($couponCode) ? $couponCode : null,
+            $notes,
+            $recipientName,
+            $phone,
+            $addressLine,
+            $ward,
+            $district,
+            $province
         ]);
-        
+
         $orderId = (int)$pdo->lastInsertId();
-        
-        // 4. Thêm chi tiết đơn hàng (order_items)
+
+        /* ====================================================
+           12. ORDER ITEMS
+           ==================================================== */
+
         $queryOrderItem = "
             INSERT INTO order_items (
-                order_id, product_id, variant_id, product_name, variant_name, sku,
-                image_url, unit_price, quantity, subtotal_amount, total_amount
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                order_id,
+                product_id,
+                variant_id,
+                product_name,
+                variant_name,
+                sku,
+                image_url,
+                unit_price,
+                quantity,
+                subtotal_amount,
+                total_amount
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ";
+
         $stmtOrderItem = $pdo->prepare($queryOrderItem);
-        
         $orderItemsData = [];
+
         foreach ($cartItems as $item) {
-            $unitPrice = (float)($item['variant_price'] ?? $item['cart_price'] ?? 0);
+            $unitPrice = (float)(
+                $item['variant_price']
+                ?? $item['cart_price']
+                ?? 0
+            );
+
             $qty = (int)$item['quantity'];
             $itemSubtotal = $unitPrice * $qty;
-            $itemTotal = $itemSubtotal;
-            $sku = !empty($item['sku']) ? $item['sku'] : ('SKU-' . $item['variant_id']);
-            
+            $sku = !empty($item['sku'])
+                ? $item['sku']
+                : 'SKU-' . $item['variant_id'];
+
             $stmtOrderItem->execute([
-                $orderId, 
-                $item['product_id'], 
-                $item['variant_id'], 
-                $item['product_name'], 
-                $item['variant_name'], 
+                $orderId,
+                $item['product_id'],
+                $item['variant_id'],
+                $item['product_name'],
+                $item['variant_name'],
                 $sku,
-                $item['image_url'], 
-                $unitPrice, 
-                $qty, 
-                $itemSubtotal, 
-                $itemTotal
+                $item['image_url'],
+                $unitPrice,
+                $qty,
+                $itemSubtotal,
+                $itemSubtotal
             ]);
-            
+
             $orderItemsData[] = [
-                'product_id'   => $item['product_id'],
-                'variant_id'   => $item['variant_id'],
+                'product_id' => $item['product_id'],
+                'variant_id' => $item['variant_id'],
                 'product_name' => $item['product_name'],
                 'variant_name' => $item['variant_name'],
-                'sku'          => $sku,
-                'image_url'    => $item['image_url'],
-                'quantity'     => $qty,
-                'unit_price'   => $unitPrice,
-                'total_amount' => $itemTotal
+                'sku' => $sku,
+                'image_url' => $item['image_url'],
+                'quantity' => $qty,
+                'unit_price' => $unitPrice,
+                'total_amount' => $itemSubtotal
             ];
         }
-        
-        // 5. Ghi nhận sử dụng coupon nếu có
-        if ($coupon) {
-            $stmtUsage = $pdo->prepare("INSERT INTO order_coupon_usages (coupon_id, order_id, user_id, discount_amount) VALUES (?, ?, ?, ?)");
-            $stmtUsage->execute([$coupon['coupon_id'], $orderId, $userId, $discountAmount]);
-            
-            $stmtUpdateCoupon = $pdo->prepare("UPDATE coupons SET used_count = used_count + 1 WHERE coupon_id = ?");
-            $stmtUpdateCoupon->execute([$coupon['coupon_id']]);
+
+        /* ====================================================
+           13. DEDUCT INVENTORY + RECORD INVENTORY MOVEMENTS
+           ==================================================== */
+
+        foreach ($cartItems as $item) {
+            $remainingToDeduct = (int)$item['quantity'];
+
+            // Lấy các kho đang hoạt động của variant và khóa row
+            // để tránh 2 đơn cùng lúc trừ cùng một tồn kho.
+            $inventoryStmt = $pdo->prepare(
+                "
+                SELECT
+                    vi.inventory_id,
+                    vi.location_id,
+                    vi.quantity,
+                    vi.reserved_quantity
+                FROM variant_inventories vi
+                INNER JOIN inventory_locations il
+                    ON il.location_id = vi.location_id
+                WHERE vi.variant_id = ?
+                  AND il.is_active = 1
+                  AND (vi.quantity - vi.reserved_quantity) > 0
+                ORDER BY
+                    vi.location_id ASC,
+                    vi.inventory_id ASC
+                FOR UPDATE
+                "
+            );
+
+            $inventoryStmt->execute([
+                (int)$item['variant_id']
+            ]);
+
+            $inventoryRows = $inventoryStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            foreach ($inventoryRows as $inventoryRow) {
+                if ($remainingToDeduct <= 0) {
+                    break;
+                }
+
+                $quantityBefore = (int)$inventoryRow['quantity'];
+                $reservedQuantity = (int)$inventoryRow['reserved_quantity'];
+
+                // Tồn có thể bán = tồn thực tế - tồn đã giữ chỗ.
+                $availableAtLocation = max(
+                    0,
+                    $quantityBefore - $reservedQuantity
+                );
+
+                if ($availableAtLocation <= 0) {
+                    continue;
+                }
+
+                $deductQuantity = min(
+                    $remainingToDeduct,
+                    $availableAtLocation
+                );
+
+                $quantityAfter =
+                    $quantityBefore - $deductQuantity;
+
+                // Trừ tồn kho. reserved_quantity giữ nguyên.
+                $updateInventory = $pdo->prepare(
+                    "
+                    UPDATE variant_inventories
+                    SET quantity = ?
+                    WHERE inventory_id = ?
+                    "
+                );
+
+                $updateInventory->execute([
+                    $quantityAfter,
+                    (int)$inventoryRow['inventory_id']
+                ]);
+
+                // Ghi nhận biến động kho cho giao dịch bán hàng.
+                // quantity âm vì đây là giao dịch làm giảm tồn.
+                $movementStmt = $pdo->prepare(
+                    "
+                    INSERT INTO inventory_movements
+                    (
+                        variant_id,
+                        location_id,
+                        movement_type,
+                        quantity,
+                        stock_before,
+                        stock_after,
+                        reference_type,
+                        reference_id,
+                        note,
+                        created_by
+                    )
+                    VALUES
+                    (
+                        ?,
+                        ?,
+                        'sale',
+                        ?,
+                        ?,
+                        ?,
+                        'order',
+                        ?,
+                        ?,
+                        ?
+                    )
+                    "
+                );
+
+                $movementStmt->execute([
+                    (int)$item['variant_id'],
+                    (int)$inventoryRow['location_id'],
+                    -$deductQuantity,
+                    $quantityBefore,
+                    $quantityAfter,
+                    $orderId,
+                    "Bán hàng - đơn {$orderNumber}",
+                    $userId
+                ]);
+
+                $remainingToDeduct -= $deductQuantity;
+            }
+
+            // Trường hợp stock check trước đó không còn đúng tại lúc trừ
+            // (hoặc dữ liệu kho bất thường), rollback toàn bộ đơn.
+            if ($remainingToDeduct > 0) {
+                $pdo->rollBack();
+
+                jsonResponse(
+                    false,
+                    "Không thể cập nhật tồn kho cho sản phẩm {$item['product_name']}.",
+                    [
+                        'variant_id' => (int)$item['variant_id'],
+                        'requested_quantity' => (int)$item['quantity'],
+                        'remaining_quantity' => $remainingToDeduct,
+                    ],
+                    409
+                );
+            }
         }
-        
-        // 6. Cập nhật giỏ hàng sang trạng thái completed
-        $stmtClearCart = $pdo->prepare("UPDATE carts SET status = 'completed' WHERE cart_id = ?");
-        $stmtClearCart->execute([$cartId]);
-        
+
+        /* ====================================================
+           14. COUPON USAGE
+           ==================================================== */
+
+        if ($coupon) {
+            $stmtUsage = $pdo->prepare(
+                "
+                INSERT INTO order_coupon_usages
+                (
+                    coupon_id,
+                    order_id,
+                    user_id,
+                    discount_amount
+                )
+                VALUES (?, ?, ?, ?)
+                "
+            );
+
+            $stmtUsage->execute([
+                $coupon['coupon_id'],
+                $orderId,
+                $userId,
+                $discountAmount
+            ]);
+
+            $stmtUpdateCoupon = $pdo->prepare(
+                "
+                UPDATE coupons
+                SET used_count = used_count + 1
+                WHERE coupon_id = ?
+                "
+            );
+
+            $stmtUpdateCoupon->execute([
+                $coupon['coupon_id']
+            ]);
+        }
+
+        /* ====================================================
+           15. REMOVE ONLY PURCHASED CART ITEMS
+           ==================================================== */
+
+        $deletePlaceholders = implode(
+            ',',
+            array_fill(
+                0,
+                count($cartItemIds),
+                '?'
+            )
+        );
+
+        $stmtDeleteItems = $pdo->prepare(
+            "
+            DELETE FROM cart_items
+            WHERE cart_id = ?
+              AND cart_item_id IN ($deletePlaceholders)
+            "
+        );
+
+        $stmtDeleteItems->execute(
+            array_merge(
+                [$cartId],
+                $cartItemIds
+            )
+        );
+
+        /* ====================================================
+           16. CONVERT CART ONLY WHEN EMPTY
+           ==================================================== */
+
+        $stmtRemaining = $pdo->prepare(
+            "
+            SELECT COUNT(*)
+            FROM cart_items
+            WHERE cart_id = ?
+            "
+        );
+
+        $stmtRemaining->execute([$cartId]);
+
+        $remainingItems = (int)$stmtRemaining->fetchColumn();
+
+        if ($remainingItems === 0) {
+            $stmtConvertCart = $pdo->prepare(
+                "
+                UPDATE carts
+                SET status = 'converted'
+                WHERE cart_id = ?
+                "
+            );
+
+            $stmtConvertCart->execute([$cartId]);
+        }
+
+        /* ====================================================
+           17. COMMIT
+           ==================================================== */
+
         $pdo->commit();
-        
-        jsonResponse(true, 'Đặt hàng thành công', [
-            'order_id'        => $orderId,
-            'order_number'    => $orderNumber,
-            'subtotal_amount' => $subtotal,
-            'discount_amount' => $discountAmount,
-            'shipping_fee'    => $shippingFee,
-            'total_amount'    => $totalAmount,
-            'items'           => $orderItemsData
-        ], 201);
-        
-    } catch (PDOException $e) {
+
+        jsonResponse(
+            true,
+            'Đặt hàng thành công',
+            [
+                'order_id' => $orderId,
+                'order_number' => $orderNumber,
+                'subtotal_amount' => $subtotal,
+                'discount_amount' => $discountAmount,
+                'shipping_fee' => $shippingFee,
+                'total_amount' => $totalAmount,
+                'payment_method' => $paymentMethod,
+                'items' => $orderItemsData
+            ],
+            201
+        );
+
+    } catch (Throwable $e) {
         if (isset($pdo) && $pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        jsonResponse(false, 'Lỗi cơ sở dữ liệu: ' . $e->getMessage(), null, 500);
+
+        jsonResponse(
+            false,
+            'Lỗi cơ sở dữ liệu: ' . $e->getMessage(),
+            null,
+            500
+        );
     }
 }
 
@@ -432,6 +1026,119 @@ function cancelOrder(?int $orderId = null): void {
             jsonResponse(false, 'Không thể hủy đơn hàng ở trạng thái này', null, 400);
         }
         
+        /* ====================================================
+           HOÀN TỒN KHO KHI HỦY ĐƠN
+           ==================================================== */
+
+        // Lấy các movement "sale" của đơn để hoàn đúng số lượng
+        // về đúng location đã được trừ khi tạo đơn.
+        $stmtSaleMovements = $pdo->prepare(
+            "
+            SELECT
+                movement_id,
+                variant_id,
+                location_id,
+                quantity
+            FROM inventory_movements
+            WHERE movement_type = 'sale'
+              AND reference_type = 'order'
+              AND reference_id = ?
+            ORDER BY movement_id ASC
+            FOR UPDATE
+            "
+        );
+
+        $stmtSaleMovements->execute([$resolvedId]);
+        $saleMovements = $stmtSaleMovements->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($saleMovements as $movement) {
+            $restoreQuantity = abs((int)$movement['quantity']);
+
+            if ($restoreQuantity <= 0) {
+                continue;
+            }
+
+            $stmtInventory = $pdo->prepare(
+                "
+                SELECT quantity
+                FROM variant_inventories
+                WHERE variant_id = ?
+                  AND location_id = ?
+                FOR UPDATE
+                "
+            );
+
+            $stmtInventory->execute([
+                (int)$movement['variant_id'],
+                (int)$movement['location_id']
+            ]);
+
+            $inventory = $stmtInventory->fetch(PDO::FETCH_ASSOC);
+
+            if (!$inventory) {
+                $pdo->rollBack();
+                jsonResponse(
+                    false,
+                    'Không tìm thấy vị trí tồn kho để hoàn lại hàng cho đơn hàng.',
+                    [
+                        'variant_id' => (int)$movement['variant_id'],
+                        'location_id' => (int)$movement['location_id'],
+                    ],
+                    409
+                );
+            }
+
+            $stockBefore = (int)$inventory['quantity'];
+            $stockAfter = $stockBefore + $restoreQuantity;
+
+            $stmtRestoreInventory = $pdo->prepare(
+                "
+                UPDATE variant_inventories
+                SET quantity = ?
+                WHERE variant_id = ?
+                  AND location_id = ?
+                "
+            );
+
+            $stmtRestoreInventory->execute([
+                $stockAfter,
+                (int)$movement['variant_id'],
+                (int)$movement['location_id']
+            ]);
+
+            // quantity dương vì đây là giao dịch hoàn lại tồn kho.
+            $stmtCancelMovement = $pdo->prepare(
+                "
+                INSERT INTO inventory_movements
+                (
+                    variant_id,
+                    location_id,
+                    movement_type,
+                    quantity,
+                    stock_before,
+                    stock_after,
+                    reference_type,
+                    reference_id,
+                    note,
+                    created_by
+                )
+                VALUES
+                (?, ?, 'cancel', ?, ?, ?, 'order', ?, ?, ?)
+                "
+            );
+
+            $stmtCancelMovement->execute([
+                (int)$movement['variant_id'],
+                (int)$movement['location_id'],
+                $restoreQuantity,
+                $stockBefore,
+                $stockAfter,
+                $resolvedId,
+                'Hoàn tồn do hủy đơn hàng #' . $resolvedId,
+                $userId
+            ]);
+        }
+
         // Cập nhật trạng thái hủy
         $stmtUpdate = $pdo->prepare("UPDATE orders SET status = 'cancelled', cancelled_at = NOW() WHERE order_id = ?");
         $stmtUpdate->execute([$resolvedId]);
@@ -455,7 +1162,7 @@ function cancelOrder(?int $orderId = null): void {
         
         jsonResponse(true, 'Hủy đơn hàng thành công');
         
-    } catch (PDOException $e) {
+    } catch (Throwable $e) {
         if (isset($pdo) && $pdo->inTransaction()) {
             $pdo->rollBack();
         }

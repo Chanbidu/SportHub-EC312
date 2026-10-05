@@ -661,7 +661,7 @@ function handleRegister(): never
 
             sendZoSanMail(
                 $data['email'],
-                'Xác thực tài khoản hệ thống ZoSan',
+                'Xác thực tài khoản hệ thống SportHub',
                 '
                 <div style="
                     font-family: Arial, sans-serif;
@@ -670,12 +670,12 @@ function handleRegister(): never
                 ">
 
                     <h2>
-                        Chào mừng bạn đến với ZoSan
+                        Chào mừng bạn đến với SportHub
                     </h2>
 
                     <p>
                         Cảm ơn bạn đã đăng ký
-                        tài khoản ZoSan.
+                        tài khoản SportHub.
                     </p>
 
                     <p>

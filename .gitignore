@@ -49,7 +49,8 @@ tools/image-cleaner/output/
 tools/image-cleaner/backup/
 tools/image-cleaner/.venv/
 tools/image-cleaner/__pycache__/
-
+tools/image-cleaner/restore_first_images_from_backup.sql
+tools/image-cleaner/restore_product_images_exact.sql
 # rembg local model/cache
 .rembg/
 
@@ -57,4 +58,4 @@ tools/image-cleaner/__pycache__/
 curl
 *VNPAY*sandbox*.txt
 *SANDBOX*.txt
-*.docx
+*.docx

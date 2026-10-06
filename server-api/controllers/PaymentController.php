@@ -80,13 +80,13 @@ function checkout(): void
         sendResponse(false, 'Order not found', [], 404);
     }
 
-    // 3. Prepare VNPAY parameters
-    $vnp_TmnCode      = getenv('VNPAY_TMN_CODE');
-    $vnp_HashSecret   = getenv('VNPAY_HASH_SECRET');
-    $vnp_Url          = getenv('VNPAY_URL');
-    $vnp_ReturnUrl    = $customReturnUrl ?: getenv('VNPAY_RETURN_URL');
+    // 3. Prepare VNPAY parameters (có fallback sandbox mặc định nếu chưa cấu hình .env)
+    $vnp_TmnCode      = getenv('VNPAY_TMN_CODE') ?: ($_ENV['VNPAY_TMN_CODE'] ?? 'BS4D5MFW');
+    $vnp_HashSecret   = getenv('VNPAY_HASH_SECRET') ?: ($_ENV['VNPAY_HASH_SECRET'] ?? 'MBNEEAELMBEXMHJUSNKYULUFJATMDUCI');
+    $vnp_Url          = getenv('VNPAY_URL') ?: ($_ENV['VNPAY_URL'] ?? 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html');
+    $vnp_ReturnUrl    = $customReturnUrl ?: (getenv('VNPAY_RETURN_URL') ?: ($_ENV['VNPAY_RETURN_URL'] ?? 'http://localhost:5173/payment-result'));
 
-    if (!$vnp_TmnCode || !$vnp_HashSecret || !$vnp_Url || !$vnp_ReturnUrl) {
+    if (!$vnp_TmnCode || !$vnp_HashSecret || !$vnp_Url) {
         sendResponse(false, 'VNPAY configuration missing in .env', [], 500);
     }
 
@@ -163,7 +163,7 @@ function ipn(): void
     unset($params['vnp_SecureHash'], $params['vnp_SecureHashType']);
     ksort($params);
     $hashData = http_build_query($params, '', '&');
-    $vnp_HashSecret = getenv('VNPAY_HASH_SECRET');
+    $vnp_HashSecret = getenv('VNPAY_HASH_SECRET') ?: ($_ENV['VNPAY_HASH_SECRET'] ?? 'MBNEEAELMBEXMHJUSNKYULUFJATMDUCI');
     $calculatedHash = strtoupper(hash_hmac('sha512', $hashData, $vnp_HashSecret));
 
     if ($calculatedHash !== $receivedHash) {
@@ -197,11 +197,18 @@ function ipn(): void
     );
     $update->execute(['status' => $newStatus, 'id' => $transaction['transaction_id']]);
 
-    // Also update the related order's payment_status
-    $orderUpdate = $pdo->prepare(
-        'UPDATE orders SET payment_status = :status, updated_at = CURRENT_TIMESTAMP WHERE order_id = :order_id'
-    );
-    $orderUpdate->execute(['status' => $newStatus, 'order_id' => $transaction['order_id']]);
+    // Also update the related order's payment_status and status to completed for Admin revenue
+    if ($newStatus === 'paid') {
+        $orderUpdate = $pdo->prepare(
+            'UPDATE orders SET payment_status = "paid", status = "completed", paid_amount = total_amount, completed_at = NOW(), updated_at = CURRENT_TIMESTAMP WHERE order_id = :order_id'
+        );
+        $orderUpdate->execute(['order_id' => $transaction['order_id']]);
+    } else {
+        $orderUpdate = $pdo->prepare(
+            'UPDATE orders SET payment_status = "failed", updated_at = CURRENT_TIMESTAMP WHERE order_id = :order_id'
+        );
+        $orderUpdate->execute(['order_id' => $transaction['order_id']]);
+    }
 
     // Respond – VNPAY expects a plain HTML page, but we return JSON for consistency
     sendResponse(true, 'IPN processed', [

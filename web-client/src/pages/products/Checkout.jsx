@@ -76,7 +76,8 @@ export default function Checkout() {
             const u = userData.data.user;
             setShippingInfo((prev) => ({
               ...prev,
-              recipient_name: prev.recipient_name || u.full_name || u.name || "",
+              recipient_name:
+                prev.recipient_name || u.full_name || u.name || "",
               phone: prev.phone || u.phone || u.phone_number || "",
               address_line: prev.address_line || u.address || "",
               province: prev.province || u.province || "",
@@ -89,7 +90,7 @@ export default function Checkout() {
           credentials: "include",
           headers: { Accept: "application/json" },
         });
-        
+
         if (cartRes.status === 401) {
           throw new Error("Vui lòng đăng nhập để thanh toán đơn hàng.");
         }
@@ -99,7 +100,8 @@ export default function Checkout() {
           throw new Error(cartData?.message || "Không thể tải giỏ hàng.");
         }
 
-        const rawItems = cartData?.data?.cart?.items || cartData?.data?.items || [];
+        const rawItems =
+          cartData?.data?.cart?.items || cartData?.data?.items || [];
         if (!Array.isArray(rawItems) || rawItems.length === 0) {
           throw new Error("Giỏ hàng của bạn đang trống.");
         }
@@ -109,7 +111,7 @@ export default function Checkout() {
         if (selectedItemIdsParam) {
           const idList = selectedItemIdsParam.split(",").map((s) => s.trim());
           const filtered = rawItems.filter((it) =>
-            idList.includes(String(it.cart_item_id || it.id))
+            idList.includes(String(it.cart_item_id || it.id)),
           );
           if (filtered.length > 0) {
             selectedList = filtered;
@@ -119,7 +121,9 @@ export default function Checkout() {
         if (isMounted) {
           setCartItems(selectedList);
           const computedSubtotal = selectedList.reduce((acc, it) => {
-            const price = Number(it.variant?.price || it.unit_price || it.price || 0);
+            const price = Number(
+              it.variant?.price || it.unit_price || it.price || 0,
+            );
             const qty = Number(it.quantity || 1);
             return acc + price * qty;
           }, 0);
@@ -200,7 +204,9 @@ export default function Checkout() {
   };
 
   // Calculate totals
-  const discountAmount = appliedCoupon ? Number(appliedCoupon.discount_amount) : 0;
+  const discountAmount = appliedCoupon
+    ? Number(appliedCoupon.discount_amount)
+    : 0;
   const shippingFee = 0; // Free shipping default
   const totalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
 
@@ -216,7 +222,9 @@ export default function Checkout() {
       !shippingInfo.address_line.trim() ||
       !shippingInfo.province.trim()
     ) {
-      setError("Vui lòng điền đầy đủ họ tên, số điện thoại, địa chỉ và tỉnh/thành phố.");
+      setError(
+        "Vui lòng điền đầy đủ họ tên, số điện thoại, địa chỉ và tỉnh/thành phố.",
+      );
       return;
     }
 
@@ -224,13 +232,25 @@ export default function Checkout() {
 
     try {
       // 1. Tạo đơn hàng qua OrderController
+      const cartItemIds = selectedItemIdsParam
+        ? selectedItemIdsParam
+            .split(",")
+            .map((id) => Number(id.trim()))
+            .filter((id) => Number.isInteger(id) && id > 0)
+        : [];
+
       const orderPayload = {
+        cart_item_ids: cartItemIds,
+
         shipping_recipient_name: shippingInfo.recipient_name.trim(),
         shipping_phone: shippingInfo.phone.trim(),
         shipping_address_line: shippingInfo.address_line.trim(),
         shipping_ward: shippingInfo.ward.trim(),
         shipping_district: shippingInfo.district.trim(),
         shipping_province: shippingInfo.province.trim(),
+
+        payment_method: paymentMethod,
+
         coupon_code: appliedCoupon?.coupon_code || null,
         notes: shippingInfo.notes.trim() || null,
       };
@@ -283,7 +303,9 @@ export default function Checkout() {
           // Nếu lỗi VNPAY, vẫn giữ đơn hàng ở trạng thái unpaid và thông báo
           setSuccessOrder({
             ...createdOrder,
-            vnpay_error: payData.message || "Không thể tạo liên kết VNPAY, vui lòng thanh toán sau.",
+            vnpay_error:
+              payData.message ||
+              "Không thể tạo liên kết VNPAY, vui lòng thanh toán sau.",
           });
         }
       } else {
@@ -308,14 +330,19 @@ export default function Checkout() {
               <div className="success-icon">
                 <Check size={42} />
               </div>
-              <span className="zosan-checkout-eyebrow">ĐẶT HÀNG THÀNH CÔNG</span>
+              <span className="zosan-checkout-eyebrow">
+                ĐẶT HÀNG THÀNH CÔNG
+              </span>
               <h1>Cảm ơn bạn đã đặt hàng!</h1>
               <p className="order-number-banner">
                 Mã đơn hàng: <strong>#{successOrder.order_number}</strong>
               </p>
               <p className="order-desc">
-                Đơn hàng của bạn đã được ghi nhận vào hệ thống và đang được xử lý.
-                {paymentMethod === "cod" ? " Bạn sẽ thanh toán khi nhận hàng." : ""}
+                Đơn hàng của bạn đã được ghi nhận vào hệ thống và đang được xử
+                lý.
+                {paymentMethod === "cod"
+                  ? " Bạn sẽ thanh toán khi nhận hàng."
+                  : ""}
               </p>
 
               {successOrder.vnpay_error && (
@@ -328,19 +355,32 @@ export default function Checkout() {
               <div className="order-summary-box">
                 <div className="summary-row">
                   <span>Tổng tiền thanh toán:</span>
-                  <strong>{new Intl.NumberFormat("vi-VN").format(successOrder.total_amount)}đ</strong>
+                  <strong>
+                    {new Intl.NumberFormat("vi-VN").format(
+                      successOrder.total_amount,
+                    )}
+                    đ
+                  </strong>
                 </div>
                 <div className="summary-row">
                   <span>Phương thức thanh toán:</span>
-                  <span>{paymentMethod === "vnpay" ? "VNPAY Sandbox (Online)" : "Thanh toán khi nhận hàng (COD)"}</span>
+                  <span>
+                    {paymentMethod === "vnpay"
+                      ? "VNPAY Sandbox (Online)"
+                      : "Thanh toán khi nhận hàng (COD)"}
+                  </span>
                 </div>
                 <div className="summary-row">
                   <span>Người nhận:</span>
-                  <span>{shippingInfo.recipient_name} ({shippingInfo.phone})</span>
+                  <span>
+                    {shippingInfo.recipient_name} ({shippingInfo.phone})
+                  </span>
                 </div>
                 <div className="summary-row">
                   <span>Địa chỉ giao hàng:</span>
-                  <span>{shippingInfo.address_line}, {shippingInfo.province}</span>
+                  <span>
+                    {shippingInfo.address_line}, {shippingInfo.province}
+                  </span>
                 </div>
               </div>
 
@@ -377,7 +417,10 @@ export default function Checkout() {
             <div>
               <span className="zosan-checkout-eyebrow">SPORTHUB CHECKOUT</span>
               <h1>Xác nhận đặt hàng</h1>
-              <p>Vui lòng kiểm tra lại thông tin giao hàng và phương thức thanh toán.</p>
+              <p>
+                Vui lòng kiểm tra lại thông tin giao hàng và phương thức thanh
+                toán.
+              </p>
             </div>
           </div>
 
@@ -394,7 +437,10 @@ export default function Checkout() {
               <span>Đang tải thông tin đơn hàng...</span>
             </div>
           ) : (
-            <form onSubmit={handleSubmitOrder} className="zosan-checkout-layout">
+            <form
+              onSubmit={handleSubmitOrder}
+              className="zosan-checkout-layout"
+            >
               {/* Cột trái: Thông tin nhận hàng & Phương thức thanh toán */}
               <div className="checkout-main-column">
                 {/* 1. Thông tin giao hàng */}
@@ -497,7 +543,9 @@ export default function Checkout() {
                   </div>
                   <div className="card-body">
                     <div className="payment-options">
-                      <label className={`payment-option ${paymentMethod === "cod" ? "is-active" : ""}`}>
+                      <label
+                        className={`payment-option ${paymentMethod === "cod" ? "is-active" : ""}`}
+                      >
                         <input
                           type="radio"
                           name="payment_method"
@@ -507,11 +555,16 @@ export default function Checkout() {
                         />
                         <div className="option-info">
                           <strong>Thanh toán khi nhận hàng (COD)</strong>
-                          <span>Thanh toán tiền mặt trực tiếp cho nhân viên giao hàng khi nhận được gói hàng.</span>
+                          <span>
+                            Thanh toán tiền mặt trực tiếp cho nhân viên giao
+                            hàng khi nhận được gói hàng.
+                          </span>
                         </div>
                       </label>
 
-                      <label className={`payment-option ${paymentMethod === "vnpay" ? "is-active" : ""}`}>
+                      <label
+                        className={`payment-option ${paymentMethod === "vnpay" ? "is-active" : ""}`}
+                      >
                         <input
                           type="radio"
                           name="payment_method"
@@ -522,9 +575,14 @@ export default function Checkout() {
                         <div className="option-info">
                           <div className="vnpay-badge-row">
                             <strong>Cổng thanh toán VNPAY (Sandbox)</strong>
-                            <span className="badge-tag">Hỗ trợ QR / ATM / Visa</span>
+                            <span className="badge-tag">
+                              Hỗ trợ QR / ATM / Visa
+                            </span>
                           </div>
-                          <span>Chuyển tiếp đến cổng VNPAY an toàn để quét mã QR ngân hàng hoặc thanh toán thẻ nội địa/quốc tế.</span>
+                          <span>
+                            Chuyển tiếp đến cổng VNPAY an toàn để quét mã QR
+                            ngân hàng hoặc thanh toán thẻ nội địa/quốc tế.
+                          </span>
                         </div>
                       </label>
                     </div>
@@ -542,9 +600,18 @@ export default function Checkout() {
 
                   <div className="checkout-items-list">
                     {cartItems.map((item, idx) => {
-                      const name = item.product?.product_name || item.product_name || "Sản phẩm";
-                      const variantName = item.variant?.variant_name || item.variant_name || "";
-                      const price = Number(item.variant?.price || item.unit_price || item.price || 0);
+                      const name =
+                        item.product?.product_name ||
+                        item.product_name ||
+                        "Sản phẩm";
+                      const variantName =
+                        item.variant?.variant_name || item.variant_name || "";
+                      const price = Number(
+                        item.variant?.price ||
+                          item.unit_price ||
+                          item.price ||
+                          0,
+                      );
                       const qty = Number(item.quantity || 1);
                       const img =
                         item.product?.image_url ||
@@ -553,9 +620,16 @@ export default function Checkout() {
                         "";
 
                       return (
-                        <div key={item.cart_item_id || idx} className="checkout-item-row">
+                        <div
+                          key={item.cart_item_id || idx}
+                          className="checkout-item-row"
+                        >
                           <div className="item-thumbnail">
-                            {img ? <img src={img} alt={name} /> : <Package size={20} />}
+                            {img ? (
+                              <img src={img} alt={name} />
+                            ) : (
+                              <Package size={20} />
+                            )}
                             <span className="item-badge">{qty}</span>
                           </div>
                           <div className="item-details">
@@ -563,7 +637,8 @@ export default function Checkout() {
                             {variantName && <small>{variantName}</small>}
                           </div>
                           <div className="item-price">
-                            {new Intl.NumberFormat("vi-VN").format(price * qty)}đ
+                            {new Intl.NumberFormat("vi-VN").format(price * qty)}
+                            đ
                           </div>
                         </div>
                       );
@@ -579,7 +654,14 @@ export default function Checkout() {
                       <div className="applied-coupon-pill">
                         <div>
                           <strong>{appliedCoupon.coupon_code}</strong>
-                          <small> -{new Intl.NumberFormat("vi-VN").format(appliedCoupon.discount_amount)}đ</small>
+                          <small>
+                            {" "}
+                            -
+                            {new Intl.NumberFormat("vi-VN").format(
+                              appliedCoupon.discount_amount,
+                            )}
+                            đ
+                          </small>
                         </div>
                         <button type="button" onClick={handleRemoveCoupon}>
                           Gỡ
@@ -591,14 +673,20 @@ export default function Checkout() {
                           type="text"
                           placeholder="Nhập mã ưu đãi..."
                           value={couponInput}
-                          onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                          onChange={(e) =>
+                            setCouponInput(e.target.value.toUpperCase())
+                          }
                         />
                         <button
                           type="button"
                           disabled={couponValidating || !couponInput.trim()}
                           onClick={handleApplyCoupon}
                         >
-                          {couponValidating ? <RefreshCw size={14} className="is-spinning" /> : "Áp dụng"}
+                          {couponValidating ? (
+                            <RefreshCw size={14} className="is-spinning" />
+                          ) : (
+                            "Áp dụng"
+                          )}
                         </button>
                       </div>
                     )}
@@ -632,13 +720,21 @@ export default function Checkout() {
                   <div className="pricing-breakdown">
                     <div className="price-row">
                       <span>Tạm tính</span>
-                      <span>{new Intl.NumberFormat("vi-VN").format(subtotal)}đ</span>
+                      <span>
+                        {new Intl.NumberFormat("vi-VN").format(subtotal)}đ
+                      </span>
                     </div>
 
                     {discountAmount > 0 && (
                       <div className="price-row discount-row">
                         <span>Giảm giá ưu đãi</span>
-                        <span>-{new Intl.NumberFormat("vi-VN").format(discountAmount)}đ</span>
+                        <span>
+                          -
+                          {new Intl.NumberFormat("vi-VN").format(
+                            discountAmount,
+                          )}
+                          đ
+                        </span>
                       </div>
                     )}
 
@@ -651,7 +747,9 @@ export default function Checkout() {
 
                     <div className="price-row grand-total">
                       <span>Tổng thanh toán</span>
-                      <strong>{new Intl.NumberFormat("vi-VN").format(totalAmount)}đ</strong>
+                      <strong>
+                        {new Intl.NumberFormat("vi-VN").format(totalAmount)}đ
+                      </strong>
                     </div>
                   </div>
 
@@ -668,7 +766,11 @@ export default function Checkout() {
                       </>
                     ) : (
                       <>
-                        <span>{paymentMethod === "vnpay" ? "Thanh toán qua VNPAY" : "Xác nhận đặt hàng"}</span>
+                        <span>
+                          {paymentMethod === "vnpay"
+                            ? "Thanh toán qua VNPAY"
+                            : "Xác nhận đặt hàng"}
+                        </span>
                         <ChevronRight size={18} />
                       </>
                     )}
@@ -676,7 +778,9 @@ export default function Checkout() {
 
                   <div className="trust-footer">
                     <ShieldCheck size={16} />
-                    <span>Bảo mật thông tin giao dịch & Hoàn tiền 100% nếu lỗi hàng</span>
+                    <span>
+                      Bảo mật thông tin giao dịch & Hoàn tiền 100% nếu lỗi hàng
+                    </span>
                   </div>
                 </div>
               </div>

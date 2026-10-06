@@ -1131,7 +1131,7 @@ $router->add(
     'cart',
     [
         'file' => 'cart-controller.php',
-        'auto' => true,
+        'func' => 'handleCartController',
     ]
 );
 
@@ -1140,7 +1140,7 @@ $router->add(
     'cart/items',
     [
         'file' => 'cart-controller.php',
-        'auto' => true,
+        'func' => 'handleCartController',
     ]
 );
 
@@ -1149,7 +1149,7 @@ $router->add(
     'cart/items/{identifier}',
     [
         'file' => 'cart-controller.php',
-        'auto' => true,
+        'func' => 'handleCartController',
     ]
 );
 
@@ -1158,7 +1158,7 @@ $router->add(
     'cart/items/{identifier}',
     [
         'file' => 'cart-controller.php',
-        'auto' => true,
+        'func' => 'handleCartController',
     ]
 );
 
@@ -1167,7 +1167,7 @@ $router->add(
     'cart',
     [
         'file' => 'cart-controller.php',
-        'auto' => true,
+        'func' => 'handleCartController',
     ]
 );
 $router->add(

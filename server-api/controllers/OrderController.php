@@ -124,7 +124,7 @@ function placeOrder(): void {
         )
     );
 
-    if (!in_array($paymentMethod, ['cod', 'vnpay'], true)) {
+    if (!in_array($paymentMethod, ['cod', 'vnpay', 'vietqr', 'qr', 'bank_transfer'], true)) {
         jsonResponse(
             false,
             'Phương thức thanh toán không hợp lệ.',
@@ -1237,6 +1237,123 @@ function validateCoupon(): void {
         ]);
         
     } catch (PDOException $e) {
+        jsonResponse(false, 'Lỗi cơ sở dữ liệu: ' . $e->getMessage(), null, 500);
+    }
+}
+
+/**
+ * Xác nhận thanh toán đơn hàng (cho VietQR / QR chuyển khoản hoặc test Admin)
+ * POST /api/orders/{identifier}/confirm-payment
+ * POST /api/orders/{identifier}/pay
+ */
+function confirmOrderPayment(?int $orderId = null): void {
+    $userId = getAuthUserId();
+    $resolvedId = resolveOrderId($orderId);
+    
+    if (!$resolvedId) {
+        // Thử lấy từ request body
+        $input = file_get_contents('php://input');
+        $body = json_decode($input, true) ?: [];
+        if (!empty($body['order_id'])) {
+            $resolvedId = (int)$body['order_id'];
+        }
+    }
+    
+    if (!$resolvedId) {
+        jsonResponse(false, 'Mã đơn hàng không hợp lệ', null, 400);
+    }
+    
+    try {
+        $db = new Database();
+        $pdo = $db->getConnection();
+        
+        // Kiểm tra đơn hàng
+        $stmtOrder = $pdo->prepare("SELECT * FROM orders WHERE order_id = ? LIMIT 1");
+        $stmtOrder->execute([$resolvedId]);
+        $order = $stmtOrder->fetch(PDO::FETCH_ASSOC);
+        
+        if (!$order) {
+            jsonResponse(false, 'Không tìm thấy đơn hàng #' . $resolvedId, null, 404);
+        }
+        
+        // Nếu user đã đăng nhập, kiểm tra xem đơn hàng có thuộc về user không (cho phép nếu là admin hoặc trùng user_id)
+        if ($userId && (int)$order['user_id'] !== $userId) {
+            $stmtUser = $pdo->prepare("SELECT role FROM users WHERE user_id = ? LIMIT 1");
+            $stmtUser->execute([$userId]);
+            $userRole = $stmtUser->fetchColumn();
+            if ($userRole !== 'admin') {
+                jsonResponse(false, 'Bạn không có quyền thao tác trên đơn hàng này', null, 403);
+            }
+        }
+        
+        $input = file_get_contents('php://input');
+        $data = json_decode($input, true) ?: [];
+        $paymentMethod = $data['payment_method'] ?? 'vietqr';
+        $transactionCode = $data['transaction_code'] ?? ('QR' . date('YmdHis') . rand(1000, 9999));
+        $note = $data['note'] ?? ('Thanh toán QR VietQR thành công đơn hàng #' . $order['order_number']);
+        
+        $pdo->beginTransaction();
+        
+        // Cập nhật đơn hàng thành đã thanh toán (payment_status = 'paid')
+        // và trạng thái hoàn tất (status = 'completed') để phục vụ thống kê doanh thu Admin
+        $stmtUpdate = $pdo->prepare("
+            UPDATE orders 
+            SET payment_status = 'paid',
+                status = 'completed',
+                paid_amount = total_amount,
+                confirmed_at = COALESCE(confirmed_at, NOW()),
+                completed_at = NOW(),
+                updated_at = NOW()
+            WHERE order_id = ?
+        ");
+        $stmtUpdate->execute([$resolvedId]);
+        
+        // Ghi nhận vào payment_transactions nếu bảng tồn tại
+        try {
+            $stmtTxn = $pdo->prepare("
+                INSERT INTO payment_transactions (
+                    order_id,
+                    transaction_code,
+                    vnp_txn_ref,
+                    payment_method,
+                    amount,
+                    currency,
+                    status,
+                    notes,
+                    paid_at
+                ) VALUES (?, ?, ?, ?, ?, 'VND', 'success', ?, NOW())
+            ");
+            $stmtTxn->execute([
+                $resolvedId,
+                $transactionCode,
+                $order['order_number'],
+                $paymentMethod,
+                $order['total_amount'],
+                $note
+            ]);
+        } catch (Throwable $ignoreTxn) {
+            // Không làm gián đoạn nếu schema bảng transactions có khác biệt
+        }
+        
+        $pdo->commit();
+        
+        // Lấy lại đơn hàng mới nhất
+        $stmtRefetched = $pdo->prepare("SELECT * FROM orders WHERE order_id = ? LIMIT 1");
+        $stmtRefetched->execute([$resolvedId]);
+        $updatedOrder = $stmtRefetched->fetch(PDO::FETCH_ASSOC);
+        
+        jsonResponse(true, 'Xác nhận thanh toán đơn hàng thành công! Doanh thu đã được ghi nhận vào hệ thống Admin.', [
+            'order' => $updatedOrder,
+            'payment_status' => 'paid',
+            'status' => 'completed',
+            'total_amount' => (float)$order['total_amount'],
+            'transaction_code' => $transactionCode
+        ]);
+        
+    } catch (Throwable $e) {
+        if (isset($pdo) && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         jsonResponse(false, 'Lỗi cơ sở dữ liệu: ' . $e->getMessage(), null, 500);
     }
 }

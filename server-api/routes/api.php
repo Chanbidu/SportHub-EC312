@@ -1239,6 +1239,24 @@ $router->add('POST', 'orders/{identifier}/cancel', [
 ]);
 
 /*
+ * POST /api/orders/{identifier}/confirm-payment
+ * Xác nhận thanh toán QR / cập nhật doanh thu
+ */
+$router->add('POST', 'orders/{identifier}/confirm-payment', [
+    'file' => 'OrderController.php',
+    'func' => 'confirmOrderPayment',
+]);
+
+/*
+ * POST /api/orders/{identifier}/pay
+ * Alias xác nhận thanh toán đơn hàng
+ */
+$router->add('POST', 'orders/{identifier}/pay', [
+    'file' => 'OrderController.php',
+    'func' => 'confirmOrderPayment',
+]);
+
+/*
  * POST /api/coupons/validate
  * Kiểm tra mã giảm giá
  */

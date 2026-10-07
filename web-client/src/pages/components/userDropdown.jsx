@@ -6,6 +6,7 @@ import {
   Coins,
   Crown,
   LogOut,
+  Package,
   Settings,
   ShieldCheck,
   User,
@@ -434,6 +435,31 @@ export default function UserDropdown({
                   {language === "en"
                     ? "Manage your personal information"
                     : "Quản lý thông tin cá nhân"}
+                </small>
+              </span>
+            </button>
+
+            {/* ORDERS */}
+
+            <button
+              type="button"
+              role="menuitem"
+              className="zosan-user-menu-item"
+              onClick={() => handleNavigate("/orders")}
+            >
+              <span className="zosan-user-menu-item-icon">
+                <Package size={18} />
+              </span>
+
+              <span className="zosan-user-menu-item-content">
+                <strong>
+                  {language === "en" ? "My Orders" : "Đơn hàng của tôi"}
+                </strong>
+
+                <small>
+                  {language === "en"
+                    ? "Track and manage your orders"
+                    : "Theo dõi và quản lý đơn mua"}
                 </small>
               </span>
             </button>

@@ -638,7 +638,8 @@ export default function ProductDetail() {
       );
 
       const data = await response.json().catch(() => null);
-
+      console.log("ADD CART STATUS:", response.status);
+      console.log("ADD CART RESPONSE:", data);
       if (!response.ok) {
         throw new Error(data?.message || `HTTP ${response.status}`);
       }

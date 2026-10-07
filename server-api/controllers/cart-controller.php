@@ -125,58 +125,27 @@ function cartDatabase(): PDO
 
 
     $host =
-        $_ENV['DB_HOST']
-        ??
-        getenv('DB_HOST')
-        ??
-        'db';
+    getenv('DB_HOST')
+    ?: 'db';
 
-    $port =
-        $_ENV['DB_PORT']
-        ??
-        getenv('DB_PORT')
-        ??
-        '3306';
+$port =
+    getenv('DB_PORT')
+    ?: '3306';
 
-    $database =
-        $_ENV['DB_DATABASE']
-        ??
-        getenv('DB_DATABASE')
-        ??
-        (
-            $_ENV['MYSQL_DATABASE']
-            ??
-            getenv('MYSQL_DATABASE')
-            ??
-            'zosan_community'
-        );
+$database =
+    getenv('DB_DATABASE')
+    ?: getenv('MYSQL_DATABASE')
+    ?: 'zosan_community';
 
-    $username =
-        $_ENV['DB_USERNAME']
-        ??
-        getenv('DB_USERNAME')
-        ??
-        (
-            $_ENV['MYSQL_USER']
-            ??
-            getenv('MYSQL_USER')
-            ??
-            'root'
-        );
+$username =
+    getenv('DB_USERNAME')
+    ?: getenv('MYSQL_USER')
+    ?: 'root';
 
-    $password =
-        $_ENV['DB_PASSWORD']
-        ??
-        getenv('DB_PASSWORD')
-        ??
-        (
-            $_ENV['MYSQL_ROOT_PASSWORD']
-            ??
-            getenv('MYSQL_ROOT_PASSWORD')
-            ??
-            'rootpassword'
-        );
-
+$password =
+    getenv('DB_PASSWORD')
+    ?: getenv('MYSQL_ROOT_PASSWORD')
+    ?: 'rootpassword';
 
     $dsn =
         "mysql:host={$host};port={$port};dbname={$database};charset=utf8mb4";
@@ -1497,21 +1466,16 @@ function cartBuildSummary(
             $quantity;
 
         $subtotal +=
+    (float)
+    (
+        $item['line_total']
+        ??
+        (
             (float)
-            (
-                $item['line_total']
-                ??
-                (
-                    (
-                        float(
-                            $item['unit_price']
-                                ??
-                                0
-                        )
-                    ) *
-                    $quantity
-                )
-            );
+            ($item['unit_price'] ?? 0)
+            * $quantity
+        )
+    );
 
 
         $status =

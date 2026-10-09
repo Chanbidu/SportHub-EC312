@@ -9,8 +9,6 @@ const AdminLayout = ({ children }) => {
   const menuItems = [
     { name: 'Tổng quan', icon: LayoutDashboard, path: '/admin' },
     { name: 'Sản phẩm', icon: Package, path: '/admin/products' },
-    { name: 'Đơn hàng', icon: ShoppingCart, path: '/admin/orders' },
-    { name: 'Khách hàng', icon: Users, path: '/admin/customers' },
   ];
 
   return (

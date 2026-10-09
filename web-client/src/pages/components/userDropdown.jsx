@@ -414,6 +414,32 @@ export default function UserDropdown({
           =============================================== */}
 
           <div className="zosan-user-menu-section">
+            {/* ADMIN DASHBOARD (CHỈ HIỆN KHI LÀ ADMIN) */}
+            {user?.role === "admin" && (
+              <button
+                type="button"
+                role="menuitem"
+                className="zosan-user-menu-item"
+                onClick={() => handleNavigate("/admin")}
+              >
+                <span className="zosan-user-menu-item-icon">
+                  <ShieldCheck size={18} />
+                </span>
+
+                <span className="zosan-user-menu-item-content">
+                  <strong>
+                    {language === "en" ? "Admin Dashboard" : "Trang Quản Trị"}
+                  </strong>
+
+                  <small>
+                    {language === "en"
+                      ? "Manage system and dashboard"
+                      : "Quản lý hệ thống và thống kê"}
+                  </small>
+                </span>
+              </button>
+            )}
+
             {/* PROFILE */}
 
             <button

@@ -85,7 +85,31 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
 
   const [pageError, setPageError] = useState("");
+  /* =======================================================
+     ORDERS HISTORY STATE
+     ======================================================= */
+  const [orders, setOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(true);
 
+  useEffect(() => {
+    fetch('/api/orders', {
+      method: "GET",
+      credentials: "include",
+      headers: { Accept: "application/json" }
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data?.success || Array.isArray(data?.data)) {
+          setOrders(data.data || data);
+        }
+        setLoadingOrders(false);
+      })
+      .catch(err => {
+        console.error("Lỗi tải lịch sử đơn hàng:", err);
+        setLoadingOrders(false);
+      });
+  }, []);
+  
   /* =======================================================
      PROFILE
      ======================================================= */
@@ -802,7 +826,7 @@ export default function Profile() {
               <h2 className="profile-overview-name">{fullName}</h2>
 
               <p className="profile-overview-email">{email}</p>
-
+              
               {/* Membership */}
 
               <div className="profile-membership">
@@ -836,13 +860,13 @@ export default function Profile() {
               </div>
             </div>
           </aside>
-
+              
           {/* =================================================
               MAIN
           ================================================== */}
 
           <section className="profile-main">
-            {/* =================================================
+           {/* =================================================
                 PERSONAL INFORMATION
             ================================================== */}
 
@@ -929,6 +953,17 @@ export default function Profile() {
                   </span>
                 </div>
 
+                <div className="profile-form-group">
+                  <label htmlFor="profile-address">Địa chỉ giao hàng mặc định</label>
+
+                  <input
+                    id="profile-address"
+                    type="text"
+                    placeholder="Nhập địa chỉ nhận hàng của bạn (Số nhà, đường, phường/xã...)"
+                    disabled={isSavingProfile}
+                  />
+                </div>
+
                 <div className="profile-form-actions">
                   <button
                     type="submit"
@@ -942,7 +977,57 @@ export default function Profile() {
             </div>
 
             <div className="profile-divider" />
+             {/* =================================================
+            LỊCH SỬ ĐƠN HÀNG
+        ================================================== */}
+        <div className="profile-section">
+          <div className="profile-section-heading">
+            <div>
+              <h2>Lịch sử đơn hàng</h2>
+              <p>Theo dõi trạng thái và lịch sử mua sắm của bạn trên SportHub.</p>
+            </div>
+          </div>
 
+         {loadingOrders ? (
+            <p className="text-gray-500 py-4">Đang tải lịch sử đơn hàng...</p>
+          ) : !Array.isArray(orders) || orders.length === 0 ? (
+            <div className="bg-gray-50 p-6 rounded-lg text-center text-gray-500">
+              Bạn chưa có đơn hàng nào. Hãy khám phá sản phẩm và mua sắm ngay nhé!
+            </div>
+          ) : (
+            <div className="overflow-x-auto mt-4">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b text-gray-600 text-sm">
+                    <th className="py-3 px-4">Mã đơn hàng</th>
+                    <th className="py-3 px-4">Ngày đặt</th>
+                    <th className="py-3 px-4">Tổng tiền</th>
+                    <th className="py-3 px-4">Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {/* Sử dụng cú pháp ép mảng an toàn tuyệt đối */}
+                  {(Array.isArray(orders) ? orders : []).map((order) => (
+                    <tr key={order.order_id || order.id} className="border-b hover:bg-gray-50 text-sm">
+                      <td className="py-3 px-4 font-medium">#{order.order_id || order.id}</td>
+                      <td className="py-3 px-4 text-gray-500">{order.created_at || 'N/A'}</td>
+                      <td className="py-3 px-4 font-semibold text-blue-900">
+                        {Number(order.total_amount || order.total || 0).toLocaleString("vi-VN")} đ
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                          {order.status || 'Đang xử lý'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div className="profile-divider" /> 
             {/* =================================================
                 PASSWORD
             ================================================== */}

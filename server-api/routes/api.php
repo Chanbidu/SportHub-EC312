@@ -1248,14 +1248,7 @@ $router->add('POST', 'coupons/validate', [
 ]);
 
 
-/* ============================================================
- * DISPATCH
- * ============================================================ */
 
-$router->dispatch(
-    $method,
-    $request_uri
-);
 
 /* ============================================================
  * 12. ADMIN
@@ -1286,4 +1279,32 @@ $router->add(
         'class' => 'AdminDashboardController',
         'method' => 'index',
     ]
+);
+
+// --- ADMIN ORDERS ---
+$router->add('GET', 'admin/orders', [
+    'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'index'
+]);
+$router->add('PATCH', 'admin/orders/{identifier}/status', [
+    'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'updateStatus'
+]);
+
+// --- ADMIN COUPONS ---
+$router->add('GET', 'admin/coupons', [
+    'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'index'
+]);
+$router->add('POST', 'admin/coupons', [
+    'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'store'
+]);
+$router->add('DELETE', 'admin/coupons/{identifier}', [
+    'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'delete'
+]);
+
+/* ============================================================
+ * DISPATCH
+ * ============================================================ */
+
+$router->dispatch(
+    $method,
+    $request_uri
 );

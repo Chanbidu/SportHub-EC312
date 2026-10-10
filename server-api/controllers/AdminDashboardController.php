@@ -1,92 +1,130 @@
 <?php
 
-class AdminDashboardController
+declare(strict_types=1);
+
+/**
+ * ZoSan admin dashboard, based on server-api/database/schema.sql (e673bc3).
+ * Amounts are VND. Revenue = paid orders delivered/completed (not simply a paid order).
+ */
+final class AdminDashboardController
 {
-    public function index()
+    public function index(): void
     {
         header('Content-Type: application/json; charset=utf-8');
+        require_once __DIR__ . '/../middleware/auth.php';
+        requireAdmin(); // 401 unauthenticated; 403 non-admin/banned.
 
         try {
-            require_once __DIR__ . '/../database/config.php';
-            $db = new Database();
-            $pdo = $db->getConnection();
+            $pdo = (new Database())->getConnection();
+            if (!$pdo instanceof PDO) {
+                throw new RuntimeException('Database connection unavailable');
+            }
+            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-            // 1. Thống kê 4 thẻ trên cùng
-            $stmt = $pdo->query("SELECT SUM(total_amount) as total_revenue FROM orders WHERE status IN ('delivered', 'completed')");
-            $totalRevenue = $stmt->fetch()['total_revenue'] ?? 0;
+            // Do not count unpaid, canceled, failed, returned/refunded or merely-created orders as revenue.
+            $revenueSql = "payment_status IN ('paid','partially_refunded') AND status IN ('delivered','completed')";
+            $revenue = (float)$pdo->query("SELECT COALESCE(SUM(GREATEST(0,total_amount - refund_amount)), 0) FROM orders WHERE {$revenueSql}")->fetchColumn();
+            $pending = (int)$pdo->query("SELECT COUNT(*) FROM orders WHERE status = 'pending'")->fetchColumn();
+            $customers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'member' AND is_banned = 0")->fetchColumn();
+            $productCount = (int)$pdo->query("SELECT COUNT(*) FROM products WHERE deleted_at IS NULL AND status <> 'archived'")->fetchColumn();
 
-            $stmt = $pdo->query("SELECT COUNT(*) as new_orders FROM orders WHERE status = 'pending'");
-            $newOrders = $stmt->fetch()['new_orders'] ?? 0;
+            // Sum stock by inventory record, not product x variants x images (which multiplies rows).
+            $stockRow = $pdo->query("SELECT COALESCE(SUM(vi.quantity),0) physical,
+                    COALESCE(SUM(GREATEST(0, vi.quantity - vi.reserved_quantity)),0) available,
+                    COALESCE(SUM(vi.reserved_quantity),0) reserved
+                FROM variant_inventories vi
+                INNER JOIN product_variants pv ON pv.variant_id = vi.variant_id
+                INNER JOIN products p ON p.product_id = pv.product_id
+                WHERE p.deleted_at IS NULL AND p.status <> 'archived' AND pv.is_active = 1")
+                ->fetch(PDO::FETCH_ASSOC) ?: [];
 
-            $stmt = $pdo->query("SELECT COUNT(*) as total_customers FROM users WHERE role = 'member'");
-            $totalCustomers = $stmt->fetch()['total_customers'] ?? 0;
+            $lowStock = (int)$pdo->query("SELECT COUNT(*) FROM (
+                SELECT pv.variant_id,
+                       COALESCE(SUM(vi.quantity - vi.reserved_quantity),0) AS available,
+                       pv.low_stock_threshold
+                FROM product_variants pv
+                JOIN products p ON p.product_id = pv.product_id
+                LEFT JOIN variant_inventories vi ON vi.variant_id = pv.variant_id
+                WHERE pv.is_active = 1 AND p.status = 'active' AND p.deleted_at IS NULL
+                GROUP BY pv.variant_id, pv.low_stock_threshold
+                HAVING available <= pv.low_stock_threshold
+            ) x")->fetchColumn();
 
-            $stmt = $pdo->query("SELECT SUM(quantity) as total_stock FROM variant_inventories");
-            $totalStock = $stmt->fetch()['total_stock'] ?? 0;
-
-            // 2. Biểu đồ tròn: Gom nhóm trạng thái đơn hàng
-            $stmt = $pdo->query("SELECT status, COUNT(*) as count FROM orders GROUP BY status");
-            $orderStatusRaw = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            
-            $statusMap = [
+            $statusLabels = [
                 'pending' => 'Chờ xử lý', 'confirmed' => 'Đã xác nhận',
                 'processing' => 'Đang xử lý', 'packing' => 'Đang đóng gói',
                 'shipping' => 'Đang giao', 'delivered' => 'Đã giao',
-                'completed' => 'Hoàn thành', 'cancelled' => 'Đã hủy', 'refunded' => 'Hoàn tiền'
+                'completed' => 'Hoàn thành', 'cancelled' => 'Đã hủy',
+                'refunded' => 'Hoàn tiền', 'failed' => 'Thất bại',
             ];
-            
-            $orderStatusData = [];
-            foreach($orderStatusRaw as $row) {
-                $orderStatusData[] = [
-                    'name' => $statusMap[$row['status']] ?? $row['status'],
-                    'value' => (int)$row['count']
+            $statusData = [];
+            $rawStatuses = $pdo->query('SELECT status, COUNT(*) AS quantity FROM orders GROUP BY status')
+                ->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($rawStatuses as $row) {
+                $status = (string)$row['status'];
+                $statusData[] = [
+                    'status' => $status,
+                    'name' => $statusLabels[$status] ?? $status,
+                    'value' => (int)$row['quantity'],
                 ];
             }
 
-            // 3. Biểu đồ đường: Doanh thu 6 tháng gần nhất
-            $revenueQuery = "
-                SELECT DATE_FORMAT(created_at, 'T%m') as month, SUM(total_amount) as revenue
+            // Calendar months, including zero-activity months, in chronological order.
+            $now = new DateTimeImmutable('first day of this month 00:00:00');
+            $from = $now->modify('-5 months');
+            $stmt = $pdo->prepare("SELECT DATE_FORMAT(COALESCE(delivered_at, completed_at, created_at),'%Y-%m') ym,
+                    COALESCE(SUM(GREATEST(0,total_amount - refund_amount)),0) revenue,
+                    COUNT(*) orders_count
                 FROM orders
-                WHERE status IN ('delivered', 'completed') AND created_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
-                GROUP BY DATE_FORMAT(created_at, 'T%m')
-                ORDER BY MIN(created_at) ASC
-            ";
-            $stmt = $pdo->query($revenueQuery);
-            $revenueDataRaw = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            
+                WHERE {$revenueSql}
+                  AND COALESCE(delivered_at,completed_at,created_at) >= :from_date
+                GROUP BY ym ORDER BY ym");
+            $stmt->execute(['from_date' => $from->format('Y-m-d H:i:s')]);
+            $revenueByMonth = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $revenueByMonth[$row['ym']] = $row;
+            }
             $revenueData = [];
-            foreach($revenueDataRaw as $row) {
+            for ($i = 0; $i < 6; $i++) {
+                $date = $from->modify("+{$i} months");
+                $ym = $date->format('Y-m');
                 $revenueData[] = [
-                    'month' => $row['month'],
-                    'revenue' => (int)$row['revenue']
+                    'month' => 'T' . $date->format('n') . '/' . $date->format('y'),
+                    'yearMonth' => $ym,
+                    'revenue' => (float)($revenueByMonth[$ym]['revenue'] ?? 0),
+                    'orders' => (int)($revenueByMonth[$ym]['orders_count'] ?? 0),
                 ];
             }
 
-            // Gói gọn data trả về
-            http_response_code(200);
-            echo json_encode([
-                'success' => true,
-                'message' => 'Lấy dữ liệu Dashboard thành công',
-                'data' => [
-                    'stats' => [
-                        'totalRevenue' => number_format((float)$totalRevenue, 0, ',', '.') . ' ₫',
-                        'newOrders' => (int)$newOrders,
-                        'totalCustomers' => number_format((int)$totalCustomers, 0, ',', '.'),
-                        'totalStock' => number_format((int)$totalStock, 0, ',', '.')
-                    ],
-                    'orderStatusData' => empty($orderStatusData) ? [['name' => 'Chưa có đơn', 'value' => 1]] : $orderStatusData,
-                    'revenueData' => empty($revenueData) ? [['month' => 'Tháng này', 'revenue' => 0]] : $revenueData
-                ]
-            ], JSON_UNESCAPED_UNICODE);
-
-        } catch (Exception $e) {
-            http_response_code(500);
-            echo json_encode([
-                'success' => false,
-                'message' => 'Lỗi truy xuất dữ liệu',
-                'data' => [],
-                'error' => $e->getMessage()
-            ], JSON_UNESCAPED_UNICODE);
+            $this->respond(200, true, 'Lấy dữ liệu Dashboard thành công.', [
+                'stats' => [
+                    'totalRevenue' => number_format($revenue, 0, ',', '.') . ' ₫',
+                    'totalRevenueValue' => $revenue,
+                    'newOrders' => $pending,
+                    'totalCustomers' => $customers,
+                    'totalStock' => (int)($stockRow['available'] ?? 0),
+                    'physicalStock' => (int)($stockRow['physical'] ?? 0),
+                    'reservedStock' => (int)($stockRow['reserved'] ?? 0),
+                    'totalProducts' => $productCount,
+                    'lowStockVariants' => $lowStock,
+                ],
+                'orderStatusData' => $statusData,
+                'revenueData' => $revenueData,
+                'updatedAt' => (new DateTimeImmutable())->format(DATE_ATOM),
+                'revenueRule' => 'Đơn đã thanh toán và đã giao/hoàn thành, trừ số tiền hoàn.',
+            ]);
+        } catch (Throwable $e) {
+            error_log('AdminDashboardController::index ' . $e->getMessage());
+            $this->respond(500, false, 'Không thể tải dữ liệu Dashboard.');
         }
+    }
+
+    private function respond(int $status, bool $success, string $message, array $data = []): never
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => $success, 'message' => $message, 'data' => $data],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
     }
 }

@@ -206,6 +206,29 @@ class APIRouter
                 $method
             );
 
+        // Run before loading a controller (including auto-executing controllers).
+        require_once __DIR__ . '/../middleware/auth.php';
+        $independentRoutes = [
+            'auth/register', 'auth/login', 'auth/google', 'auth/logout',
+            'auth/verify', 'auth/reset', 'auth/update-password',
+            'auth/forgot-password', 'vnpay/ipn',
+        ];
+        if (!in_array($uri, $independentRoutes, true)) {
+            if (session_status() === PHP_SESSION_NONE && !session_start()) {
+                zosanAuthError('Không thể mở phiên đăng nhập.', 500);
+            }
+            if ($uri === 'admin' || str_starts_with($uri, 'admin/')) {
+                requireAdmin();
+            } elseif ($uri === 'auth/me' || $uri === 'settings'
+                || str_starts_with($uri, 'settings/')
+                || isset($_SESSION['user_id']) || isset($_SESSION['auth_user_id'])
+                || isset($_SESSION['user'])) {
+                // Even older controllers checking only user_id cannot reuse
+                // revoked sessions when routed through this dispatcher.
+                requireAuth();
+            }
+        }
+
         /*
          * Route root.
          */

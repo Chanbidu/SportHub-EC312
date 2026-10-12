@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../middleware/auth.php';
+
 /**
  * ============================================================
  * ZoSan - Settings Controller
@@ -319,35 +321,8 @@ function sendSettingsJsonResponse(
  */
 function requireSettingsUserId(): int
 {
-    if (
-        session_status()
-        === PHP_SESSION_NONE
-    ) {
-        session_start();
-    }
-
-
-    $userId =
-        (int)(
-            $_SESSION['user_id']
-            ?? 0
-        );
-
-
-    if (
-        $userId <= 0
-    ) {
-
-        sendSettingsJsonResponse(
-            false,
-            'Bạn cần đăng nhập để sử dụng phần cài đặt.',
-            [],
-            401
-        );
-    }
-
-
-    return $userId;
+    $user = requireAuth();
+    return (int) $user['user_id'];
 }
 
 
@@ -1986,184 +1961,59 @@ function handleSettingsSessions(): never
 
 function handleSettingsLogoutAll(): never
 {
-    $userId =
-        requireSettingsUserId();
-
-
+    $userId = requireSettingsUserId();
+    $version = (string) $_SESSION['session_version'];
+    $conn = null;
     try {
-
-        $conn =
-            getSettingsConnection();
-
-
-        /*
-         * Nếu có user_sessions:
-         * revoke toàn bộ session.
-         */
-        $stmt =
-            $conn->prepare(
-                '
-                SELECT COUNT(*)
-                FROM information_schema.tables
-                WHERE table_schema = DATABASE()
-                  AND table_name = :table_name
-                '
-            );
-
-
-        $stmt->execute(
-            [
-                'table_name' =>
-                'user_sessions',
-            ]
+        $conn = getSettingsConnection();
+        $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $conn->beginTransaction();
+        // Atomic increment, also rejects a session revoked by a concurrent call.
+        $stmt = $conn->prepare(
+            'UPDATE users SET session_version = session_version + 1
+             WHERE user_id = :id AND session_version = :version'
         );
-
-
-        $hasSessionTable =
-            (int)$stmt->fetchColumn()
-            > 0;
-
-
-        if (
-            $hasSessionTable
-        ) {
-
-            $revoke =
-                $conn->prepare(
-                    '
-                    UPDATE user_sessions
-                    SET revoked_at = NOW()
-                    WHERE user_id = :user_id
-                      AND revoked_at IS NULL
-                    '
-                );
-
-
-            $revoke->execute(
-                [
-                    'user_id' =>
-                    $userId,
-                ]
-            );
+        $stmt->execute(['id' => $userId, 'version' => $version]);
+        if ($stmt->rowCount() !== 1) {
+            $conn->rollBack();
+            zosanDestroySession();
+            sendSettingsJsonResponse(false, 'Phiên đã bị thu hồi. Vui lòng đăng nhập lại.', [], 401);
         }
 
-
-        /*
-         * Hủy current PHP session.
-         */
-        recordSettingsActivity(
-            $conn,
-            $userId,
-            'logout_all',
-            'Người dùng yêu cầu đăng xuất các phiên đăng nhập.',
-            [
-                'database_session_tracking' =>
-                $hasSessionTable,
-            ]
+        // Keep legacy session records consistent if that table exists.
+        // session_version is the authority for PHP session revocation.
+        $tableStmt = $conn->prepare(
+            'SELECT COUNT(*) FROM information_schema.tables
+             WHERE table_schema = DATABASE() AND table_name = :table_name'
         );
-
-
-        /*
-         * Xóa session.
-         */
-        $_SESSION = [];
-
-
-        if (
-            ini_get(
-                'session.use_cookies'
-            )
-        ) {
-
-            $params =
-                session_get_cookie_params();
-
-
-            setcookie(
-                session_name(),
-                '',
-                [
-                    'expires' =>
-                    time() - 42000,
-
-                    'path' =>
-                    $params['path']
-                        ?? '/',
-
-                    'domain' =>
-                    $params['domain']
-                        ?? '',
-
-                    'secure' =>
-                    (bool)(
-                        $params['secure']
-                        ?? false
-                    ),
-
-                    'httponly' =>
-                    (bool)(
-                        $params['httponly']
-                        ?? true
-                    ),
-
-                    'samesite' =>
-                    $params['samesite']
-                        ?? 'Lax',
-                ]
+        $tableStmt->execute(['table_name' => 'user_sessions']);
+        $hasSessionTable = (int) $tableStmt->fetchColumn() > 0;
+        if ($hasSessionTable) {
+            $revoke = $conn->prepare(
+                'UPDATE user_sessions SET revoked_at = NOW()
+                 WHERE user_id = :id AND revoked_at IS NULL'
             );
+            $revoke->execute(['id' => $userId]);
         }
-
-
-        if (
-            session_status()
-            === PHP_SESSION_ACTIVE
-        ) {
-            session_destroy();
+        $conn->commit();
+    } catch (Throwable $e) {
+        if ($conn instanceof PDO && $conn->inTransaction()) {
+            $conn->rollBack();
         }
-
-
-        sendSettingsJsonResponse(
-            true,
-            'Đã đăng xuất khỏi các phiên hiện có.',
-            [
-                'database_session_tracking' =>
-                $hasSessionTable,
-            ],
-            200
-        );
-    } catch (
-        PDOException $e
-    ) {
-
-        error_log(
-            'handleSettingsLogoutAll PDO: '
-                . $e->getMessage()
-        );
-
-
-        sendSettingsJsonResponse(
-            false,
-            'Không thể đăng xuất các phiên.',
-            [],
-            500
-        );
-    } catch (
-        Throwable $e
-    ) {
-
-        error_log(
-            'handleSettingsLogoutAll: '
-                . $e->getMessage()
-        );
-
-
-        sendSettingsJsonResponse(
-            false,
-            'Không thể đăng xuất các phiên.',
-            [],
-            500
-        );
+        error_log('handleSettingsLogoutAll: ' . $e->getMessage());
+        sendSettingsJsonResponse(false, 'Không thể đăng xuất tất cả thiết bị. Vui lòng thử lại.', [], 500);
     }
+
+    // Only destroy the caller's session after DB revocation commits.
+    zosanDestroySession();
+    recordSettingsActivity($conn, $userId, 'logout_all',
+        'Đã thu hồi tất cả phiên đăng nhập hiện có.',
+        ['revocation_method' => 'session_version']);
+    sendSettingsJsonResponse(true, 'Đã đăng xuất tất cả thiết bị, bao gồm thiết bị hiện tại.', [
+        'database_session_tracking' => $hasSessionTable,
+        'revocation_method' => 'session_version',
+        'requires_login' => true,
+    ], 200);
 }
 
 

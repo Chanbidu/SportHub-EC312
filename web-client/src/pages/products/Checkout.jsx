@@ -426,11 +426,8 @@ export default function Checkout() {
               <p className="order-desc">
                 {paymentConfirmed ? (
                   <span>
-                    Đơn hàng đã được thanh toán và chuyển sang trạng thái{" "}
-                    <strong>Hoàn thành</strong>.
-                    <br />
-                    Doanh thu đã được ghi nhận vào hệ thống Quản trị (Admin
-                    Dashboard).
+                    Đơn hàng đã được ghi nhận thanh toán. Trạng thái xử lý và
+                    giao hàng sẽ được cập nhật riêng theo quy trình đơn hàng.
                   </span>
                 ) : isOnlinePayment ? (
                   "Vui lòng quét mã QR ngân hàng bên dưới để thanh toán, hoặc bấm Xác nhận thanh toán để mô phỏng tích hợp doanh thu Admin:"
@@ -565,14 +562,13 @@ export default function Checkout() {
                     <div className="vietqr-demo-title">
                       <Zap size={16} />
                       <span>
-                        Tính năng hỗ trợ kiểm tra doanh thu Admin (Demo):
+                        Khu vực thử nghiệm thanh toán dành cho Admin
                       </span>
                     </div>
                     <p className="vietqr-demo-desc">
-                      Không cần quét tiền thật! Bấm nút bên dưới để xác nhận
-                      thanh toán mô phỏng. Hệ thống sẽ tự động cập nhật đơn hàng
-                      thành <strong>Đã thanh toán / Hoàn thành</strong> để
-                      Admin Dashboard hiển thị ngay doanh thu thực tế.
+                      Chỉ dùng để kiểm thử trong môi trường demo. Xác nhận ở
+                      đây sẽ ghi nhận trạng thái thanh toán; trạng thái giao
+                      hàng của đơn được quản lý riêng.
                     </p>
                     <button
                       type="button"
@@ -588,10 +584,7 @@ export default function Checkout() {
                       ) : (
                         <>
                           <CheckCircle2 size={18} />
-                          <span>
-                            Xác nhận đã thanh toán (Cập nhật doanh thu Admin
-                            ngay)
-                          </span>
+                          <span>Xác nhận thanh toán (Demo)</span>
                         </>
                       )}
                     </button>

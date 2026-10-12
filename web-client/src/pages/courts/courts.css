@@ -1,0 +1,140 @@
+.court-page { min-height: 70vh; background: var(--theme-bg, #f5f7fa); color: var(--theme-text, #10203a); }
+.court-hero { min-height: 365px; padding: 68px max(6vw, calc((100vw - 1240px) / 2)); position: relative; overflow: hidden; display: flex; align-items: center; color: #fff; background: radial-gradient(circle at 82% 45%, rgba(43, 192, 142, .22), transparent 27%), linear-gradient(112deg, #071c38 0%, #082b49 55%, #075743 100%); }
+.court-hero-content { position: relative; z-index: 1; max-width: 680px; }
+.court-eyebrow { display: inline-flex; gap: 8px; align-items: center; color: #96efc9; font-size: 11px; font-weight: 800; letter-spacing: .17em; }
+.court-eyebrow-dark { color: #15966b; }
+.court-hero h1 { margin: 20px 0 14px; font-size: clamp(40px, 5.3vw, 66px); line-height: 1.02; letter-spacing: -.055em; font-weight: 850; }
+.court-hero h1 span { color: #73e4b2; }
+.court-hero p { color: rgba(255,255,255,.78); font-size: 16px; margin: 0; }
+.court-hero-note { margin-top: 26px; display: inline-flex; align-items: center; gap: 9px; color: #d2f6e5; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 10px 15px; font-size: 12px; }
+.court-hero-orb { position: absolute; border: 1px solid rgba(130,244,193,.17); border-radius: 50%; pointer-events: none; }
+.court-hero-orb-one { width: 410px; height: 410px; right: 10%; top: -20%; box-shadow: 0 0 0 35px rgba(130,244,193,.025), 0 0 0 75px rgba(130,244,193,.02); }
+.court-hero-orb-two { width: 215px; height: 215px; right: 17%; top: 10%; background: radial-gradient(circle at 35% 30%, rgba(117,239,182,.15), rgba(117,239,182,0)); }
+.court-content { max-width: 1240px; margin: -34px auto 0; padding: 0 24px 90px; position: relative; z-index: 2; }
+.court-search-panel { display: grid; grid-template-columns: 1.15fr 1.1fr .9fr 1.35fr auto; gap: 12px; align-items: end; padding: 20px; border-radius: 18px; background: var(--theme-surface, #fff); box-shadow: 0 16px 48px rgba(11,31,58,.12); border: 1px solid var(--theme-border, #e7ecf2); }
+.court-search-field { min-width: 0; display: flex; flex-direction: column; gap: 8px; color: var(--theme-muted, #758398); font-size: 11px; font-weight: 700; }
+.court-search-field select, .court-search-field input, .court-radius select { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--theme-border-strong, #dce3eb); border-radius: 10px; outline: none; color: var(--theme-text, #17263c); background: var(--theme-surface, #fff); font-size: 13px; }
+.court-search-field select:focus, .court-search-field input:focus, .court-radius select:focus { border-color: #18a574; box-shadow: 0 0 0 3px rgba(24,165,116,.11); }
+.court-input-wrap { position: relative; display: flex; align-items: center; }
+.court-input-wrap svg { position: absolute; left: 12px; color: #8794a7; }
+.court-input-wrap input { padding-left: 38px; }
+.court-search-actions { display: flex; align-items: end; gap: 8px; }
+.court-radius { display: flex; flex-direction: column; gap: 8px; color: var(--theme-muted,#758398); font-size: 11px; font-weight: 700; }
+.court-radius select { width: 95px; }
+.court-location-button { height: 44px; white-space: nowrap; display: inline-flex; gap: 8px; align-items: center; border: 1px solid #dce3eb; border-radius: 10px; background: #fff; color: #22344d; padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.court-location-button:hover, .court-location-button.is-active { color: #08744e; border-color: #95dfbd; background: #f1fcf6; }
+.court-section-heading { display: flex; justify-content: space-between; align-items: end; margin: 54px 0 22px; }
+.court-resume-payment { margin: 18px 0 0 auto; display: flex; align-items: center; gap: 8px; border: 1px solid #a9dfc2; border-radius: 10px; padding: 11px 14px; color: #087b56; background: #effaf4; font-size: 12px; font-weight: 750; cursor: pointer; }
+.court-section-heading h2 { margin: 8px 0 0; font-size: 30px; line-height: 1.15; letter-spacing: -.04em; color: var(--theme-text,#11243d); }
+.court-results-count { color: var(--theme-muted,#728097); font-size: 13px; padding-bottom: 4px; }
+.court-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.court-listing-card { overflow: hidden; border: 1px solid var(--theme-border,#e7ecf2); border-radius: 17px; background: var(--theme-surface,#fff); box-shadow: 0 7px 24px rgba(15,34,58,.045); transition: transform .2s, box-shadow .2s; }
+.court-listing-card:hover { transform: translateY(-4px); box-shadow: 0 18px 38px rgba(15,34,58,.11); }
+.court-card-image { height: 185px; position: relative; background: linear-gradient(140deg,#d7f3e9,#a9dacb 55%,#3f987c); background-size: cover; background-position: center; }
+.court-card-image-placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(7,73,54,.3); background-image: radial-gradient(rgba(255,255,255,.45) 1px, transparent 1px); background-size: 19px 19px; }
+.court-sport-tag, .court-distance { position: absolute; top: 13px; display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 7px 10px; backdrop-filter: blur(8px); font-size: 11px; font-weight: 750; }
+.court-sport-tag { left: 13px; background: rgba(255,255,255,.9); color: #163c35; }
+.court-distance { right: 13px; background: rgba(10,35,31,.68); color: #fff; }
+.court-card-body { padding: 17px 18px 18px; }
+.court-card-topline { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.court-card-topline h3 { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: -.025em; color: var(--theme-text,#14253b); }
+.court-open-tag { flex: 0 0 auto; border-radius: 999px; color: #11845d; background: #eaf8f1; padding: 5px 8px; font-size: 9px; font-weight: 800; }
+.court-address { display: flex; align-items: start; gap: 6px; color: var(--theme-muted,#77859a); font-size: 12px; line-height: 1.5; margin: 10px 0 0; }
+.court-address svg { flex: 0 0 auto; margin-top: 1px; }
+.court-description { color: var(--theme-text-soft,#536176); font-size: 12px; line-height: 1.6; margin: 12px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 38px; }
+.court-card-footer { margin-top: 17px; padding-top: 14px; border-top: 1px solid var(--theme-border,#edf0f4); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.court-card-footer strong { color: #0b7955; font-size: 17px; white-space: nowrap; }
+.court-card-footer small { margin-left: 4px; color: var(--theme-muted,#8490a2); font-size: 11px; font-weight: 500; }
+.court-card-footer button { display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 9px; color: white; background: #087b56; padding: 10px 12px; cursor: pointer; font-size: 12px; font-weight: 750; transition: background .2s; }
+.court-card-footer button:hover { background: #065d42; }
+.court-empty, .court-loading { min-height: 210px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--theme-muted,#728097); }
+.court-empty { padding: 34px; border: 1px dashed #cfdae4; border-radius: 16px; background: var(--theme-surface,#fff); }
+.court-empty-icon { width: 50px; height: 50px; display: grid; place-items: center; color: #17885f; background: #eaf8f1; border-radius: 16px; }
+.court-empty h3 { color: var(--theme-text,#1a2d43); margin: 14px 0 6px; }
+.court-empty p { max-width: 520px; margin: 0; font-size: 13px; line-height: 1.6; }
+.court-loading { flex-direction: row; gap: 10px; font-size: 13px; }
+.court-spinner { width: 18px; height: 18px; border: 2px solid #caeadd; border-top-color: #09865c; border-radius: 50%; animation: court-spin .7s linear infinite; }
+@keyframes court-spin { to { transform: rotate(360deg); } }
+.court-alert { border-radius: 10px; padding: 12px 14px; font-size: 12px; line-height: 1.5; }
+.court-alert-error { color: #a33232; background: #fff0ef; border: 1px solid #ffd5d2; }
+.court-alert-success { color: #08714e; background: #edf9f3; border: 1px solid #d2f0df; }
+.court-modal-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(7,18,32,.62); backdrop-filter: blur(5px); }
+.court-booking-modal, .court-payment-modal { width: min(100%, 580px); max-height: min(90vh, 850px); overflow-y: auto; position: relative; border-radius: 20px; padding: 30px; background: var(--theme-surface,#fff); color: var(--theme-text,#12263e); box-shadow: 0 26px 90px rgba(0,0,0,.25); }
+.court-modal-close { position: absolute; right: 18px; top: 18px; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; color: #66758a; background: var(--theme-surface-soft,#f1f4f7); cursor: pointer; }
+.court-booking-modal h2, .court-payment-modal h2 { margin: 10px 42px 4px 0; font-size: 27px; line-height: 1.2; letter-spacing: -.04em; }
+.court-booking-modal > .court-address { margin-bottom: 22px; }
+.court-date-label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--theme-muted,#6f7c8e); font-size: 12px; font-weight: 700; }
+.court-date-label select { flex: 1 1 100%; height: 44px; padding: 0 12px; border: 1px solid var(--theme-border-strong,#dce3eb); border-radius: 10px; color: var(--theme-text,#12263e); background: var(--theme-surface,#fff); }
+.court-slot-title { display: flex; align-items: center; gap: 8px; margin: 24px 0 12px; color: var(--theme-text,#263950); font-size: 13px; font-weight: 750; }
+.court-slot-title span { margin-left: auto; color: #0b7955; font-size: 12px; }
+.court-slot-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; }
+.court-slot { min-height: 62px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; border: 1px solid #bfe8d2; border-radius: 11px; cursor: pointer; font-size: 12px; font-weight: 750; }
+.court-slot small { font-size: 10px; font-weight: 550; }
+.court-slot.is-free { color: #08754f; background: #f1fbf5; }
+.court-slot.is-free:hover { color: #fff; background: #087b56; border-color: #087b56; }
+.court-slot.is-busy { color: #a0a8b3; background: #f3f4f6; border-color: #e7e9ed; cursor: not-allowed; }
+.court-slots-empty { padding: 22px; border-radius: 12px; color: var(--theme-muted,#718096); background: var(--theme-surface-soft,#f4f6f8); text-align: center; font-size: 12px; }
+.court-booking-modal > .court-alert { margin-top: 14px; }
+.court-payment-modal { width: min(100%, 470px); text-align: center; padding: 32px; }
+.court-payment-icon { width: 53px; height: 53px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 17px; color: #088257; background: #e7f8ef; }
+.court-payment-modal h2 { margin: 8px 0; }
+.court-payment-intro { margin: 0 auto 18px; max-width: 360px; color: var(--theme-muted,#718096); font-size: 12px; line-height: 1.6; }
+.court-payment-qr { width: 192px; height: 192px; object-fit: contain; padding: 8px; border: 1px solid var(--theme-border,#e6ebf0); border-radius: 14px; }
+.court-qr-placeholder { width: 192px; min-height: 110px; margin: auto; display: grid; place-items: center; padding: 12px; border: 1px dashed #d4dce5; border-radius: 12px; color: #758398; font-size: 11px; }
+.court-payment-details { margin: 18px 0 14px; padding: 6px 14px; border-radius: 12px; background: var(--theme-surface-soft,#f6f8fa); text-align: left; }
+.court-payment-details div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--theme-border,#e6ebf0); font-size: 11px; }
+.court-payment-details div:last-child { border-bottom: 0; }
+.court-payment-details span { color: var(--theme-muted,#718096); }
+.court-payment-details strong { color: var(--theme-text,#1a2d43); text-align: right; }
+.court-payment-details div:first-child strong { color: #087b56; font-size: 15px; }
+.court-transfer-code { letter-spacing: .07em; }
+.court-payment-status { display: flex; justify-content: center; align-items: center; gap: 8px; color: #a76e0b; font-size: 11px; font-weight: 700; }
+.court-payment-status.is-paid { color: #087b56; }
+.court-status-pulse { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 13%, transparent); }
+.court-payment-expiry { color: var(--theme-muted,#7d899b); font-size: 10px; }
+.court-payment-modal > .court-alert { margin: 12px 0; }
+.court-payment-done { width: 100%; height: 44px; margin-top: 8px; border: 0; border-radius: 10px; color: #fff; background: #087b56; font-weight: 750; cursor: pointer; }
+html[data-theme="dark"] .court-location-button { color: #e2eaf3; background: #121a29; border-color: #273245; }
+html[data-theme="dark"] .court-open-tag { color: #75ddb1; background: #153328; }
+html[data-theme="dark"] .court-slot.is-free { color: #8be2b8; background: #122b21; border-color: #24573e; }
+html[data-theme="dark"] .court-slot.is-busy { color: #79869a; background: #161e2b; border-color: #252f3e; }
+html[data-theme="dark"] .court-alert-error { color: #ffb7b3; background: #371d22; border-color: #5b2b31; }
+html[data-theme="dark"] .court-alert-success { color: #8be2b8; background: #122b21; border-color: #24573e; }
+.owner-courts-page { min-height: 70vh; max-width: 1240px; margin: auto; padding: 54px 24px 90px; color: var(--theme-text,#12263e); }
+.owner-courts-heading { margin-bottom: 26px; }
+.owner-courts-heading h1 { margin: 8px 0; font-size: 34px; letter-spacing: -.045em; }
+.owner-courts-heading p { margin: 0; color: var(--theme-muted,#758398); font-size: 14px; }
+.owner-courts-page > .court-alert { margin: 12px 0; }
+.owner-courts-layout { display: grid; grid-template-columns: 250px minmax(0,1fr); align-items: start; gap: 20px; }
+.owner-courts-list, .owner-panel { border: 1px solid var(--theme-border,#e7ecf2); border-radius: 15px; background: var(--theme-surface,#fff); box-shadow: 0 7px 24px rgba(15,34,58,.045); }
+.owner-courts-list { padding: 15px; }
+.owner-courts-list h2 { margin: 2px 4px 12px; font-size: 15px; }
+.owner-courts-list button { width: 100%; display: flex; flex-direction: column; gap: 4px; align-items: start; padding: 12px; border: 1px solid transparent; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; color: var(--theme-text,#12263e); }
+.owner-courts-list button.is-selected { border-color: #bce6d1; background: #f1fbf6; }
+.owner-courts-list button strong { font-size: 12px; }
+.owner-courts-list button small { color: var(--theme-muted,#758398); font-size: 10px; }
+.owner-courts-main { display: grid; gap: 18px; }
+.owner-panel { padding: 22px; }
+.owner-panel-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+.owner-panel-title h2 { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 20px; letter-spacing: -.03em; }
+.owner-save-button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 39px; border: 0; border-radius: 9px; padding: 0 12px; color: #fff; background: #087b56; font-size: 11px; font-weight: 750; cursor: pointer; }
+.owner-save-button:disabled { opacity: .55; cursor: wait; }
+.owner-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; }
+.owner-form-grid label { display: flex; flex-direction: column; gap: 7px; color: var(--theme-muted,#758398); font-size: 11px; font-weight: 700; }
+.owner-form-grid input, .owner-form-grid textarea { width: 100%; min-width: 0; border: 1px solid var(--theme-border-strong,#dce3eb); border-radius: 9px; padding: 11px 12px; color: var(--theme-text,#12263e); background: var(--theme-surface,#fff); font: inherit; font-size: 12px; }
+.owner-form-grid input { height: 41px; }
+.owner-form-grid textarea { resize: vertical; }
+.owner-field-wide { grid-column: span 2; }
+.owner-hours-list { display: grid; gap: 8px; }
+.owner-hour-row { display: grid; grid-template-columns: 1fr 70px 125px 25px 125px; align-items: center; gap: 10px; min-height: 44px; padding: 7px 9px; border-radius: 9px; background: var(--theme-surface-soft,#f7f9fb); }
+.owner-hour-row > strong { font-size: 12px; }
+.owner-hour-row > span { text-align: center; color: var(--theme-muted,#758398); font-size: 10px; }
+.owner-hour-row input[type="time"] { height: 34px; padding: 4px 8px; border: 1px solid var(--theme-border-strong,#dce3eb); border-radius: 7px; color: var(--theme-text,#12263e); background: var(--theme-surface,#fff); font: inherit; font-size: 11px; }
+.owner-hour-row input:disabled { opacity: .4; }
+.owner-closed-toggle { display: inline-flex; align-items: center; gap: 5px; color: var(--theme-muted,#758398); font-size: 10px; }
+.owner-closed-toggle input { accent-color: #09865c; }
+.owner-hours-note { margin: 14px 0 0; color: var(--theme-muted,#758398); font-size: 11px; line-height: 1.55; }
+html[data-theme="dark"] .owner-courts-list button.is-selected { border-color: #24573e; background: #122b21; }
+@media (max-width: 1050px) { .court-search-panel { grid-template-columns: repeat(3,minmax(0,1fr)); } .court-search-keyword { grid-column: span 2; } .court-search-actions { grid-column: span 1; } .court-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 760px) { .owner-courts-layout { grid-template-columns: 1fr; } .owner-courts-list { display: flex; overflow-x: auto; gap: 6px; align-items: center; } .owner-courts-list h2 { flex: 0 0 auto; } .owner-courts-list button { min-width: 150px; } .owner-hour-row { grid-template-columns: 1fr 65px 92px 19px 92px; gap: 5px; } }
+@media (max-width: 640px) { .court-hero { min-height: 325px; padding: 55px 22px 72px; } .court-hero-orb-one { right: -55%; } .court-hero-orb-two { right: -20%; } .court-content { padding: 0 15px 65px; margin-top: -26px; } .court-search-panel { grid-template-columns: 1fr 1fr; gap: 11px; padding: 15px; } .court-search-keyword { grid-column: span 2; } .court-search-actions { grid-column: span 2; justify-content: space-between; } .court-section-heading { margin-top: 38px; align-items: start; flex-direction: column; gap: 8px; } .court-section-heading h2 { font-size: 26px; } .court-grid { grid-template-columns: 1fr; gap: 15px; } .court-card-image { height: 180px; } .court-booking-modal, .court-payment-modal { padding: 25px 18px 20px; border-radius: 16px; } .court-slot-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .court-card-topline h3 { font-size: 17px; } .owner-courts-page { padding: 38px 15px 65px; } .owner-courts-heading h1 { font-size: 28px; } .owner-panel { padding: 17px; } .owner-panel-title { align-items: start; } .owner-panel-title h2 { font-size: 17px; } .owner-form-grid { grid-template-columns: 1fr; } .owner-field-wide { grid-column: span 1; } .owner-hour-row { grid-template-columns: 1fr 55px 80px 15px 80px; padding: 7px 5px; gap: 3px; } .owner-hour-row > strong { font-size: 10px; } .owner-hour-row input[type="time"] { font-size: 10px; padding: 3px; } .owner-closed-toggle { font-size: 9px; gap: 2px; } }

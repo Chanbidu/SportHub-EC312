@@ -949,6 +949,62 @@ $router->add(
     ]
 );
 
+$router->add('GET', 'courts/areas', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getAreas',
+]);
+
+$router->add('GET', 'courts/{identifier}/slots', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getCourtSlots',
+]);
+
+$router->add('POST', 'bookings', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'createBooking',
+]);
+
+$router->add('GET', 'bookings/mine', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getMyBookings',
+]);
+
+$router->add('GET', 'bookings/{identifier}/payment', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getBookingPaymentStatus',
+]);
+
+$router->add('POST', 'bookings/{identifier}/cancel', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'cancelBooking',
+]);
+
+$router->add('GET', 'owner/courts', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getOwnerCourts',
+]);
+
+$router->add('PUT', 'owner/courts/{identifier}', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'updateOwnerCourt',
+]);
+
+$router->add('PUT', 'owner/courts/{identifier}/hours', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'updateOwnerHours',
+]);
+
+$router->add('POST', 'payments/sepay/webhook', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'sepayWebhook',
+]);
+
+$router->add('GET', 'admin/booking-payments', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getAdminPayments',
+]);
+
+$router->add('POST', 'admin/courts', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'createCourtAsAdmin',
+]);
+
+$router->add('PUT', 'admin/courts/{identifier}/owner', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'assignCourtOwnerAsAdmin',
+]);
+
+$router->add('POST', 'admin/booking-payments/{identifier}/retry-email', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'retryReceiptEmail',
+]);
+
 
 /* ============================================================
  * 11. IOT
@@ -1328,5 +1384,3 @@ $router->dispatch(
     $method,
     $request_uri
 );
-
-

@@ -5,6 +5,7 @@ import { Routes, Route } from "react-router-dom";
 import AdminLayout from './layout/AdminLayout';
 import DashboardAdmin from './pages/admin/DashboardAdmin';
 import AdminProducts from './pages/admin/Products';
+import AdminBookingPayments from './pages/admin/BookingPayments';
 
 // Import của User
 import Home from "./pages/home.jsx";
@@ -19,6 +20,8 @@ import Checkout from "./pages/products/Checkout.jsx";
 import Orders from "./pages/products/Orders.jsx";
 import PaymentResult from "./pages/products/PaymentResult.jsx";
 import Chatbox from "./pages/components/ChatBox.jsx";
+import Courts from "./pages/courts/Courts.jsx";
+import OwnerCourts from "./pages/courts/OwnerCourts.jsx";
 
 export default function Web() {
   return (
@@ -30,6 +33,8 @@ export default function Web() {
       <Route path="/profile" element={<Profile />} />
       <Route path="/settings" element={<Settings />} />
       <Route path="/products" element={<Products />} />
+      <Route path="/courts" element={<Courts />} />
+      <Route path="/owner/courts" element={<OwnerCourts />} />
       <Route path="/products/:slug" element={<ProductDetail />} />
       <Route path="/cart" element={<Cart />} />
       <Route path="/checkout" element={<Checkout />} />
@@ -47,6 +52,12 @@ export default function Web() {
       <Route path="/admin/products" element={
         <AdminLayout>
           <AdminProducts /> 
+        </AdminLayout>
+      } />
+
+      <Route path="/admin/booking-payments" element={
+        <AdminLayout>
+          <AdminBookingPayments />
         </AdminLayout>
       } />
     </Routes>

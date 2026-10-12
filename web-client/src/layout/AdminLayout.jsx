@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, Package, ShoppingCart, Users, Menu } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, Users, Menu, CreditCard } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
 const AdminLayout = ({ children }) => {
@@ -11,6 +11,7 @@ const AdminLayout = ({ children }) => {
     { name: 'Sản phẩm', icon: Package, path: '/admin/products' },
     { name: 'Đơn hàng', icon: ShoppingCart, path: '/admin/orders' },
     { name: 'Khách hàng', icon: Users, path: '/admin/customers' },
+    { name: 'Thanh toán sân', icon: CreditCard, path: '/admin/booking-payments' },
   ];
 
   return (

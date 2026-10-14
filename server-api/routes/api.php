@@ -70,7 +70,7 @@ if (
 }
 
 header(
-    'Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS'
+    'Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS'
 );
 
 header(
@@ -1323,6 +1323,18 @@ $router->add(
 /* ============================================================
  * DISPATCH
  * ============================================================ */
+
+// Product administration: exact metadata route precedes dynamic identifiers.
+$router->add('GET', 'admin/products/metadata', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'metadata']);
+$router->add('GET', 'admin/products/{identifier}', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'show']);
+$router->add('POST', 'admin/products', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'store']);
+$router->add('PUT', 'admin/products/{identifier}', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'update']);
+$router->add('DELETE', 'admin/products/{identifier}', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'destroy']);
+$router->add('POST', 'admin/products/{identifier}/restore', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'restore']);
+$router->add('POST', 'admin/products/{identifier}/stock', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'adjustStock']);
+$router->add('POST', 'admin/products/{identifier}/variants', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'createVariant']);
+$router->add('PATCH', 'admin/products/{identifier}/variants/{variantId}', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'updateVariant']);
+$router->add('GET', 'checkout/payment-options', ['file' => 'OrderController.php', 'func' => 'getCheckoutPaymentOptions']);
 
 $router->dispatch(
     $method,

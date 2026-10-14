@@ -1,26 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  AlertCircle,
-  ArrowLeft,
-  Check,
-  CheckCircle2,
-  Copy,
-  CreditCard,
-  Package,
-  QrCode,
-  RefreshCw,
-  ShoppingBag,
-  X,
-  XCircle,
-  ChevronDown,
-  ChevronUp,
-  Zap,
-} from "lucide-react";
+import { AlertCircle, ArrowLeft, Package, RefreshCw, ShoppingBag, XCircle, ChevronDown, ChevronUp } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import ChatBox from "../components/ChatBox.jsx";
 import "./style/checkout.css";
+
+import PaymentInstructions from "./components/PaymentInstructions.jsx";
 
 const API_BASE = "/api";
 
@@ -39,13 +25,13 @@ export default function Orders() {
 
   // Action status
   const [cancellingId, setCancellingId] = useState(null);
-  const [payingId, setPayingId] = useState(null);
+
   const [actionMessage, setActionMessage] = useState({ type: "", text: "" });
 
   // VietQR Modal state
   const [qrModalOrder, setQrModalOrder] = useState(null);
-  const [confirmingQr, setConfirmingQr] = useState(false);
-  const [copiedField, setCopiedField] = useState("");
+
+
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -142,86 +128,6 @@ export default function Orders() {
   };
 
   // Pay unpaid order via VNPAY
-  const handlePayVnpay = async (order) => {
-    setPayingId(order.order_id);
-    setActionMessage({ type: "", text: "" });
-
-    try {
-      const res = await fetch(`${API_BASE}/checkout`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          order_id: order.order_id,
-          return_url: `${window.location.origin}/payment-result`,
-          amount: order.total_amount,
-          order_desc: `Thanh toan don hang #${order.order_number}`,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data?.success && data?.data?.payment_url) {
-        window.location.href = data.data.payment_url;
-      } else {
-        throw new Error(data?.message || "Không thể khởi tạo cổng VNPAY.");
-      }
-    } catch (err) {
-      setActionMessage({ type: "error", text: err.message });
-      setPayingId(null);
-    }
-  };
-
-  // Copy helper
-  const handleCopy = (text, field) => {
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(text);
-    }
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(""), 2000);
-  };
-
-  // Confirm VietQR payment (Mô phỏng cập nhật doanh thu Admin)
-  const handleConfirmQrPayment = async (order) => {
-    if (!order?.order_id) return;
-    setConfirmingQr(true);
-
-    try {
-      const res = await fetch(`${API_BASE}/orders/${order.order_id}/confirm-payment`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          payment_method: "vietqr",
-          order_id: order.order_id,
-          note: `Xác nhận thanh toán VietQR đơn hàng #${order.order_number}`,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || data?.success === false) {
-        throw new Error(data?.message || "Không thể xác nhận thanh toán.");
-      }
-
-      setActionMessage({
-        type: "success",
-        text: `Đã xác nhận thanh toán thành công đơn hàng #${order.order_number}! Doanh thu đã được ghi nhận vào Admin.`,
-      });
-      setQrModalOrder(null);
-      await fetchOrders();
-    } catch (err) {
-      alert(err.message || "Lỗi khi xác nhận thanh toán.");
-    } finally {
-      setConfirmingQr(false);
-    }
-  };
-
   // Format Status Badge
   const getStatusBadge = (status) => {
     switch (status) {
@@ -249,6 +155,12 @@ export default function Orders() {
     switch (status) {
       case "paid":
         return <span style={{ color: "#16a34a", fontWeight: "600" }}>● Đã thanh toán</span>;
+      case "pending":
+        return <span style={{ color: "#d97706" }}>Chờ xác nhận thanh toán</span>;
+      case "failed":
+        return <span style={{ color: "#dc2626" }}>Thanh toán chưa thành công</span>;
+      case "partially_refunded":
+        return <span>Đã hoàn tiền một phần</span>;
       case "unpaid":
         return <span style={{ color: "#d97706", fontWeight: "600" }}>○ Chưa thanh toán</span>;
       case "refunded":
@@ -318,7 +230,7 @@ export default function Orders() {
                 const isExpanded = expandedOrderId === ord.order_id;
                 const detail = orderDetails[ord.order_id];
                 const canCancel = ["pending", "confirmed"].includes(ord.status);
-                const canPay = ord.payment_status === "unpaid" && ord.status !== "cancelled";
+                const canPay = ['unpaid', 'pending', 'failed'].includes(ord.payment_status) && ['pending','confirmed'].includes(ord.status);
 
                 return (
                   <div key={ord.order_id} className="zosan-checkout-card" style={{ marginBottom: "0" }}>
@@ -417,52 +329,8 @@ export default function Orders() {
 
                             {/* Các nút hành động */}
                             <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end", flexWrap: "wrap" }}>
-                              {canPay && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => setQrModalOrder(ord)}
-                                    style={{
-                                      background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                                      color: "#fff",
-                                      border: "0",
-                                      borderRadius: "8px",
-                                      padding: "8px 16px",
-                                      fontSize: "13px",
-                                      fontWeight: "650",
-                                      cursor: "pointer",
-                                      display: "flex",
-                                      alignItems: "center",
-                                      gap: "6px",
-                                      boxShadow: "0 2px 8px rgba(16, 185, 129, 0.25)",
-                                    }}
-                                  >
-                                    <QrCode size={14} />
-                                    Quét mã QR thanh toán
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    disabled={payingId === ord.order_id}
-                                    onClick={() => handlePayVnpay(ord)}
-                                    style={{
-                                      background: "var(--chk-blue)",
-                                      color: "#fff",
-                                      border: "0",
-                                      borderRadius: "8px",
-                                      padding: "8px 16px",
-                                      fontSize: "13px",
-                                      fontWeight: "650",
-                                      cursor: "pointer",
-                                      display: "flex",
-                                      alignItems: "center",
-                                      gap: "6px",
-                                    }}
-                                  >
-                                    {payingId === ord.order_id ? <RefreshCw size={14} className="is-spinning" /> : <CreditCard size={14} />}
-                                    Thanh toán qua VNPAY
-                                  </button>
-                                </>
+                              {canPay && ['vnpay','vietqr','qr','bank_transfer'].includes(ord.payment_method) && (
+                                <button type="button" className="zosan-btn-primary" onClick={() => setQrModalOrder(ord)}>Thanh toán đơn hàng</button>
                               )}
 
                               {canCancel && (
@@ -502,127 +370,11 @@ export default function Orders() {
 
         {/* MODAL QUÉT MÃ VIETQR */}
         {qrModalOrder && (
-          <div className="vietqr-modal-backdrop" onClick={() => setQrModalOrder(null)}>
-            <div className="vietqr-modal" onClick={(e) => e.stopPropagation()}>
-              <button
-                type="button"
-                className="vietqr-modal-close"
-                onClick={() => setQrModalOrder(null)}
-              >
-                <X size={18} />
-              </button>
-
-              <div style={{ textAlign: "center", marginBottom: "16px" }}>
-                <span className="vietqr-brand-badge" style={{ marginBottom: "8px", display: "inline-block" }}>
-                  VietQR • SportHub Pay
-                </span>
-                <h3 style={{ margin: "4px 0 6px", fontSize: "18px", fontWeight: "800", color: "var(--chk-text)" }}>
-                  Thanh toán đơn hàng #{qrModalOrder.order_number}
-                </h3>
-                <p style={{ margin: 0, fontSize: "13px", color: "var(--chk-muted)" }}>
-                  Quét mã QR bằng mọi App Ngân hàng hoặc MoMo / VNPay
-                </p>
-              </div>
-
-              <div className="vietqr-content-grid" style={{ marginBottom: "16px" }}>
-                <div className="vietqr-qr-wrapper">
-                  <img
-                    src={`https://img.vietqr.io/image/MB-0345678999-compact2.png?amount=${Math.round(qrModalOrder.total_amount)}&addInfo=${encodeURIComponent(qrModalOrder.order_number)}&accountName=SPORTHUB%20STORE`}
-                    alt={`VietQR ${qrModalOrder.order_number}`}
-                    className="vietqr-qr-img"
-                  />
-                  <div className="vietqr-qr-hint">
-                    Napas 247 • Chuyển nhanh 24/7
-                  </div>
-                </div>
-
-                <div className="vietqr-info-table">
-                  <div className="vietqr-info-row">
-                    <span className="vietqr-info-label">Ngân hàng</span>
-                    <strong className="vietqr-info-val">MB Bank (Quân Đội)</strong>
-                  </div>
-
-                  <div className="vietqr-info-row">
-                    <span className="vietqr-info-label">Số tài khoản</span>
-                    <div className="vietqr-info-val-wrap">
-                      <strong className="vietqr-info-val">0345678999</strong>
-                      <button
-                        type="button"
-                        className={`vietqr-copy-btn ${copiedField === "account" ? "copied" : ""}`}
-                        onClick={() => handleCopy("0345678999", "account")}
-                      >
-                        {copiedField === "account" ? <Check size={12} /> : <Copy size={12} />}
-                        {copiedField === "account" ? "Đã chép" : "Sao chép"}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="vietqr-info-row">
-                    <span className="vietqr-info-label">Chủ tài khoản</span>
-                    <strong className="vietqr-info-val">SPORTHUB STORE</strong>
-                  </div>
-
-                  <div className="vietqr-info-row">
-                    <span className="vietqr-info-label">Số tiền</span>
-                    <div className="vietqr-info-val-wrap">
-                      <strong className="vietqr-info-val highlight">
-                        {new Intl.NumberFormat("vi-VN").format(qrModalOrder.total_amount)}đ
-                      </strong>
-                      <button
-                        type="button"
-                        className={`vietqr-copy-btn ${copiedField === "amount" ? "copied" : ""}`}
-                        onClick={() => handleCopy(String(Math.round(qrModalOrder.total_amount)), "amount")}
-                      >
-                        {copiedField === "amount" ? <Check size={12} /> : <Copy size={12} />}
-                        {copiedField === "amount" ? "Đã chép" : "Sao chép"}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="vietqr-info-row">
-                    <span className="vietqr-info-label">Nội dung CK</span>
-                    <div className="vietqr-info-val-wrap">
-                      <strong className="vietqr-info-val highlight">{qrModalOrder.order_number}</strong>
-                      <button
-                        type="button"
-                        className={`vietqr-copy-btn ${copiedField === "memo" ? "copied" : ""}`}
-                        onClick={() => handleCopy(qrModalOrder.order_number, "memo")}
-                      >
-                        {copiedField === "memo" ? <Check size={12} /> : <Copy size={12} />}
-                        {copiedField === "memo" ? "Đã chép" : "Sao chép"}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="vietqr-demo-box">
-                <div className="vietqr-demo-title">
-                  <Zap size={16} />
-                  <span>Mô phỏng thanh toán & Đồng bộ Admin:</span>
-                </div>
-                <p className="vietqr-demo-desc">
-                  Không cần chuyển tiền thật! Bấm nút bên dưới để hệ thống cập nhật đơn hàng thành <strong>Hoàn thành</strong> và ghi nhận ngay doanh thu vào Admin Dashboard.
-                </p>
-                <button
-                  type="button"
-                  disabled={confirmingQr}
-                  onClick={() => handleConfirmQrPayment(qrModalOrder)}
-                  className="vietqr-confirm-btn"
-                >
-                  {confirmingQr ? (
-                    <>
-                      <RefreshCw size={16} className="is-spinning" />
-                      <span>Đang cập nhật doanh thu...</span>
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 size={18} />
-                      <span>Xác nhận đã thanh toán (Cập nhật doanh thu Admin)</span>
-                    </>
-                  )}
-                </button>
-              </div>
+          <div className="zosan-payment-overlay" role="dialog" aria-modal="true" aria-label="Thanh toán đơn hàng">
+            <div className="zosan-payment-dialog">
+              <button type="button" className="zosan-btn-secondary" onClick={() => { setQrModalOrder(null); fetchOrders(); }}>Đóng</button>
+              <h2>Thanh toán đơn {qrModalOrder.order_number}</h2>
+              <PaymentInstructions key={qrModalOrder.order_id} order={qrModalOrder} />
             </div>
           </div>
         )}

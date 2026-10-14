@@ -1651,6 +1651,10 @@ function handleGetCart(): never
 
 
     try {
+        // cartBuildPayload may create an active cart; serialize with mutations.
+        $pdo->beginTransaction();
+        $userLock = $pdo->prepare('SELECT user_id FROM users WHERE user_id = ? FOR UPDATE');
+        $userLock->execute([$userId]);
         $payload =
             cartBuildPayload(
                 $pdo,
@@ -1658,6 +1662,7 @@ function handleGetCart(): never
             );
 
 
+        $pdo->commit();
         cartJsonResponse(
             true,
             'Lấy giỏ hàng thành công.',
@@ -1666,6 +1671,7 @@ function handleGetCart(): never
     } catch (
         Throwable $error
     ) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
         error_log(
             '[ZoSan Cart GET] ' .
                 $error->getMessage()
@@ -1730,6 +1736,8 @@ function handleAddCartItem(): never
 
     try {
         $pdo->beginTransaction();
+        $userLock = $pdo->prepare('SELECT user_id FROM users WHERE user_id = ? FOR UPDATE');
+        $userLock->execute([$userId]);
 
 
         /*
@@ -2125,6 +2133,8 @@ function handleUpdateCartItem(): never
 
     try {
         $pdo->beginTransaction();
+        $userLock = $pdo->prepare('SELECT user_id FROM users WHERE user_id = ? FOR UPDATE');
+        $userLock->execute([$userId]);
 
 
         $item =
@@ -2354,6 +2364,8 @@ function handleDeleteCartItem(): never
 
     try {
         $pdo->beginTransaction();
+        $userLock = $pdo->prepare('SELECT user_id FROM users WHERE user_id = ? FOR UPDATE');
+        $userLock->execute([$userId]);
 
 
         $item =

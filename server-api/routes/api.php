@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * ============================================================
- * ZoSan API Router
+ * SportHub API Router
  * ============================================================
  *
  * Browser
@@ -25,7 +25,7 @@ declare(strict_types=1);
  * ============================================================ */
 
 /*
- * ZoSan hiện chạy chủ yếu qua:
+ * SportHub hiện chạy chủ yếu qua:
  *
  * http://localhost
  *
@@ -74,7 +74,7 @@ header(
 );
 
 header(
-    'Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With'
+    'Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-CSRF-Token'
 );
 
 header(
@@ -215,7 +215,7 @@ class APIRouter
         ];
         if (!in_array($uri, $independentRoutes, true)) {
             if (session_status() === PHP_SESSION_NONE && !session_start()) {
-                zosanAuthError('Không thể mở phiên đăng nhập.', 500);
+                SportHubAuthError('Không thể mở phiên đăng nhập.', 500);
             }
             if ($uri === 'admin' || str_starts_with($uri, 'admin/')) {
                 requireAdmin();
@@ -418,7 +418,7 @@ class APIRouter
 
         $this->sendError(
             404,
-            "404 Not Found - Endpoint '{$uri}' không tồn tại trong hệ thống ZoSan."
+            "404 Not Found - Endpoint '{$uri}' không tồn tại trong hệ thống SportHub."
         );
     }
 
@@ -949,6 +949,62 @@ $router->add(
     ]
 );
 
+$router->add('GET', 'courts/areas', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getAreas',
+]);
+
+$router->add('GET', 'courts/{identifier}/slots', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getCourtSlots',
+]);
+
+$router->add('POST', 'bookings', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'createBooking',
+]);
+
+$router->add('GET', 'bookings/mine', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getMyBookings',
+]);
+
+$router->add('GET', 'bookings/{identifier}/payment', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getBookingPaymentStatus',
+]);
+
+$router->add('POST', 'bookings/{identifier}/cancel', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'cancelBooking',
+]);
+
+$router->add('GET', 'owner/courts', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getOwnerCourts',
+]);
+
+$router->add('PUT', 'owner/courts/{identifier}', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'updateOwnerCourt',
+]);
+
+$router->add('PUT', 'owner/courts/{identifier}/hours', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'updateOwnerHours',
+]);
+
+$router->add('POST', 'payments/sepay/webhook', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'sepayWebhook',
+]);
+
+$router->add('GET', 'admin/booking-payments', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getAdminPayments',
+]);
+
+$router->add('POST', 'admin/courts', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'createCourtAsAdmin',
+]);
+
+$router->add('PUT', 'admin/courts/{identifier}/owner', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'assignCourtOwnerAsAdmin',
+]);
+
+$router->add('POST', 'admin/booking-payments/{identifier}/retry-email', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'retryReceiptEmail',
+]);
+
 
 /* ============================================================
  * 11. IOT
@@ -1289,6 +1345,8 @@ $router->add('POST', 'coupons/validate', [
 ]);
 
 
+
+
 /* ============================================================
  * 12. ADMIN
  * ============================================================ */
@@ -1320,11 +1378,29 @@ $router->add(
     ]
 );
 
+// --- ADMIN ORDERS ---
+$router->add('GET', 'admin/orders', [
+    'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'index'
+]);
+$router->add('PATCH', 'admin/orders/{identifier}/status', [
+    'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'updateStatus'
+]);
+
+// --- ADMIN COUPONS ---
+$router->add('GET', 'admin/coupons', [
+    'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'index'
+]);
+$router->add('POST', 'admin/coupons', [
+    'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'store'
+]);
+$router->add('DELETE', 'admin/coupons/{identifier}', [
+    'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'delete'
+]);
+
 /* ============================================================
  * DISPATCH
  * ============================================================ */
 
-// Product administration: exact metadata route precedes dynamic identifiers.
 $router->add('GET', 'admin/products/metadata', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'metadata']);
 $router->add('GET', 'admin/products/{identifier}', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'show']);
 $router->add('POST', 'admin/products', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'store']);
@@ -1340,5 +1416,3 @@ $router->dispatch(
     $method,
     $request_uri
 );
-
-

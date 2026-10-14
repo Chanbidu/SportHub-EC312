@@ -8,8 +8,18 @@ web-client/.env
 web-client/.env.local
 
 # Dependencies
+/web-client/node_modules/
+/web-client/dist/
+/server-api/vendor/
+/server-api/community-deps/vendor/
 node_modules/
 server-api/vendor/
+
+# Ảnh người dùng tải lên
+/server-api/public/uploads/community/
+
+# Thư mục cấu hình cũ được giữ lại khi sửa Docker
+/nginx.conf.backup/
 
 # Build
 dist/
@@ -33,7 +43,7 @@ __pycache__/
 .venv/
 venv/
 
-# ZoSan product uploads - do not commit local images
+# SportHub product uploads - do not commit local images
 server-api/public/uploads/
 
 # Data scraper generated files

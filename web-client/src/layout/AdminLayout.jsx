@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, Package, ShoppingCart, Users, Menu } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, Users, Menu, CreditCard, FileText } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
 const AdminLayout = ({ children }) => {
@@ -11,6 +11,12 @@ const AdminLayout = ({ children }) => {
     { name: 'Sản phẩm', icon: Package, path: '/admin/products' },
     { name: 'Đơn hàng', icon: ShoppingCart, path: '/admin/orders' },
     { name: 'Khách hàng', icon: Users, path: '/admin/customers' },
+    { name: 'Thanh toán sân', icon: CreditCard, path: '/admin/booking-payments' },
+    {
+  name: 'Bài viết cộng đồng',
+  icon: FileText,
+  path: '/admin/community',
+},
   ];
 
   return (
@@ -18,7 +24,7 @@ const AdminLayout = ({ children }) => {
       {/* Sidebar */}
       <div className={`${isSidebarOpen ? 'w-64' : 'w-20'} bg-white shadow-lg transition-all duration-300 flex flex-col`}>
         <div className="h-16 flex items-center justify-center border-b font-bold text-xl text-blue-600">
-          {isSidebarOpen ? 'ZoSan Admin' : 'ZS'}
+          {isSidebarOpen ? 'SportHub Admin' : 'SH'}
         </div>
         <nav className="flex-1 p-4 space-y-2">
           {menuItems.map((item, index) => {

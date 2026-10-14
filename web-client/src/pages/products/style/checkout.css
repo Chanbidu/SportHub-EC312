@@ -1574,3 +1574,14 @@
     flex: 0 0 auto;
   }
 }
+
+/* Verified payment screens */
+.zosan-payment-panel { display:grid; gap:18px; text-align:left; margin:24px 0; min-width:0; }
+.zosan-payment-panel .summary-row { display:flex; gap:16px; justify-content:space-between; align-items:flex-start; }
+.zosan-payment-panel .summary-row > span { flex:0 0 auto; }
+.zosan-payment-panel .summary-row > strong { min-width:0; overflow-wrap:anywhere; word-break:normal; text-align:right; }
+.zosan-payment-message { padding:14px 18px; border:1px solid #35d0ff55; border-radius:12px; background:#35d0ff0d; }
+.zosan-payment-panel button { white-space:normal; min-height:46px; }
+.zosan-payment-overlay { position:fixed; inset:0; z-index:2000; padding:24px; background:#030711cc; display:flex; align-items:center; justify-content:center; }
+.zosan-payment-dialog { background:#0d1728; color:#e8f0fa; padding:28px; border-radius:20px; width:min(850px,100%); max-height:90vh; overflow:auto; }
+@media(max-width:600px) { .zosan-payment-overlay {padding:12px;} .zosan-payment-dialog {padding:18px;} .zosan-payment-panel .summary-row {flex-direction:column;gap:4px;} .zosan-payment-panel .summary-row > strong {text-align:left;} }

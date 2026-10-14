@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { useSearchParams, Link, useNavigate } from "react-router-dom";
-import { CheckCircle2, XCircle, ArrowRight, ShoppingBag, RefreshCw, AlertCircle } from "lucide-react";
+import { useSearchParams, Link } from "react-router-dom";
+import { CheckCircle2, XCircle, RefreshCw, AlertCircle } from "lucide-react";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import ChatBox from "../components/ChatBox.jsx";
@@ -10,68 +10,91 @@ const API_BASE = "/api";
 
 export default function PaymentResult() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
+  const queryString = searchParams.toString();
+  const [attempt, setAttempt] = useState(0);
+  const [verification, setVerification] = useState(null);
 
-  const [verifying, setVerifying] = useState(true);
-  const [verifySuccess, setVerifySuccess] = useState(false);
-  const [verifyMessage, setVerifyMessage] = useState("");
+  // A result belongs only to the URL and request that were verified.
+  const isCurrent = verification?.queryString === queryString
+    && verification?.attempt === attempt;
+  const status = isCurrent ? verification.status : "verifying";
+  const verifyMessage = isCurrent ? verification.message : "";
+  const verifying = status === "verifying";
 
+  // URL fields are display data only; they never determine payment status.
   const responseCode = searchParams.get("vnp_ResponseCode");
-  const transactionStatus = searchParams.get("vnp_TransactionStatus");
-  const amount = searchParams.get("vnp_Amount") ? Number(searchParams.get("vnp_Amount")) / 100 : 0;
+  const rawAmount = searchParams.get("vnp_Amount") || "";
+  const minorAmount = /^\d+$/.test(rawAmount) ? Number(rawAmount) : NaN;
+  const amount = Number.isSafeInteger(minorAmount) && minorAmount > 0
+    ? minorAmount / 100 : 0;
   const txnRef = searchParams.get("vnp_TxnRef") || "";
   const bankCode = searchParams.get("vnp_BankCode") || "";
   const transactionNo = searchParams.get("vnp_TransactionNo") || "";
   const orderInfo = searchParams.get("vnp_OrderInfo") || "";
 
-  const isSuccess = responseCode === "00" && transactionStatus === "00";
-
   useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    let timeoutId;
+
+    function finish(nextStatus, message) {
+      if (active) {
+        setVerification({ queryString, attempt, status: nextStatus, message });
+      }
+    }
+
     async function verifyWithBackend() {
-      if (!searchParams.toString()) {
-        setVerifying(false);
-        setVerifyMessage("Không tìm thấy thông tin giao dịch VNPAY.");
+      const params = new URLSearchParams(queryString);
+      if (!params.get("vnp_TxnRef") || !params.get("vnp_SecureHash")) {
+        finish("pending", "Thiếu thông tin để xác minh giao dịch. Vui lòng kiểm tra đơn hàng hoặc liên hệ hỗ trợ.");
         return;
       }
 
+      timeoutId = setTimeout(() => controller.abort(), 15000);
       try {
-        // Gửi toàn bộ query string về backend để verify chữ ký và cập nhật status đơn hàng
-        const res = await fetch(`${API_BASE}/vnpay/ipn?${searchParams.toString()}`, {
+        // Existing backend contract: validate signature, commit transaction,
+        // then return { success: true, data: { status: "paid" | "failed" } }.
+        const res = await fetch(`${API_BASE}/vnpay/ipn?${queryString}`, {
           method: "GET",
           credentials: "include",
+          cache: "no-store",
+          signal: controller.signal,
           headers: { Accept: "application/json" },
         });
+        const data = await res.json();
 
-        const data = await res.json().catch(() => null);
+        if (!res.ok || data?.success !== true) {
+          finish("pending", "Chưa thể xác nhận thanh toán từ máy chủ. Vui lòng kiểm tra lại sau.");
+          return;
+        }
 
-        if (res.ok && data?.success) {
-          setVerifySuccess(true);
-          setVerifyMessage(isSuccess ? "Thanh toán thành công qua VNPAY!" : "Giao dịch không thành công.");
+        // An accepted callback (success: true) does not itself mean paid.
+        const backendStatus = data?.data?.status;
+        if (backendStatus === "paid") {
+          finish("paid", "Thanh toán đã được máy chủ xác nhận.");
+        } else if (backendStatus === "failed" || backendStatus === "cancelled") {
+          finish("failed", backendStatus === "cancelled"
+            ? "Máy chủ xác nhận giao dịch này đã bị hủy."
+            : "Máy chủ xác nhận giao dịch này không thành công.");
         } else {
-          // Ngay cả khi IPN báo đã xử lý trước đó, nếu responseCode là 00 thì vẫn hiển thị trạng thái thanh toán thành công
-          if (isSuccess) {
-            setVerifySuccess(true);
-            setVerifyMessage("Thanh toán thành công qua VNPAY!");
-          } else {
-            setVerifySuccess(false);
-            setVerifyMessage(data?.message || "Giao dịch bị hủy hoặc không thành công.");
-          }
+          finish("pending", "Máy chủ chưa xác nhận giao dịch đã thanh toán. Vui lòng kiểm tra lại sau.");
         }
-      } catch (err) {
-        if (isSuccess) {
-          setVerifySuccess(true);
-          setVerifyMessage("Thanh toán thành công qua VNPAY!");
-        } else {
-          setVerifySuccess(false);
-          setVerifyMessage("Không thể xác thực kết quả giao dịch với máy chủ.");
-        }
+      } catch (error) {
+        finish("pending", error?.name === "AbortError"
+          ? "Máy chủ phản hồi quá lâu. Vui lòng kiểm tra lại kết quả thanh toán."
+          : "Không thể xác minh kết quả với máy chủ. Vui lòng kiểm tra lại khi kết nối ổn định.");
       } finally {
-        setVerifying(false);
+        clearTimeout(timeoutId);
       }
     }
 
     verifyWithBackend();
-  }, [searchParams, isSuccess]);
+    return () => {
+      active = false;
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [queryString, attempt]);
 
   return (
     <>
@@ -85,7 +108,7 @@ export default function PaymentResult() {
                 <h2>Đang kiểm tra kết quả giao dịch VNPAY...</h2>
                 <p style={{ color: "var(--chk-muted)" }}>Vui lòng đợi trong giây lát.</p>
               </div>
-            ) : verifySuccess && isSuccess ? (
+            ) : status === "paid" ? (
               <>
                 <div className="success-icon" style={{ background: "#f0fdf4", color: "#16a34a", borderColor: "#bbf7d0" }}>
                   <CheckCircle2 size={42} />
@@ -93,7 +116,7 @@ export default function PaymentResult() {
                 <span className="zosan-checkout-eyebrow">GIAO DỊCH THÀNH CÔNG</span>
                 <h1>Thanh toán hoàn tất!</h1>
                 <p className="order-desc" style={{ maxWidth: "500px", margin: "0 auto 20px" }}>
-                  Cảm ơn bạn đã tin tưởng mua sắm tại SportHub. Đơn hàng của bạn đã được thanh toán trực tuyến qua cổng VNPAY.
+                  Cảm ơn bạn đã tin tưởng mua sắm tại ZoSan. Đơn hàng của bạn đã được thanh toán trực tuyến qua cổng VNPAY.
                 </p>
 
                 <div className="order-summary-box">
@@ -124,7 +147,7 @@ export default function PaymentResult() {
                   {orderInfo && (
                     <div className="summary-row">
                       <span>Nội dung giao dịch:</span>
-                      <span>{decodeURIComponent(orderInfo.replace(/\+/g, " "))}</span>
+                      <span>{orderInfo}</span>
                     </div>
                   )}
                 </div>
@@ -136,6 +159,32 @@ export default function PaymentResult() {
                   <Link to="/products" className="zosan-btn-secondary">
                     Tiếp tục mua sắm
                   </Link>
+                </div>
+              </>
+            ) : status === "pending" ? (
+              <>
+                <div className="success-icon" style={{ background: "#fffbeb", color: "#b45309", borderColor: "#fde68a" }}>
+                  <AlertCircle size={42} />
+                </div>
+                <span className="zosan-checkout-eyebrow" style={{ color: "#b45309" }}>CHỜ XÁC NHẬN</span>
+                <h1>Đang chờ xác nhận thanh toán</h1>
+                <p className="order-desc" role="status" style={{ maxWidth: "500px", margin: "0 auto 20px" }}>
+                  {verifyMessage}
+                </p>
+                <p>Nếu tài khoản đã bị trừ tiền, vui lòng kiểm tra đơn hàng trước khi thanh toán lại.</p>
+                {txnRef && (
+                  <div className="order-summary-box">
+                    <div className="summary-row">
+                      <span>Mã tham chiếu cần kiểm tra:</span>
+                      <span>{txnRef}</span>
+                    </div>
+                  </div>
+                )}
+                <div className="success-actions">
+                  <button type="button" className="zosan-btn-primary" onClick={() => setAttempt(value => value + 1)}>
+                    <RefreshCw size={18} /> Kiểm tra lại
+                  </button>
+                  <Link to="/orders" className="zosan-btn-secondary">Xem danh sách đơn hàng</Link>
                 </div>
               </>
             ) : (

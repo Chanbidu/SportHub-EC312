@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import Header from "./components/header.jsx";
 import Footer from "./components/footer.jsx";
 import AuthModal from "./components/loginModal.jsx";
@@ -228,7 +229,7 @@ function CourtCard({ name, status, time, location, price, img }) {
           <p className="court-location">{location}</p>
           <div className="court-footer">
             <span className="court-price">{price}</span>
-            <button className="court-btn">Đặt ngay</button>
+            <Link className="court-btn" to="/courts">Đặt ngay</Link>
           </div>
         </div>
       </div>

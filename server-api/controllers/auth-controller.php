@@ -46,6 +46,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../database/config.php';
+require_once __DIR__ . '/../middleware/auth.php';
 
 
 /* ============================================================
@@ -320,7 +321,18 @@ function startAuthenticatedSession(
     /*
      * Đổi session ID để chống session fixation.
      */
-    session_regenerate_id(true);
+    // Use the user snapshot read while authenticating, never silently adopt
+    // a newer version after a concurrent logout-all.
+    if (!isset($user['session_version'])
+        || !ctype_digit((string) $user['session_version'])
+        || (int) $user['session_version'] < 1) {
+        throw new RuntimeException('Thiếu session_version. Hãy chạy migration trước.');
+    }
+    if (!session_regenerate_id(true)) {
+        throw new RuntimeException('Không thể tạo phiên đăng nhập mới.');
+    }
+    $_SESSION = [];
+    $_SESSION['session_version'] = (string) $user['session_version'];
 
     $_SESSION['user_id'] =
         (int)$user['user_id'];
@@ -1430,6 +1442,7 @@ function handleGoogleLogin(): never
 
 function handleCurrentUser(): never
 {
+    requireAuth();
     if (
         session_status()
         === PHP_SESSION_NONE
@@ -1730,77 +1743,11 @@ function handleVerifyEmail(): never
 
 function handleLogout(): never
 {
-    if (
-        session_status()
-        === PHP_SESSION_NONE
-    ) {
+    if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
-
-    /*
-     * Xóa dữ liệu session.
-     */
-    $_SESSION = [];
-
-    /*
-     * Xóa session cookie.
-     */
-    if (
-        ini_get(
-            'session.use_cookies'
-        )
-    ) {
-
-        $params =
-            session_get_cookie_params();
-
-        setcookie(
-            session_name(),
-            '',
-            [
-                'expires' =>
-                time() - 42000,
-
-                'path' =>
-                $params['path']
-                    ?? '/',
-
-                'domain' =>
-                $params['domain']
-                    ?? '',
-
-                'secure' =>
-                (bool)(
-                    $params['secure']
-                    ?? false
-                ),
-
-                'httponly' =>
-                (bool)(
-                    $params['httponly']
-                    ?? true
-                ),
-
-                'samesite' =>
-                $params['samesite']
-                    ?? 'Lax',
-            ]
-        );
-    }
-
-    if (
-        session_status()
-        === PHP_SESSION_ACTIVE
-    ) {
-        session_destroy();
-    }
-
-    sendJsonResponse(
-        true,
-        'Đăng xuất thành công.',
-        [],
-        200
-    );
+    zosanDestroySession();
+    sendJsonResponse(true, 'Đăng xuất thành công.', [], 200);
 }
 
 

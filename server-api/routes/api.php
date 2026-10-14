@@ -206,6 +206,29 @@ class APIRouter
                 $method
             );
 
+        // Run before loading a controller (including auto-executing controllers).
+        require_once __DIR__ . '/../middleware/auth.php';
+        $independentRoutes = [
+            'auth/register', 'auth/login', 'auth/google', 'auth/logout',
+            'auth/verify', 'auth/reset', 'auth/update-password',
+            'auth/forgot-password', 'vnpay/ipn',
+        ];
+        if (!in_array($uri, $independentRoutes, true)) {
+            if (session_status() === PHP_SESSION_NONE && !session_start()) {
+                zosanAuthError('Không thể mở phiên đăng nhập.', 500);
+            }
+            if ($uri === 'admin' || str_starts_with($uri, 'admin/')) {
+                requireAdmin();
+            } elseif ($uri === 'auth/me' || $uri === 'settings'
+                || str_starts_with($uri, 'settings/')
+                || isset($_SESSION['user_id']) || isset($_SESSION['auth_user_id'])
+                || isset($_SESSION['user'])) {
+                // Even older controllers checking only user_id cannot reuse
+                // revoked sessions when routed through this dispatcher.
+                requireAuth();
+            }
+        }
+
         /*
          * Route root.
          */
@@ -926,6 +949,62 @@ $router->add(
     ]
 );
 
+$router->add('GET', 'courts/areas', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getAreas',
+]);
+
+$router->add('GET', 'courts/{identifier}/slots', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getCourtSlots',
+]);
+
+$router->add('POST', 'bookings', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'createBooking',
+]);
+
+$router->add('GET', 'bookings/mine', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getMyBookings',
+]);
+
+$router->add('GET', 'bookings/{identifier}/payment', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getBookingPaymentStatus',
+]);
+
+$router->add('POST', 'bookings/{identifier}/cancel', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'cancelBooking',
+]);
+
+$router->add('GET', 'owner/courts', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getOwnerCourts',
+]);
+
+$router->add('PUT', 'owner/courts/{identifier}', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'updateOwnerCourt',
+]);
+
+$router->add('PUT', 'owner/courts/{identifier}/hours', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'updateOwnerHours',
+]);
+
+$router->add('POST', 'payments/sepay/webhook', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'sepayWebhook',
+]);
+
+$router->add('GET', 'admin/booking-payments', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getAdminPayments',
+]);
+
+$router->add('POST', 'admin/courts', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'createCourtAsAdmin',
+]);
+
+$router->add('PUT', 'admin/courts/{identifier}/owner', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'assignCourtOwnerAsAdmin',
+]);
+
+$router->add('POST', 'admin/booking-payments/{identifier}/retry-email', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'retryReceiptEmail',
+]);
+
 
 /* ============================================================
  * 11. IOT
@@ -1236,6 +1315,24 @@ $router->add('GET', 'orders/{identifier}', [
 $router->add('POST', 'orders/{identifier}/cancel', [
     'file' => 'OrderController.php',
     'func' => 'cancelOrder',
+]);
+
+/*
+ * POST /api/orders/{identifier}/confirm-payment
+ * Xác nhận thanh toán QR / cập nhật doanh thu
+ */
+$router->add('POST', 'orders/{identifier}/confirm-payment', [
+    'file' => 'OrderController.php',
+    'func' => 'confirmOrderPayment',
+]);
+
+/*
+ * POST /api/orders/{identifier}/pay
+ * Alias xác nhận thanh toán đơn hàng
+ */
+$router->add('POST', 'orders/{identifier}/pay', [
+    'file' => 'OrderController.php',
+    'func' => 'confirmOrderPayment',
 ]);
 
 /*

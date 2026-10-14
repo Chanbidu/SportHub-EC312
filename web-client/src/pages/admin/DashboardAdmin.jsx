@@ -1,334 +1,155 @@
-import React, { useState, useEffect } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { DollarSign, ShoppingBag, Users, PackageOpen, Loader2, Tag, CheckCircle, Truck, Clock, XCircle } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, Legend,
+} from 'recharts';
+import { DollarSign, ShoppingBag, Users, Package, AlertTriangle, RefreshCw, Loader2 } from 'lucide-react';
 
-const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#64748B'];
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+const COLORS = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#64748b', '#06b6d4', '#ec4899', '#14b8a6', '#d97706'];
+const integer = (value) => new Intl.NumberFormat('vi-VN').format(Number(value || 0));
+const money = (value) => `${integer(value)} ₫`;
+const initial = {
+  stats: {
+    totalRevenueValue: 0, newOrders: 0, totalCustomers: 0, totalStock: 0,
+    physicalStock: 0, reservedStock: 0, totalProducts: 0, lowStockVariants: 0,
+  },
+  revenueData: [], orderStatusData: [], updatedAt: null, revenueRule: '',
+};
 
-const StatCard = ({ title, value, icon: Icon, color }) => (
-  <div className="bg-white p-6 rounded-xl shadow-sm flex items-center">
-    <div className={`p-4 rounded-full ${color} text-white mr-4`}>
-      <Icon size={24} />
-    </div>
-    <div>
-      <p className="text-gray-500 text-sm">{title}</p>
-      <p className="text-2xl font-bold text-gray-800">{value}</p>
-    </div>
-  </div>
-);
-
-export default function AdminManagement() {
-  const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard', 'orders', 'coupons'
-  
-  // State Dashboard
-  const [dashboardData, setDashboardData] = useState({
-    stats: { totalRevenue: '0 ₫', newOrders: 0, totalCustomers: 0, totalStock: 0 },
-    revenueData: [],
-    orderStatusData: []
-  });
-  const [isLoading, setIsLoading] = useState(true);
-
-  // State Orders & Coupons
-  const [orders, setOrders] = useState([]);
-  const [coupons, setCoupons] = useState([]);
-  const [couponCode, setCouponCode] = useState("");
-  const [discountValue, setDiscountValue] = useState("");
-  const [couponMessage, setCouponMessage] = useState("");
-
-  useEffect(() => {
-    fetchAllAdminData();
-  }, []);
-
-  const fetchAllAdminData = async () => {
-    setIsLoading(true);
-    try {
-      // 1. Fetch Dashboard
-      const resDash = await fetch('/api/admin/dashboard', { credentials: 'include' });
-      const dataDash = await resDash.json();
-      if (dataDash.success) setDashboardData(dataDash.data);
-
-      // 2. Fetch Orders
-      const resOrders = await fetch('/api/admin/orders', { credentials: 'include' });
-      const dataOrders = await resOrders.json();
-      if (dataOrders.success) setOrders(Array.isArray(dataOrders.data) ? dataOrders.data : []);
-
-      // 3. Fetch Coupons
-      const resCoupons = await fetch('/api/admin/coupons', { credentials: 'include' });
-      const dataCoupons = await resCoupons.json();
-      if (dataCoupons.success) setCoupons(Array.isArray(dataCoupons.data) ? dataCoupons.data : []);
-    } catch (error) {
-      console.error("Lỗi tải dữ liệu Admin:", error);
-    } finally {
-      setIsLoading(false);
-    }
+function StatCard({ icon: Icon, name, value, description, tone = 'blue' }) {
+  const themes = {
+    blue: 'bg-blue-50 text-blue-700', green: 'bg-emerald-50 text-emerald-700',
+    purple: 'bg-violet-50 text-violet-700', amber: 'bg-amber-50 text-amber-700',
   };
-
-  // Cập nhật trạng thái đơn hàng động qua API
-  const handleUpdateStatus = async (orderId, newStatus) => {
-    try {
-      const res = await fetch(`/api/admin/orders/${orderId}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ status: newStatus })
-      });
-      const data = await res.json();
-      if (data.success) {
-        // Tải lại danh sách đơn hàng sau khi đổi trạng thái thành công
-        const resOrders = await fetch('/api/admin/orders', { credentials: 'include' });
-        const dataOrders = await resOrders.json();
-        if (dataOrders.success) setOrders(dataOrders.data);
-      } else {
-        alert(data.message);
-      }
-    } catch (err) {
-      alert("Lỗi kết nối máy chủ khi cập nhật trạng thái đơn hàng.");
-    }
-  };
-
-  // Tạo mã giảm giá mới
-  const handleCreateCoupon = async (e) => {
-    e.preventDefault();
-    setCouponMessage("");
-    try {
-      const res = await fetch("/api/admin/coupons", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ code: couponCode, discount_value: discountValue, discount_type: "percentage" })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setCouponMessage("Tạo mã giảm giá thành công!");
-        setCouponCode("");
-        setDiscountValue("");
-        // Tải lại danh sách mã
-        const resCoupons = await fetch('/api/admin/coupons', { credentials: 'include' });
-        const dataCoupons = await resCoupons.json();
-        if (dataCoupons.success) setCoupons(dataCoupons.data);
-      } else {
-        setCouponMessage(data.message || "Không thể tạo mã giảm giá.");
-      }
-    } catch (err) {
-      setCouponMessage("Lỗi kết nối máy chủ.");
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex justify-center items-center h-full py-20">
-        <Loader2 className="animate-spin text-blue-500" size={40} />
-        <span className="ml-3 text-gray-500">Đang đồng bộ dữ liệu hệ thống Admin...</span>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6 max-w-7xl mx-auto p-4">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-800">Trang Quản Trị Hệ Thống</h1>
-        
-        {/* Tab điều hướng nội bộ */}
-        <div className="flex gap-2 bg-gray-100 p-1 rounded-lg">
-          <button
-            onClick={() => setActiveTab('dashboard')}
-            className={`px-4 py-2 text-sm font-semibold rounded-md transition ${activeTab === 'dashboard' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
-          >
-            Tổng quan
-          </button>
-          <button
-            onClick={() => setActiveTab('orders')}
-            className={`px-4 py-2 text-sm font-semibold rounded-md transition ${activeTab === 'orders' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
-          >
-            Quản lý đơn hàng ({orders.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('coupons')}
-            className={`px-4 py-2 text-sm font-semibold rounded-md transition ${activeTab === 'coupons' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
-          >
-            Mã giảm giá ({coupons.length})
-          </button>
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex items-center gap-3">
+        <div className={`rounded-xl p-3 ${themes[tone] || themes.blue}`}><Icon size={22} /></div>
+        <div className="min-w-0">
+          <p className="text-sm text-slate-500">{name}</p>
+          <p className="text-2xl font-bold tabular-nums text-slate-900 break-all">{value}</p>
         </div>
       </div>
+      {description && <p className="mt-3 text-xs leading-5 text-slate-500">{description}</p>}
+    </div>
+  );
+}
 
-      {/* TAB 1: DASHBOARD THỐNG KÊ */}
-      {activeTab === 'dashboard' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <StatCard title="Tổng doanh thu" value={dashboardData.stats.totalRevenue} icon={DollarSign} color="bg-blue-500" />
-            <StatCard title="Đơn hàng chờ xử lý" value={dashboardData.stats.newOrders} icon={ShoppingBag} color="bg-green-500" />
-            <StatCard title="Khách hàng" value={dashboardData.stats.totalCustomers} icon={Users} color="bg-purple-500" />
-            <StatCard title="Tồn kho" value={dashboardData.stats.totalStock} icon={PackageOpen} color="bg-orange-500" />
-          </div>
+export default function DashboardAdmin() {
+  const [data, setData] = useState(initial);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+  const [accessDenied, setAccessDenied] = useState(false);
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="bg-white p-6 rounded-xl shadow-sm lg:col-span-2">
-              <h2 className="text-lg font-semibold mb-4 text-gray-700">Doanh thu 6 tháng gần nhất</h2>
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={dashboardData.revenueData}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip formatter={(value) => [`${new Intl.NumberFormat('vi-VN').format(value)} ₫`, 'Doanh thu']} />
-                    <Line type="monotone" dataKey="revenue" stroke="#3B82F6" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
+  const fetchDashboard = useCallback(async ({ initialLoad = false, signal } = {}) => {
+    if (initialLoad) setLoading(true);
+    else setRefreshing(true);
+    setError('');
+    try {
+      const res = await fetch(`${API_BASE}/admin/dashboard`, {
+        method: 'GET', credentials: 'include', headers: { Accept: 'application/json' }, signal,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401 || res.status === 403) {
+        setAccessDenied(true);
+        throw new Error(res.status === 401 ? 'Bạn cần đăng nhập để xem trang quản trị.' : 'Tài khoản không có quyền quản trị.');
+      }
+      if (!res.ok || !json.success) throw new Error(json.message || `Lỗi HTTP ${res.status}`);
+      setAccessDenied(false);
+      setData({ ...initial, ...json.data, stats: { ...initial.stats, ...(json.data?.stats || {}) } });
+    } catch (err) {
+      if (err.name !== 'AbortError') setError(err.message || 'Không thể kết nối máy chủ.');
+    } finally {
+      if (!signal?.aborted) { setLoading(false); setRefreshing(false); }
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchDashboard({ initialLoad: true, signal: controller.signal });
+    return () => controller.abort();
+  }, [fetchDashboard]);
+
+  if (loading) return (
+    <div className="flex min-h-[320px] items-center justify-center gap-3 text-slate-600" role="status">
+      <Loader2 className="animate-spin text-blue-600" /> Đang tải dữ liệu tổng quan...
+    </div>
+  );
+
+  const { stats, revenueData, orderStatusData } = data;
+  const hasOrders = orderStatusData.some((item) => Number(item.value) > 0);
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Tổng quan cửa hàng</h1>
+          <p className="mt-1 text-sm text-slate-500">Dữ liệu cập nhật từ hệ thống ZoSan</p>
+          {data.updatedAt && <p className="text-xs text-slate-400">Cập nhật lúc {new Date(data.updatedAt).toLocaleString('vi-VN')}</p>}
+        </div>
+        <button type="button" onClick={() => fetchDashboard()} disabled={refreshing}
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-60">
+          <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /> Làm mới
+        </button>
+      </div>
+
+      {error && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error} {!accessDenied && <button onClick={() => fetchDashboard()} className="ml-2 font-semibold underline">Thử lại</button>}
+        </div>
+      )}
+      {accessDenied ? null : <>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard icon={DollarSign} tone="blue" name="Doanh thu đã giao" value={money(stats.totalRevenueValue)} description="Chỉ tính đơn đã thanh toán và đã giao/hoàn thành (trừ hoàn tiền)" />
+          <StatCard icon={ShoppingBag} tone="green" name="Đơn chờ xử lý" value={integer(stats.newOrders)} />
+          <StatCard icon={Users} tone="purple" name="Khách hàng đang hoạt động" value={integer(stats.totalCustomers)} />
+          <StatCard icon={Package} tone="amber" name="Tồn kho có thể bán" value={integer(stats.totalStock)} description={`Tồn vật lý: ${integer(stats.physicalStock)} · Đã giữ: ${integer(stats.reservedStock)}`} />
+        </div>
+        <div className="flex flex-wrap gap-4 text-sm text-slate-600">
+          <span className="rounded-lg bg-white px-4 py-2 border border-slate-200">Sản phẩm đang quản lý: <strong>{integer(stats.totalProducts)}</strong></span>
+          <span className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 border border-slate-200">
+            {Number(stats.lowStockVariants) > 0 && <AlertTriangle size={16} className="text-amber-600" />}
+            Biến thể tồn thấp: <strong>{integer(stats.lowStockVariants)}</strong>
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-2">
+            <h2 className="text-lg font-semibold text-slate-800">Doanh thu 6 tháng gần nhất</h2>
+            <p className="mb-4 mt-1 text-xs text-slate-500">{data.revenueRule}</p>
+            <div className="h-72" aria-label="Biểu đồ doanh thu sáu tháng">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={revenueData} margin={{ top: 12, right: 15, bottom: 0, left: -5 }}>
+                  <defs><linearGradient id="adminRevenueFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2563eb" stopOpacity={0.22} /><stop offset="95%" stopColor="#2563eb" stopOpacity={0.01} /></linearGradient></defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                  <YAxis tick={{ fontSize: 11 }} width={70} tickFormatter={(v) => v >= 1e6 ? `${Math.round(v / 1e6)}tr` : integer(v)} />
+                  <Tooltip formatter={(v) => [money(v), 'Doanh thu']} />
+                  <Area type="monotone" dataKey="revenue" stroke="#2563eb" fill="url(#adminRevenueFill)" strokeWidth={3} activeDot={{ r: 5 }} />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
-
-            <div className="bg-white p-6 rounded-xl shadow-sm">
-              <h2 className="text-lg font-semibold mb-4 text-gray-700">Trạng thái đơn hàng</h2>
-              <div className="h-72">
+          </section>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold text-slate-800">Trạng thái đơn hàng</h2>
+            {hasOrders ? (
+              <div className="h-80" aria-label="Biểu đồ phân bố trạng thái đơn hàng">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={dashboardData.orderStatusData} innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                      {dashboardData.orderStatusData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
+                    <Pie data={orderStatusData} dataKey="value" nameKey="name" cx="50%" cy="40%" innerRadius={52} outerRadius={82} paddingAngle={2}>
+                      {orderStatusData.map((item, i) => <Cell key={item.status || i} fill={COLORS[i % COLORS.length]} />)}
                     </Pie>
-                    <Tooltip />
+                    <Tooltip formatter={(v) => [`${integer(v)} đơn`, 'Số lượng']} />
+                    <Legend verticalAlign="bottom" align="center" iconSize={9} wrapperStyle={{ fontSize: 11 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 2: QUẢN LÝ ĐƠN HÀNG THỰC TẾ */}
-      {activeTab === 'orders' && (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden p-6">
-          <h2 className="text-lg font-semibold mb-4 text-gray-700">Danh sách đơn hàng toàn hệ thống</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b text-gray-600 text-sm bg-gray-50">
-                  <th className="py-3 px-4">Mã đơn</th>
-                  <th className="py-3 px-4">Khách hàng</th>
-                  <th className="py-3 px-4">Tổng tiền</th>
-                  <th className="py-3 px-4">Trạng thái hiện tại</th>
-                  <th className="py-3 px-4">Thao tác cập nhật</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(!Array.isArray(orders) || orders.length === 0) ? (
-                  <tr>
-                    <td colSpan="5" className="text-center py-8 text-gray-500">Chưa có đơn hàng nào trong cơ sở dữ liệu.</td>
-                  </tr>
-                ) : (
-                  orders.map(order => (
-                    <tr key={order.order_id} className="border-b hover:bg-gray-50 text-sm">
-                      <td className="py-3 px-4 font-medium">#{order.order_id}</td>
-                      <td className="py-3 px-4 text-gray-600">{order.email || order.first_name || 'Khách vãng lai'}</td>
-                      <td className="py-3 px-4 font-semibold text-blue-900">
-                        {Number(order.total_amount || 0).toLocaleString("vi-VN")} đ
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          order.status === 'completed' ? 'bg-green-100 text-green-800' :
-                          order.status === 'shipping' ? 'bg-blue-100 text-blue-800' :
-                          order.status === 'processing' ? 'bg-yellow-100 text-yellow-800' :
-                          order.status === 'cancelled' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800'
-                        }`}>
-                          {order.status || 'pending'}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <select 
-                          value={order.status || 'pending'}
-                          onChange={(e) => handleUpdateStatus(order.order_id, e.target.value)}
-                          className="p-1.5 border rounded-md text-xs bg-white font-medium focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="pending">Chờ duyệt (Pending)</option>
-                          <option value="processing">Đang xử lý (Processing)</option>
-                          <option value="shipping">Đang giao (Shipping)</option>
-                          <option value="completed">Đã giao (Completed)</option>
-                          <option value="cancelled">Đã hủy (Cancelled)</option>
-                        </select>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3: QUẢN LÝ MÃ GIẢM GIÁ (COUPONS) */}
-      {activeTab === 'coupons' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="bg-white p-6 rounded-xl shadow-sm lg:col-span-1">
-            <h2 className="text-lg font-semibold mb-4 text-gray-700 flex items-center gap-2">
-              <Tag size={20} /> Tạo mã giảm giá mới
-            </h2>
-            {couponMessage && (
-              <div className={`p-3 rounded-lg mb-4 text-sm ${couponMessage.includes('thành công') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                {couponMessage}
-              </div>
+            ) : (
+              <div className="flex h-72 items-center justify-center text-sm text-slate-500">Chưa có đơn hàng để hiển thị.</div>
             )}
-            <form onSubmit={handleCreateCoupon} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Mã code</label>
-                <input 
-                  type="text" 
-                  value={couponCode} 
-                  onChange={e => setCouponCode(e.target.value)} 
-                  placeholder="VD: SPORTHUB2026" 
-                  className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" 
-                  required 
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Giá trị giảm (%)</label>
-                <input 
-                  type="number" 
-                  value={discountValue} 
-                  onChange={e => setDiscountValue(e.target.value)} 
-                  placeholder="VD: 15" 
-                  className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" 
-                  required 
-                />
-              </div>
-              <button type="submit" className="w-full bg-blue-900 text-white py-2.5 rounded-lg font-medium hover:bg-blue-800 transition">
-                Phát Hành Mã Giảm Giá
-              </button>
-            </form>
-          </div>
-
-          <div className="bg-white p-6 rounded-xl shadow-sm lg:col-span-2">
-            <h2 className="text-lg font-semibold mb-4 text-gray-700">Danh sách mã giảm giá hiện có</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b text-gray-600 text-sm bg-gray-50">
-                    <th className="py-3 px-4">Mã Code</th>
-                    <th className="py-3 px-4">Giá trị giảm</th>
-                    <th className="py-3 px-4">Loại hình</th>
-                    <th className="py-3 px-4">Ngày tạo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(!Array.isArray(coupons) || coupons.length === 0) ? (
-                    <tr>
-                      <td colSpan="4" className="text-center py-8 text-gray-500">Chưa có mã giảm giá nào được tạo.</td>
-                    </tr>
-                  ) : (
-                    coupons.map(coupon => (
-                      <tr key={coupon.coupon_id} className="border-b hover:bg-gray-50 text-sm">
-                        <td className="py-3 px-4 font-bold text-blue-900">{coupon.code}</td>
-                        <td className="py-3 px-4 font-medium">{coupon.discount_value}%</td>
-                        <td className="py-3 px-4 text-gray-600">{coupon.discount_type}</td>
-                        <td className="py-3 px-4 text-gray-500">{coupon.created_at}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          </section>
         </div>
-      )}
+      </>}
     </div>
   );
 }

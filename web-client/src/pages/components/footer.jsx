@@ -426,7 +426,7 @@ export default function Footer() {
               </li>
 
               <li>
-                <Link to="/booking">{footer.links.booking}</Link>
+                <Link to="/courts">{footer.links.booking}</Link>
               </li>
 
               <li>

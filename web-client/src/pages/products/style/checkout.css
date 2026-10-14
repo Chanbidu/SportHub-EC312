@@ -682,3 +682,895 @@
 .zosan-btn-secondary:hover {
   background: #e2e8f0;
 }
+
+/* ============================================================
+   VIETQR PAYMENT BOX & DEMO STYLES
+   ============================================================ */
+.badge-tag.is-popular {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.vietqr-card {
+  background: var(--chk-surface);
+  border: 1px solid var(--chk-border);
+  border-radius: 18px;
+  padding: 24px;
+  margin: 20px 0;
+  text-align: left;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+
+.vietqr-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--chk-border);
+  margin-bottom: 20px;
+}
+
+.vietqr-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vietqr-brand-badge {
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.05em;
+}
+
+.vietqr-title {
+  font-size: 16px;
+  font-weight: 750;
+  color: var(--chk-text);
+  margin: 0;
+}
+
+.vietqr-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid #fecaca;
+}
+
+.vietqr-content-grid {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 640px) {
+  .vietqr-content-grid {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
+.vietqr-qr-wrapper {
+  background: #ffffff;
+  padding: 12px;
+  border-radius: 14px;
+  border: 2px solid #e2e8f0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  text-align: center;
+  width: 100%;
+  max-width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.vietqr-qr-img {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  display: block;
+}
+
+.vietqr-qr-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--chk-muted);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.vietqr-info-table {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.vietqr-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--chk-soft);
+  border-radius: 10px;
+  border: 1px solid var(--chk-border);
+  gap: 12px;
+}
+
+.vietqr-info-label {
+  font-size: 13px;
+  color: var(--chk-muted);
+  font-weight: 500;
+}
+
+.vietqr-info-val-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vietqr-info-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--chk-text);
+  word-break: break-all;
+}
+
+.vietqr-info-val.highlight {
+  color: var(--chk-blue);
+  font-size: 16px;
+}
+
+.vietqr-copy-btn {
+  background: var(--chk-surface);
+  border: 1px solid var(--chk-border-strong);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--chk-text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.vietqr-copy-btn:hover {
+  background: var(--chk-blue);
+  color: #ffffff;
+  border-color: var(--chk-blue);
+}
+
+.vietqr-copy-btn.copied {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+.vietqr-demo-box {
+  margin-top: 20px;
+  background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  padding: 16px 20px;
+}
+
+.vietqr-demo-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 750;
+  color: #1e40af;
+  margin-bottom: 6px;
+}
+
+.vietqr-demo-desc {
+  font-size: 13px;
+  color: #334155;
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+
+.vietqr-confirm-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 24px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+  transition: all 0.2s ease;
+}
+
+.vietqr-confirm-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+}
+
+.vietqr-confirm-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.vietqr-paid-success {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #166534;
+  margin: 20px 0;
+  text-align: left;
+}
+
+.vietqr-paid-success strong {
+  display: block;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.vietqr-paid-success p {
+  margin: 0;
+  font-size: 13px;
+  color: #15803d;
+}
+
+/* Modal Popup Styles (dùng cho trang Orders) */
+.vietqr-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+.vietqr-modal {
+  background: var(--chk-surface);
+  border-radius: 20px;
+  max-width: 580px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 28px;
+  position: relative;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--chk-border);
+}
+
+.vietqr-modal-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: var(--chk-soft);
+  border: 1px solid var(--chk-border);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--chk-muted);
+  transition: all 0.15s;
+}
+
+.vietqr-modal-close:hover {
+  color: var(--chk-red);
+  background: #fee2e2;
+}
+
+
+
+/* ZoSan checkout refresh: responsive panels and safe text wrapping */
+.zosan-checkout-page {
+  --chk-bg: #070b16;
+  --chk-surface: #0d1525;
+  --chk-soft: #121e31;
+  --chk-muted: #9aabc2;
+  --chk-text: #f4f7fc;
+  --chk-text-soft: #c6d2e4;
+  --chk-primary: #173a70;
+  --chk-blue: #4abfff;
+  --chk-green: #35d399;
+  --chk-red: #fb7185;
+  --chk-orange: #fbbf24;
+  --chk-border: rgba(148, 163, 184, 0.17);
+  --chk-border-strong: rgba(148, 163, 184, 0.28);
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  padding: 118px 0 72px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 18% 8%, rgba(26, 92, 160, 0.18), transparent 35%),
+    radial-gradient(ellipse at 88% 38%, rgba(20, 184, 166, 0.08), transparent 32%),
+    var(--chk-bg);
+  color: var(--chk-text);
+}
+
+.zosan-checkout-page *,
+.zosan-checkout-page *::before,
+.zosan-checkout-page *::after {
+  box-sizing: border-box;
+}
+
+.zosan-checkout-container {
+  width: min(1200px, calc(100% - 40px));
+  margin-inline: auto;
+}
+
+.zosan-checkout-heading {
+  margin-bottom: 28px;
+}
+
+.zosan-checkout-heading h1 {
+  color: var(--chk-text);
+  font-size: clamp(28px, 4vw, 42px);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.zosan-checkout-heading p,
+.zosan-checkout-topbar > span {
+  color: var(--chk-muted);
+}
+
+.zosan-checkout-topbar button {
+  color: var(--chk-text-soft);
+}
+
+.zosan-checkout-card,
+.zosan-checkout-success-card {
+  background: linear-gradient(155deg, rgba(16, 27, 46, 0.98), rgba(10, 17, 31, 0.98));
+  border: 1px solid var(--chk-border);
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.24);
+}
+
+.card-header {
+  background: rgba(255, 255, 255, 0.025);
+  border-color: var(--chk-border);
+}
+
+.card-header h2,
+.form-group label,
+.payment-option .option-info strong {
+  color: var(--chk-text);
+}
+
+.card-body {
+  padding: clamp(18px, 3vw, 28px);
+}
+
+.form-group input,
+.form-group textarea,
+.coupon-input-group input {
+  background: #091222;
+  color: var(--chk-text);
+  border-color: var(--chk-border-strong);
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder,
+.coupon-input-group input::placeholder {
+  color: #74849d;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.coupon-input-group input:focus {
+  border-color: var(--chk-blue);
+  box-shadow: 0 0 0 3px rgba(74, 191, 255, 0.14);
+}
+
+.payment-option {
+  background: rgba(255, 255, 255, 0.018);
+  border-color: var(--chk-border);
+}
+
+.payment-option:hover,
+.payment-option.is-active {
+  border-color: rgba(74, 191, 255, 0.7);
+  background: rgba(74, 191, 255, 0.075);
+}
+
+.payment-option .option-info span,
+.item-details small,
+.trust-footer {
+  color: var(--chk-muted);
+}
+
+.sticky-card {
+  top: 96px;
+}
+
+.item-thumbnail,
+.item-badge,
+.coupon-input-group input,
+.quick-coupon-tag,
+.applied-coupon-pill,
+.pricing-breakdown,
+.order-summary-box {
+  background: var(--chk-soft);
+}
+
+.coupon-input-group input {
+  color: var(--chk-text);
+  border-color: var(--chk-border-strong);
+}
+
+.price-row,
+.price-row.grand-total,
+.item-price {
+  color: var(--chk-text);
+}
+
+.submit-order-button,
+.zosan-btn-primary {
+  background: linear-gradient(115deg, #1676c8, #21b8d2);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(21, 142, 201, 0.2);
+}
+
+.submit-order-button:hover:not(:disabled),
+.zosan-btn-primary:hover {
+  background: linear-gradient(115deg, #2089df, #26c6cf);
+}
+
+.badge-tag {
+  background: rgba(74, 191, 255, 0.1);
+  color: #83d7ff;
+  border-color: rgba(74, 191, 255, 0.25);
+}
+
+.zosan-checkout-success-card {
+  width: min(100%, 1020px);
+  max-width: 1020px;
+  margin: 18px auto;
+  padding: clamp(22px, 4vw, 46px);
+  border-radius: 26px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(38, 108, 175, 0.16), transparent 44%),
+    linear-gradient(155deg, #101b2d, #0a1220 72%);
+}
+
+.success-icon {
+  width: 76px;
+  height: 76px;
+  margin-bottom: 18px;
+  box-shadow: 0 0 0 9px rgba(53, 211, 153, 0.07);
+}
+
+.zosan-checkout-success-card .zosan-checkout-eyebrow {
+  color: #76c8ff;
+}
+
+.zosan-checkout-success-card h1 {
+  max-width: 760px;
+  margin: 10px auto 16px;
+  color: var(--chk-text);
+  font-size: clamp(25px, 3.4vw, 36px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.order-number-banner {
+  max-width: 100%;
+  padding: 10px 16px;
+  color: #9bd8ff;
+  background: rgba(74, 191, 255, 0.1);
+  border: 1px solid rgba(74, 191, 255, 0.2);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.order-number-banner strong {
+  overflow-wrap: anywhere;
+}
+
+.order-desc {
+  max-width: 740px;
+  margin: 0 auto 22px;
+  color: var(--chk-muted);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.vietqr-card {
+  margin: 26px 0;
+  padding: clamp(16px, 3vw, 28px);
+  border-color: var(--chk-border);
+  border-radius: 22px;
+  background: rgba(7, 14, 27, 0.72);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.025);
+}
+
+.vietqr-header {
+  align-items: flex-start;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-color: var(--chk-border);
+}
+
+.vietqr-brand {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.vietqr-brand-badge {
+  flex: 0 0 auto;
+  background: rgba(74, 191, 255, 0.13);
+  color: #8bd8ff;
+}
+
+.vietqr-title {
+  min-width: 0;
+  color: var(--chk-text);
+  font-size: clamp(16px, 2vw, 19px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.vietqr-timer {
+  flex: 0 0 auto;
+  background: rgba(251, 191, 36, 0.09);
+  color: #ffd36e;
+  border-color: rgba(251, 191, 36, 0.24);
+  white-space: nowrap;
+}
+
+.vietqr-content-grid {
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 30px);
+  align-items: center;
+}
+
+.vietqr-qr-wrapper {
+  max-width: 300px;
+  padding: 14px;
+  border: 1px solid #dce7f4;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
+}
+
+.vietqr-qr-img {
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.vietqr-qr-hint {
+  color: #64748b;
+}
+
+.vietqr-info-table {
+  min-width: 0;
+  gap: 10px;
+}
+
+.vietqr-info-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.38fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 13px 15px;
+  background: rgba(18, 30, 49, 0.82);
+  border-color: var(--chk-border);
+}
+
+.vietqr-info-label {
+  min-width: 0;
+  color: var(--chk-muted);
+  line-height: 1.45;
+}
+
+.vietqr-info-val-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vietqr-info-val {
+  flex: 1 1 120px;
+  min-width: 0;
+  color: var(--chk-text);
+  line-height: 1.45;
+  text-align: right;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.vietqr-info-val.highlight {
+  color: #70caff;
+}
+
+.vietqr-copy-btn {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 6px 9px;
+  color: var(--chk-text);
+  background: #0a1424;
+  border-color: var(--chk-border-strong);
+  white-space: nowrap;
+}
+
+.vietqr-copy-btn:hover {
+  background: #1676c8;
+  border-color: #1676c8;
+}
+
+.vietqr-demo-box {
+  padding: clamp(16px, 2.5vw, 22px);
+  background: linear-gradient(135deg, rgba(24, 79, 119, 0.24), rgba(16, 87, 79, 0.2));
+  border-color: rgba(74, 191, 255, 0.23);
+}
+
+.vietqr-demo-title {
+  align-items: flex-start;
+  color: #9bd8ff;
+  line-height: 1.5;
+}
+
+.vietqr-demo-title span,
+.vietqr-demo-desc {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vietqr-demo-desc {
+  color: var(--chk-text-soft);
+  line-height: 1.65;
+}
+
+.vietqr-confirm-btn {
+  min-height: 50px;
+  padding: 13px 18px;
+  background: linear-gradient(110deg, #0f9b77, #12b886);
+  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.16);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.vietqr-confirm-btn span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vietqr-paid-success {
+  background: rgba(22, 101, 52, 0.16);
+  border-color: rgba(53, 211, 153, 0.35);
+  color: #8de6ba;
+}
+
+.vietqr-paid-success strong {
+  color: #adf2cd;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.vietqr-paid-success p {
+  margin-top: 5px;
+  color: #b5d8c8;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.order-summary-box {
+  padding: 18px;
+  gap: 0;
+  border: 1px solid var(--chk-border);
+  color: var(--chk-text);
+}
+
+.summary-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.42fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--chk-border);
+  line-height: 1.5;
+}
+
+.summary-row:last-child {
+  border-bottom: 0;
+}
+
+.summary-row span:first-child {
+  color: var(--chk-muted);
+}
+
+.summary-row strong,
+.summary-row span:last-child {
+  min-width: 0;
+  color: var(--chk-text);
+  text-align: right;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.success-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.success-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.zosan-btn-secondary {
+  color: var(--chk-text);
+  background: rgba(255, 255, 255, 0.035);
+  border-color: var(--chk-border-strong);
+}
+
+.zosan-btn-secondary:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 760px) {
+  .zosan-checkout-page {
+    padding: 100px 0 48px;
+  }
+
+  .zosan-checkout-container {
+    width: min(100% - 28px, 680px);
+  }
+
+  .zosan-checkout-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .sticky-card {
+    position: static;
+  }
+
+  .vietqr-content-grid {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .vietqr-qr-wrapper {
+    width: min(100%, 320px);
+  }
+
+  .vietqr-info-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .vietqr-info-val-wrap {
+    justify-content: space-between;
+  }
+
+  .vietqr-info-val {
+    flex-basis: 150px;
+    text-align: left;
+  }
+
+  .summary-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  .summary-row strong,
+  .summary-row span:last-child {
+    text-align: left;
+  }
+}
+
+@media (max-width: 520px) {
+  .zosan-checkout-page {
+    padding-top: 92px;
+  }
+
+  .zosan-checkout-container {
+    width: calc(100% - 22px);
+  }
+
+  .zosan-checkout-success-card {
+    padding: 22px 14px;
+    border-radius: 20px;
+  }
+
+  .vietqr-card {
+    padding: 14px;
+    border-radius: 17px;
+  }
+
+  .vietqr-header {
+    align-items: flex-start;
+  }
+
+  .vietqr-brand {
+    align-items: flex-start;
+  }
+
+  .vietqr-timer {
+    font-size: 12px;
+  }
+
+  .vietqr-info-row {
+    padding: 12px;
+  }
+
+  .vietqr-info-val-wrap {
+    justify-content: flex-start;
+  }
+
+  .vietqr-info-val {
+    text-align: left;
+  }
+
+  .success-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .success-actions a {
+    width: 100%;
+  }
+
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coupon-input-group {
+    flex-wrap: wrap;
+  }
+
+  .coupon-input-group input {
+    min-width: 0;
+  }
+
+  .coupon-input-group button {
+    flex: 0 0 auto;
+  }
+}

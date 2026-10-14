@@ -124,13 +124,17 @@ function placeOrder(): void {
         )
     );
 
-    if (!in_array($paymentMethod, ['cod', 'vnpay'], true)) {
+    if (!in_array($paymentMethod, ['cod', 'vnpay', 'vietqr', 'qr', 'bank_transfer'], true)) {
         jsonResponse(
             false,
             'Phương thức thanh toán không hợp lệ.',
             null,
             400
         );
+    }
+
+    if ($paymentMethod === 'qr') {
+        $paymentMethod = 'vietqr';
     }
 
     /* ========================================================
@@ -499,6 +503,7 @@ function placeOrder(): void {
                 order_number,
                 user_id,
                 address_id,
+                payment_method,
                 status,
                 payment_status,
                 fulfillment_status,
@@ -517,7 +522,7 @@ function placeOrder(): void {
                 shipping_province
             )
             VALUES (
-                ?, ?, ?,
+                ?, ?, ?, ?,
                 'pending',
                 'unpaid',
                 'unfulfilled',
@@ -534,6 +539,7 @@ function placeOrder(): void {
             $orderNumber,
             $userId,
             $addressId,
+            $paymentMethod,
             $subtotal,
             $discountAmount,
             $shippingFee,
@@ -918,7 +924,7 @@ function getOrders(): void {
         $total = (int)$stmtCount->fetchColumn();
         
         // Get data
-        $query = "SELECT order_id, order_number, status, payment_status, fulfillment_status, 
+        $query = "SELECT order_id, order_number, status, payment_status, payment_method, fulfillment_status, 
                          currency, subtotal_amount, discount_amount, shipping_fee, total_amount, 
                          created_at 
                   FROM orders WHERE $where ORDER BY created_at DESC LIMIT ? OFFSET ?";
@@ -1012,7 +1018,7 @@ function cancelOrder(?int $orderId = null): void {
         $pdo->beginTransaction();
         
         // Kiểm tra đơn hàng thuộc user và trạng thái hợp lệ
-        $stmtCheck = $pdo->prepare("SELECT status, coupon_code FROM orders WHERE order_id = ? AND user_id = ?");
+        $stmtCheck = $pdo->prepare("SELECT status, payment_status, coupon_code FROM orders WHERE order_id = ? AND user_id = ? FOR UPDATE");
         $stmtCheck->execute([$resolvedId, $userId]);
         $order = $stmtCheck->fetch(PDO::FETCH_ASSOC);
         
@@ -1021,7 +1027,8 @@ function cancelOrder(?int $orderId = null): void {
             jsonResponse(false, 'Không tìm thấy đơn hàng', null, 404);
         }
         
-        if (!in_array($order['status'], ['pending', 'confirmed'])) {
+        if (!in_array($order['status'], ['pending', 'confirmed'], true)
+            || in_array($order['payment_status'], ['paid', 'refunded', 'partially_refunded'], true)) {
             $pdo->rollBack();
             jsonResponse(false, 'Không thể hủy đơn hàng ở trạng thái này', null, 400);
         }
@@ -1239,4 +1246,137 @@ function validateCoupon(): void {
     } catch (PDOException $e) {
         jsonResponse(false, 'Lỗi cơ sở dữ liệu: ' . $e->getMessage(), null, 500);
     }
+}
+
+/**
+ * Admin xác nhận thanh toán thủ công sau khi đối soát (VietQR / chuyển khoản / COD)
+ * POST /api/orders/{identifier}/confirm-payment
+ * POST /api/orders/{identifier}/pay
+ */
+function confirmOrderPayment(?int $orderId = null): void {
+    $userId = getAuthUserId();
+    if (!$userId) {
+        jsonResponse(false, 'Vui lòng đăng nhập.', null, 401);
+    }
+    $data = json_decode(file_get_contents('php://input'), true);
+    if (!is_array($data)) {
+        jsonResponse(false, 'Dữ liệu thanh toán không hợp lệ.', null, 400);
+    }
+    $resolvedId = resolveOrderId($orderId);
+    if (!$resolvedId) {
+        $resolvedId = filter_var($data['order_id'] ?? null, FILTER_VALIDATE_INT);
+    }
+    if (!$resolvedId || $resolvedId <= 0) {
+        jsonResponse(false, 'Mã đơn hàng không hợp lệ.', null, 400);
+    }
+    $paymentMethod = strtolower(trim((string)($data['payment_method'] ?? 'vietqr')));
+    // VNPAY payments must go through the signed callback, not manual confirmation.
+    if (!in_array($paymentMethod, ['cod', 'bank_transfer', 'vietqr', 'qr'], true)) {
+        jsonResponse(false, 'Phương thức thanh toán không hỗ trợ xác nhận thủ công.', null, 400);
+    }
+    if ($paymentMethod === 'qr') {
+        $paymentMethod = 'vietqr';
+    }
+    $transactionCode = trim((string)($data['transaction_code'] ?? ''));
+    $note = trim((string)($data['note'] ?? ''));
+    if (strlen($transactionCode) > 150) {
+        jsonResponse(false, 'Mã giao dịch quá dài.', null, 400);
+    }
+
+    $pdo = null;
+    try {
+        $db = new Database();
+        $pdo = $db->getConnection();
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        // Manual confirmation is an admin reconciliation action, not proof
+        // of payment supplied by a buyer clicking a button.
+        $actorStmt = $pdo->prepare('SELECT role, is_banned FROM users WHERE user_id = ?');
+        $actorStmt->execute([$userId]);
+        $actor = $actorStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$actor || $actor['role'] !== 'admin' || (int)$actor['is_banned'] === 1) {
+            jsonResponse(false, 'Chỉ quản trị viên được xác nhận sau khi đối soát thanh toán.', null, 403);
+        }
+
+        $pdo->beginTransaction();
+        $stmtOrder = $pdo->prepare('SELECT * FROM orders WHERE order_id = ? LIMIT 1 FOR UPDATE');
+        $stmtOrder->execute([$resolvedId]);
+        $order = $stmtOrder->fetch(PDO::FETCH_ASSOC);
+        if (!$order) {
+            $pdo->rollBack();
+            jsonResponse(false, 'Không tìm thấy đơn hàng.', null, 404);
+        }
+        $storedMethod = $order['payment_method'] ?? null;
+        if ($storedMethod === 'qr') {
+            $storedMethod = 'vietqr';
+        }
+        if ($storedMethod !== $paymentMethod) {
+            $pdo->rollBack();
+            jsonResponse(false, 'Phương thức xác nhận không khớp phương thức đã lưu của đơn.', null, 409);
+        }
+        if (in_array($order['status'], ['cancelled', 'refunded', 'failed'], true)
+            || in_array($order['payment_status'], ['refunded', 'partially_refunded'], true)) {
+            $pdo->rollBack();
+            jsonResponse(false, 'Đơn hàng không thể xác nhận thanh toán ở trạng thái này.', null, 409);
+        }
+        $paidStmt = $pdo->prepare("SELECT transaction_id, transaction_code FROM payment_transactions WHERE order_id = ? AND status IN ('paid', 'success') ORDER BY transaction_id DESC LIMIT 1 FOR UPDATE");
+        $paidStmt->execute([$resolvedId]);
+        $existing = $paidStmt->fetch(PDO::FETCH_ASSOC);
+        $alreadyProcessed = $order['payment_status'] === 'paid';
+        if ($alreadyProcessed) {
+            if (!$existing) {
+                $pdo->rollBack();
+                jsonResponse(false, 'Đơn đã thanh toán nhưng thiếu giao dịch. Cần đối soát dữ liệu cũ.', null, 409);
+            }
+            $transactionId = (int)$existing['transaction_id'];
+            $transactionCode = $existing['transaction_code'];
+        } else {
+            if ($existing) {
+                $pdo->rollBack();
+                jsonResponse(false, 'Giao dịch và đơn hàng không khớp trạng thái. Cần đối soát.', null, 409);
+            }
+            if ($transactionCode === '') {
+                $transactionCode = 'MANUAL-' . $resolvedId . '-' . bin2hex(random_bytes(12));
+            }
+            if ($note === '') {
+                $note = 'Admin #' . $userId . ' xác nhận thanh toán đơn #' . $order['order_number'];
+            }
+            // No nested catch: a failed INSERT must abort the entire transaction.
+            // vnp_txn_ref is reserved for VNPAY; manual references use transaction_code.
+            $stmtTxn = $pdo->prepare(
+                "INSERT INTO payment_transactions
+                 (order_id, transaction_code, payment_method, amount, currency, status, notes, paid_at)
+                 VALUES (?, ?, ?, ?, ?, 'paid', ?, NOW())"
+            );
+            $stmtTxn->execute([
+                $resolvedId, $transactionCode, $paymentMethod,
+                $order['total_amount'], $order['currency'], $note,
+            ]);
+            $transactionId = (int)$pdo->lastInsertId();
+            $stmtUpdate = $pdo->prepare(
+                "UPDATE orders SET payment_status = 'paid', paid_amount = total_amount,
+                 updated_at = NOW() WHERE order_id = ?"
+            );
+            $stmtUpdate->execute([$resolvedId]);
+        }
+        // Read before commit too: any DB failure still has a rollback path.
+        $stmtRefetched = $pdo->prepare('SELECT * FROM orders WHERE order_id = ? LIMIT 1');
+        $stmtRefetched->execute([$resolvedId]);
+        $updatedOrder = $stmtRefetched->fetch(PDO::FETCH_ASSOC);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo instanceof PDO && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('[ZoSan confirmOrderPayment] ' . $e->getMessage());
+        jsonResponse(false, 'Không thể ghi nhận thanh toán. Các thay đổi đã được rollback.', null, 500);
+    }
+    jsonResponse(true, $alreadyProcessed ? 'Đơn hàng đã được ghi nhận thanh toán trước đó.' : 'Xác nhận thanh toán thành công.', [
+        'order' => $updatedOrder,
+        'transaction_id' => $transactionId,
+        'payment_status' => 'paid',
+        'status' => $updatedOrder['status'],
+        'total_amount' => (float)$updatedOrder['total_amount'],
+        'transaction_code' => $transactionCode,
+        'already_processed' => $alreadyProcessed,
+    ]);
 }

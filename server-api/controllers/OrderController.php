@@ -70,7 +70,7 @@ function resolveOrderId(?int $explicitId = null): ?int {
 function placeOrder(): void {
     $userId = getAuthUserId();
     if (!$userId) {
-        jsonResponse(false, 'Vui lòng đăng nhập để đặt hàng', null, 401);
+        orderCheckoutResponse($pdo ?? null, false, 'Vui lòng đăng nhập để đặt hàng', null, 401);
     }
 
     /* ========================================================
@@ -81,7 +81,7 @@ function placeOrder(): void {
     $data = json_decode($input, true);
 
     if (!$data || !is_array($data)) {
-        jsonResponse(false, 'Dữ liệu không hợp lệ', null, 400);
+        orderCheckoutResponse($pdo ?? null, false, 'Dữ liệu không hợp lệ', null, 400);
     }
 
     /* ========================================================
@@ -106,7 +106,7 @@ function placeOrder(): void {
     $cartItemIds = array_values(array_unique($cartItemIds));
 
     if (empty($cartItemIds)) {
-        jsonResponse(
+        orderCheckoutResponse($pdo ?? null, 
             false,
             'Vui lòng chọn ít nhất một sản phẩm để đặt hàng.',
             null,
@@ -125,7 +125,7 @@ function placeOrder(): void {
     );
 
     if (!in_array($paymentMethod, ['cod', 'vnpay', 'vietqr', 'qr', 'bank_transfer'], true)) {
-        jsonResponse(
+        orderCheckoutResponse($pdo ?? null, 
             false,
             'Phương thức thanh toán không hợp lệ.',
             null,
@@ -183,7 +183,7 @@ function placeOrder(): void {
         empty($addressLine) ||
         empty($province)
     ) {
-        jsonResponse(
+        orderCheckoutResponse($pdo ?? null, 
             false,
             'Vui lòng cung cấp đầy đủ thông tin giao hàng bắt buộc (tên, số điện thoại, địa chỉ, tỉnh/thành phố)',
             null,
@@ -194,6 +194,43 @@ function placeOrder(): void {
     try {
         $db = new Database();
         $pdo = $db->getConnection();
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $pdo->beginTransaction();
+        // Serialize checkout and cart writes for this user, including other devices.
+        $actorLock = $pdo->prepare('SELECT user_id FROM users WHERE user_id = ? FOR UPDATE');
+        $actorLock->execute([$userId]);
+        if (!$actorLock->fetchColumn()) {
+            orderCheckoutResponse($pdo, false, 'Tài khoản không tồn tại.', null, 401);
+        }
+        $requestKey = (string)($data['checkout_key'] ?? '');
+        if (!preg_match('/^[A-Za-z0-9-]{16,80}$/D', $requestKey)) {
+            orderCheckoutResponse($pdo, false, 'Thiếu mã yêu cầu đặt hàng. Vui lòng tải lại trang.', null, 400);
+        }
+        $canonical = $data;
+        sort($cartItemIds, SORT_NUMERIC);
+        $canonical['cart_item_ids'] = $cartItemIds;
+        unset($canonical['checkout_key']);
+        ksort($canonical);
+        $requestHash = hash('sha256', json_encode($canonical, JSON_THROW_ON_ERROR));
+        $requestStmt = $pdo->prepare('SELECT request_hash, response_json FROM order_checkout_requests WHERE user_id = ? AND request_key = ? FOR UPDATE');
+        $requestStmt->execute([$userId, $requestKey]);
+        $previous = $requestStmt->fetch(PDO::FETCH_ASSOC);
+        if ($previous) {
+            if (!hash_equals($previous['request_hash'], $requestHash)) {
+                orderCheckoutResponse($pdo, false, 'Mã yêu cầu đã dùng với thông tin khác. Kiểm tra đơn hàng trước khi đặt lại.', null, 409);
+            }
+            $response = json_decode($previous['response_json'], true, 512, JSON_THROW_ON_ERROR);
+            $pdo->commit();
+            orderCheckoutResponse($pdo, true, 'Đơn hàng đã được tạo trước đó.', $response, 200);
+        }
+        if (in_array($paymentMethod, ['vietqr', 'bank_transfer'], true) && !zosanBankTransferConfig()) {
+            orderCheckoutResponse($pdo, false, 'Shop chưa mở thanh toán chuyển khoản. Vui lòng chọn phương thức khác.', null, 409);
+        }
+        if ($addressId !== null) {
+            $address = $pdo->prepare('SELECT address_id FROM user_addresses WHERE address_id = ? AND user_id = ?');
+            $address->execute([$addressId, $userId]);
+            if (!$address->fetchColumn()) orderCheckoutResponse($pdo, false, 'Địa chỉ không thuộc tài khoản này.', null, 403);
+        }
 
         /* ====================================================
            5. ACTIVE CART
@@ -204,7 +241,7 @@ function placeOrder(): void {
              FROM carts
              WHERE user_id = ?
                AND status = 'active'
-             LIMIT 1"
+             ORDER BY cart_id DESC LIMIT 1 FOR UPDATE"
         );
 
         $stmtCart->execute([$userId]);
@@ -212,7 +249,7 @@ function placeOrder(): void {
         $cart = $stmtCart->fetch(PDO::FETCH_ASSOC);
 
         if (!$cart) {
-            jsonResponse(false, 'Giỏ hàng trống', null, 400);
+            orderCheckoutResponse($pdo ?? null, false, 'Giỏ hàng trống', null, 400);
         }
 
         $cartId = (int)$cart['cart_id'];
@@ -235,6 +272,7 @@ function placeOrder(): void {
 
                 pv.sku,
                 pv.variant_name,
+                pv.is_active AS variant_active,
                 pv.price AS variant_price,
 
                 p.product_id,
@@ -261,6 +299,8 @@ function placeOrder(): void {
 
             WHERE ci.cart_id = ?
               AND ci.cart_item_id IN ($placeholders)
+            ORDER BY ci.variant_id, ci.cart_item_id
+            FOR UPDATE
         ";
 
         $stmtItems = $pdo->prepare($queryItems);
@@ -272,7 +312,7 @@ function placeOrder(): void {
         $cartItems = $stmtItems->fetchAll(PDO::FETCH_ASSOC);
 
         if (count($cartItems) !== count($cartItemIds)) {
-            jsonResponse(
+            orderCheckoutResponse($pdo ?? null, 
                 false,
                 'Một hoặc nhiều sản phẩm được chọn không còn trong giỏ hàng.',
                 null,
@@ -281,7 +321,7 @@ function placeOrder(): void {
         }
 
         if (empty($cartItems)) {
-            jsonResponse(false, 'Giỏ hàng trống', null, 400);
+            orderCheckoutResponse($pdo ?? null, false, 'Giỏ hàng trống', null, 400);
         }
 
         /* ====================================================
@@ -291,8 +331,8 @@ function placeOrder(): void {
         $subtotal = 0.0;
 
         foreach ($cartItems as $item) {
-            if ($item['product_status'] !== 'active') {
-                jsonResponse(
+            if ($item['product_status'] !== 'active' || (int)$item['variant_active'] !== 1) {
+                orderCheckoutResponse($pdo ?? null, 
                     false,
                     "Sản phẩm {$item['product_name']} hiện không còn bán",
                     null,
@@ -309,7 +349,7 @@ function placeOrder(): void {
             $qty = (int)$item['quantity'];
 
             if ($qty <= 0) {
-                jsonResponse(
+                orderCheckoutResponse($pdo ?? null, 
                     false,
                     "Số lượng sản phẩm {$item['product_name']} không hợp lệ.",
                     null,
@@ -333,14 +373,14 @@ function placeOrder(): void {
                  FROM coupons
                  WHERE code = ?
                    AND is_active = 1
-                 LIMIT 1"
+                 LIMIT 1 FOR UPDATE"
             );
 
             $stmtCoupon->execute([$couponCode]);
             $coupon = $stmtCoupon->fetch(PDO::FETCH_ASSOC);
 
             if (!$coupon) {
-                jsonResponse(
+                orderCheckoutResponse($pdo ?? null, 
                     false,
                     'Mã giảm giá không tồn tại hoặc đã bị khóa',
                     null,
@@ -351,7 +391,7 @@ function placeOrder(): void {
             $now = date('Y-m-d H:i:s');
 
             if (!empty($coupon['starts_at']) && $coupon['starts_at'] > $now) {
-                jsonResponse(
+                orderCheckoutResponse($pdo ?? null, 
                     false,
                     'Mã giảm giá chưa đến thời gian áp dụng',
                     null,
@@ -360,7 +400,7 @@ function placeOrder(): void {
             }
 
             if (!empty($coupon['expires_at']) && $coupon['expires_at'] < $now) {
-                jsonResponse(
+                orderCheckoutResponse($pdo ?? null, 
                     false,
                     'Mã giảm giá đã hết hạn sử dụng',
                     null,
@@ -372,7 +412,7 @@ function placeOrder(): void {
                 !empty($coupon['minimum_order_amount']) &&
                 $subtotal < (float)$coupon['minimum_order_amount']
             ) {
-                jsonResponse(
+                orderCheckoutResponse($pdo ?? null, 
                     false,
                     'Đơn hàng chưa đạt giá trị tối thiểu để sử dụng mã này (Tối thiểu: ' .
                         number_format((float)$coupon['minimum_order_amount']) .
@@ -383,15 +423,23 @@ function placeOrder(): void {
             }
 
             if (
-                !empty($coupon['usage_limit']) &&
+                $coupon['usage_limit'] !== null &&
                 (int)$coupon['used_count'] >= (int)$coupon['usage_limit']
             ) {
-                jsonResponse(
+                orderCheckoutResponse($pdo ?? null, 
                     false,
                     'Mã giảm giá đã hết lượt sử dụng',
                     null,
                     400
                 );
+            }
+
+            if ($coupon['usage_limit_per_user'] !== null) {
+                $usage = $pdo->prepare('SELECT COUNT(*) FROM order_coupon_usages WHERE coupon_id = ? AND user_id = ?');
+                $usage->execute([$coupon['coupon_id'], $userId]);
+                if ((int)$usage->fetchColumn() >= (int)$coupon['usage_limit_per_user']) {
+                    orderCheckoutResponse($pdo, false, 'Bạn đã dùng hết lượt của mã giảm giá này.', null, 409);
+                }
             }
 
             if ($coupon['discount_type'] === 'percentage') {
@@ -425,10 +473,10 @@ function placeOrder(): void {
         );
 
         /* ====================================================
-           9. START TRANSACTION
+           9. TRANSACTION ALREADY OPEN
            ==================================================== */
 
-        $pdo->beginTransaction();
+
 
         /* ====================================================
            10. CHECK STOCK + LOCK INVENTORY
@@ -446,6 +494,7 @@ function placeOrder(): void {
                     ON il.location_id = vi.location_id
                 WHERE vi.variant_id = ?
                   AND il.is_active = 1
+                ORDER BY vi.inventory_id
                 FOR UPDATE
                 "
             );
@@ -471,7 +520,7 @@ function placeOrder(): void {
             if ($availableStock < $requestedQuantity) {
                 $pdo->rollBack();
 
-                jsonResponse(
+                orderCheckoutResponse($pdo ?? null, 
                     false,
                     "Sản phẩm {$item['product_name']} không đủ tồn kho.",
                     [
@@ -488,15 +537,7 @@ function placeOrder(): void {
            11. CREATE ORDER
            ==================================================== */
 
-        $orderNumber =
-            'ZS' .
-            date('Ymd') .
-            str_pad(
-                (string)random_int(1000, 9999),
-                4,
-                '0',
-                STR_PAD_LEFT
-            );
+        $orderNumber = 'ZS' . date('Ymd') . strtoupper(bin2hex(random_bytes(8)));
 
         $queryOrder = "
             INSERT INTO orders (
@@ -747,7 +788,7 @@ function placeOrder(): void {
             if ($remainingToDeduct > 0) {
                 $pdo->rollBack();
 
-                jsonResponse(
+                orderCheckoutResponse($pdo ?? null, 
                     false,
                     "Không thể cập nhật tồn kho cho sản phẩm {$item['product_name']}.",
                     [
@@ -858,9 +899,18 @@ function placeOrder(): void {
            17. COMMIT
            ==================================================== */
 
+        $responseData = [
+            'order_id' => $orderId, 'order_number' => $orderNumber,
+            'subtotal_amount' => $subtotal, 'discount_amount' => $discountAmount,
+            'shipping_fee' => $shippingFee, 'total_amount' => $totalAmount,
+            'payment_method' => $paymentMethod, 'items' => $orderItemsData,
+            'payment_status' => 'unpaid',
+        ];
+        $saveRequest = $pdo->prepare('INSERT INTO order_checkout_requests (user_id, request_key, request_hash, order_id, response_json) VALUES (?, ?, ?, ?, ?)');
+        $saveRequest->execute([$userId, $requestKey, $requestHash, $orderId, json_encode($responseData, JSON_THROW_ON_ERROR)]);
         $pdo->commit();
 
-        jsonResponse(
+        orderCheckoutResponse($pdo ?? null, 
             true,
             'Đặt hàng thành công',
             [
@@ -877,13 +927,14 @@ function placeOrder(): void {
         );
 
     } catch (Throwable $e) {
+        error_log('[ZoSan placeOrder] ' . $e->getMessage());
         if (isset($pdo) && $pdo->inTransaction()) {
             $pdo->rollBack();
         }
 
-        jsonResponse(
+        orderCheckoutResponse($pdo ?? null, 
             false,
-            'Lỗi cơ sở dữ liệu: ' . $e->getMessage(),
+            'Không thể đặt hàng lúc này. Vui lòng thử lại với cùng yêu cầu.',
             null,
             500
         );
@@ -1016,6 +1067,8 @@ function cancelOrder(?int $orderId = null): void {
         $pdo = $db->getConnection();
         
         $pdo->beginTransaction();
+        $userLock = $pdo->prepare('SELECT user_id FROM users WHERE user_id = ? FOR UPDATE');
+        $userLock->execute([$userId]);
         
         // Kiểm tra đơn hàng thuộc user và trạng thái hợp lệ
         $stmtCheck = $pdo->prepare("SELECT status, payment_status, coupon_code FROM orders WHERE order_id = ? AND user_id = ? FOR UPDATE");
@@ -1033,6 +1086,12 @@ function cancelOrder(?int $orderId = null): void {
             jsonResponse(false, 'Không thể hủy đơn hàng ở trạng thái này', null, 400);
         }
         
+        // Match checkout lock order: coupon before inventory.
+        if (!empty($order['coupon_code'])) {
+            $couponLock = $pdo->prepare('SELECT coupon_id FROM coupons WHERE code = ? FOR UPDATE');
+            $couponLock->execute([$order['coupon_code']]);
+        }
+
         /* ====================================================
            HOÀN TỒN KHO KHI HỦY ĐƠN
            ==================================================== */
@@ -1215,7 +1274,7 @@ function validateCoupon(): void {
         if (!empty($coupon['minimum_order_amount']) && $subtotal < (float)$coupon['minimum_order_amount']) {
             jsonResponse(false, 'Đơn hàng chưa đạt giá trị tối thiểu để sử dụng mã này (Tối thiểu: ' . number_format((float)$coupon['minimum_order_amount']) . 'đ)', null, 400);
         }
-        if (!empty($coupon['usage_limit']) && (int)$coupon['used_count'] >= (int)$coupon['usage_limit']) {
+        if ($coupon['usage_limit'] !== null && (int)$coupon['used_count'] >= (int)$coupon['usage_limit']) {
             jsonResponse(false, 'Mã giảm giá đã hết lượt sử dụng', null, 400);
         }
         
@@ -1379,4 +1438,30 @@ function confirmOrderPayment(?int $orderId = null): void {
         'transaction_code' => $transactionCode,
         'already_processed' => $alreadyProcessed,
     ]);
+}
+
+/** All early checkout exits release transaction locks and undo partial writes. */
+function orderCheckoutResponse(?PDO $pdo, bool $success, string $message, $data = null, int $statusCode = 200): void {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
+    jsonResponse($success, $message, $data, $statusCode);
+}
+
+function zosanBankTransferConfig(): ?array {
+    $read = static function (string $key): string {
+        $value = getenv($key);
+        return trim((string)($value !== false ? $value : ($_ENV[$key] ?? '')));
+    };
+    if ($read('BANK_TRANSFER_ENABLED') !== '1') return null;
+    $bin = $read('BANK_TRANSFER_BIN');
+    $account = $read('BANK_TRANSFER_ACCOUNT');
+    $name = $read('BANK_TRANSFER_ACCOUNT_NAME');
+    $bankName = $read('BANK_TRANSFER_BANK_NAME');
+    if (!preg_match('/^[0-9]{6}$/D', $bin) || !preg_match('/^[0-9]{6,30}$/D', $account)
+        || $name === '' || $bankName === '' || strlen($name) > 100 || strlen($bankName) > 150) return null;
+    return ['bin' => $bin, 'account' => $account, 'account_name' => $name, 'bank_name' => $bankName];
+}
+
+function getCheckoutPaymentOptions(): void {
+    header('Cache-Control: no-store');
+    jsonResponse(true, 'Phương thức thanh toán', ['bank_transfer' => zosanBankTransferConfig()]);
 }

@@ -1,9 +1,27 @@
+-- ZOSAN SCHEMA - CORRECTED 2026-10-08
+-- IMPORTANT: FULL RESET / FRESH INSTALL, NOT AN IN-PLACE MIGRATION.
+-- Select the intended database first. This script DROPS existing application
+-- tables and their data. Back up first; use an empty test database initially.
+-- MySQL 8.0.16+ required for enforced CHECK constraints.
+--
+-- Fixes: one payment table created after orders; missing reset entries for
+-- product_reviews/shipping_methods; payment columns/statuses compatible with
+-- the reviewed dev PHP controllers; booking FK; invalid numeric/time values;
+-- restoration of caller SQL mode and foreign-key-check setting on success.
+-- Preserves all original application tables and default seed records.
+--
+-- Payment compatibility is transitional: transaction_id is the canonical PK.
+-- Consumers of the old payment_id name must be updated to transaction_id.
+-- SQL does NOT fix authentication, callback signatures, payment verification,
+-- cancellation concurrency, coupon limits, or session revocation in PHP.
+-- No trigger marks orders as paid or completed.
+--
 -- ============================================================
 -- ZOSAN ECOSYSTEM - COMPLETE DATABASE SCHEMA
 -- ============================================================
 --
 -- Compatible with:
---   - MySQL 8.0+
+--   - MySQL 8.0.16+
 --   - PHP 8.2+
 --   - PDO
 --   - Native PHP Session
@@ -62,6 +80,9 @@
    0. DATABASE CONFIGURATION
    ============================================================ */
 
+SET @zosan_previous_sql_mode = @@SESSION.sql_mode;
+SET @zosan_previous_fk_checks = @@SESSION.foreign_key_checks;
+
 SET NAMES utf8mb4;
 
 SET SQL_MODE = 'STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION';
@@ -78,6 +99,11 @@ SET FOREIGN_KEY_CHECKS = 0;
    E-Commerce child tables
    ------------------------------------------------------------ */
 
+DROP TABLE IF EXISTS order_checkout_requests;
+
+DROP TABLE IF EXISTS
+    product_reviews;
+
 DROP TABLE IF EXISTS
     shipment_tracking_events;
 
@@ -85,25 +111,11 @@ DROP TABLE IF EXISTS
     shipments;
 
 DROP TABLE IF EXISTS
+    shipping_methods;
+
+DROP TABLE IF EXISTS
     payment_transactions;
 
--- Create payment_transactions table
-CREATE TABLE payment_transactions (
-    transaction_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    order_id BIGINT UNSIGNED NOT NULL,
-    amount DECIMAL(12,2) NOT NULL,
-    currency CHAR(3) NOT NULL DEFAULT 'VND',
-    payment_method VARCHAR(30) NOT NULL DEFAULT 'VNPAY',
-    status ENUM('unpaid','pending','paid','failed','refunded') NOT NULL DEFAULT 'unpaid',
-    vnp_txn_ref VARCHAR(50) NULL,
-    vnp_secure_hash VARCHAR(255) NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (transaction_id),
-    INDEX idx_order_id (order_id),
-    INDEX idx_status (status),
-    CONSTRAINT fk_pt_order FOREIGN KEY (order_id) REFERENCES orders (order_id) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS
     order_coupon_usages;
@@ -224,6 +236,7 @@ SET FOREIGN_KEY_CHECKS = 1;
    ============================================================ */
 
 CREATE TABLE users (
+    session_version INT UNSIGNED NOT NULL DEFAULT 1,
 
     /* --------------------------------------------------------
        Primary Key
@@ -370,7 +383,9 @@ CREATE TABLE users (
 
     KEY idx_users_created (
         created_at
-    )
+    ),
+
+    CONSTRAINT chk_users_1 CHECK (loyalty_coin >= 0)
 
 )
 ENGINE = InnoDB
@@ -1113,7 +1128,17 @@ CREATE TABLE products (
         REFERENCES brands (
             brand_id
         )
-        ON DELETE SET NULL
+        ON DELETE SET NULL,
+
+    CONSTRAINT chk_products_1 CHECK (base_price >= 0),
+
+    CONSTRAINT chk_products_2 CHECK (compare_at_price IS NULL OR compare_at_price >= 0),
+
+    CONSTRAINT chk_products_3 CHECK (cost_price IS NULL OR cost_price >= 0),
+
+    CONSTRAINT chk_products_4 CHECK (rating_average BETWEEN 0 AND 5),
+
+    CONSTRAINT chk_products_5 CHECK (review_count >= 0 AND view_count >= 0 AND purchase_count >= 0)
 
 )
 ENGINE = InnoDB
@@ -1397,8 +1422,17 @@ CREATE TABLE product_variants (
     CONSTRAINT chk_variant_price
         CHECK (
             price >= 0
-        )
+        ),
 
+    CONSTRAINT chk_product_variants_1 CHECK (reserved_quantity >= 0 AND low_stock_threshold >= 0),
+
+    CONSTRAINT chk_product_variants_2 CHECK (compare_at_price IS NULL OR compare_at_price >= 0),
+
+    CONSTRAINT chk_product_variants_3 CHECK (cost_price IS NULL OR cost_price >= 0),
+
+    CONSTRAINT chk_product_variants_4 CHECK (weight_gram IS NULL OR weight_gram >= 0),
+
+    CONSTRAINT chk_product_variants_5 CHECK ((length_cm IS NULL OR length_cm >= 0) AND (width_cm IS NULL OR width_cm >= 0) AND (height_cm IS NULL OR height_cm >= 0))
 
 )
 ENGINE = InnoDB
@@ -1706,7 +1740,11 @@ CREATE TABLE variant_inventories (
     CONSTRAINT chk_inventory_quantity
         CHECK (
             quantity >= 0
-        )
+        ),
+
+    CONSTRAINT chk_variant_inventories_1 CHECK (reserved_quantity >= 0 AND reserved_quantity <= quantity),
+
+    CONSTRAINT chk_variant_inventories_2 CHECK (low_stock_threshold >= 0)
 
 )
 ENGINE = InnoDB
@@ -1821,7 +1859,9 @@ CREATE TABLE inventory_movements (
         REFERENCES users (
             user_id
         )
-        ON DELETE SET NULL
+        ON DELETE SET NULL,
+
+    CONSTRAINT chk_inventory_movements_1 CHECK (stock_before >= 0 AND stock_after >= 0)
 
 )
 ENGINE = InnoDB
@@ -1970,7 +2010,9 @@ CREATE TABLE cart_items (
     CONSTRAINT chk_cart_item_quantity
         CHECK (
             quantity > 0
-        )
+        ),
+
+    CONSTRAINT chk_cart_items_1 CHECK (unit_price >= 0)
 
 )
 ENGINE = InnoDB
@@ -2174,7 +2216,21 @@ CREATE TABLE coupons (
     CONSTRAINT chk_coupon_discount
         CHECK (
             discount_value >= 0
-        )
+        ),
+
+    CONSTRAINT chk_coupons_1 CHECK (discount_type <> 'percentage' OR discount_value <= 100),
+
+    CONSTRAINT chk_coupons_2 CHECK (maximum_discount IS NULL OR maximum_discount >= 0),
+
+    CONSTRAINT chk_coupons_3 CHECK (minimum_order_amount IS NULL OR minimum_order_amount >= 0),
+
+    CONSTRAINT chk_coupons_4 CHECK (used_count >= 0),
+
+    CONSTRAINT chk_coupons_5 CHECK (usage_limit IS NULL OR usage_limit >= 0),
+
+    CONSTRAINT chk_coupons_6 CHECK (usage_limit_per_user IS NULL OR usage_limit_per_user >= 0),
+
+    CONSTRAINT chk_coupons_7 CHECK (starts_at IS NULL OR expires_at IS NULL OR expires_at > starts_at)
 
 )
 ENGINE = InnoDB
@@ -2243,6 +2299,7 @@ COLLATE = utf8mb4_unicode_ci;
    ============================================================ */
 
 CREATE TABLE orders (
+    payment_method VARCHAR(30) NULL,
 
     order_id BIGINT UNSIGNED
         NOT NULL AUTO_INCREMENT,
@@ -2463,7 +2520,9 @@ CREATE TABLE orders (
         REFERENCES user_addresses (
             address_id
         )
-        ON DELETE SET NULL
+        ON DELETE SET NULL,
+
+    CONSTRAINT chk_orders_1 CHECK (subtotal_amount >= 0 AND discount_amount >= 0 AND shipping_fee >= 0 AND tax_amount >= 0 AND total_amount >= 0 AND paid_amount >= 0 AND refund_amount >= 0)
 
 )
 ENGINE = InnoDB
@@ -2589,7 +2648,9 @@ CREATE TABLE order_items (
     CONSTRAINT chk_order_item_quantity
         CHECK (
             quantity > 0
-        )
+        ),
+
+    CONSTRAINT chk_order_items_1 CHECK (unit_price >= 0 AND discount_amount >= 0 AND subtotal_amount >= 0 AND total_amount >= 0)
 
 )
 ENGINE = InnoDB
@@ -2671,7 +2732,9 @@ CREATE TABLE order_coupon_usages (
         REFERENCES users (
             user_id
         )
-        ON DELETE RESTRICT
+        ON DELETE RESTRICT,
+
+    CONSTRAINT chk_order_coupon_usages_1 CHECK (discount_amount >= 0)
 
 )
 ENGINE = InnoDB
@@ -2684,101 +2747,39 @@ COLLATE = utf8mb4_unicode_ci;
    ============================================================ */
 
 CREATE TABLE payment_transactions (
-
-    payment_id BIGINT UNSIGNED
-        NOT NULL AUTO_INCREMENT,
-
-    order_id BIGINT UNSIGNED
-        NOT NULL,
-
-
+    -- Canonical ID used by PaymentController.php.
+    transaction_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    order_id BIGINT UNSIGNED NOT NULL,
     payment_method ENUM(
-        'cod',
-        'bank_transfer',
-        'vnpay',
-        'momo',
-        'zalopay',
-        'apple_pay',
-        'other'
-    )
-    NOT NULL,
-
-
-    transaction_code VARCHAR(150)
-        NULL,
-
-    provider_transaction_id VARCHAR(255)
-        NULL,
-
-
-    amount DECIMAL(12,2)
-        NOT NULL,
-
-    currency CHAR(3)
-        NOT NULL DEFAULT 'VND',
-
-
+        'cod', 'bank_transfer', 'vietqr', 'qr', 'vnpay',
+        'momo', 'zalopay', 'apple_pay', 'other'
+    ) NOT NULL,
+    transaction_code VARCHAR(150) NULL,
+    provider_transaction_id VARCHAR(255) NULL,
+    vnp_txn_ref VARCHAR(150) NULL,
+    vnp_secure_hash VARCHAR(255) NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    currency CHAR(3) NOT NULL DEFAULT 'VND',
+    -- Canonical successful transaction status: paid.
     status ENUM(
-        'pending',
-        'processing',
-        'success',
-        'failed',
-        'cancelled',
-        'refunded'
-    )
-    NOT NULL DEFAULT 'pending',
-
-
-    gateway_response JSON
-        NULL,
-
-
-    paid_at DATETIME
-        NULL,
-
-
-    created_at TIMESTAMP
-        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    updated_at TIMESTAMP
-        NOT NULL DEFAULT CURRENT_TIMESTAMP
+        'pending', 'processing', 'paid',
+        'failed', 'cancelled', 'refunded'
+    ) NOT NULL DEFAULT 'pending',
+    gateway_response JSON NULL,
+    notes TEXT NULL,
+    paid_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
-
-
-    PRIMARY KEY (
-        payment_id
-    ),
-
-
-    KEY idx_payment_order (
-        order_id
-    ),
-
-
-    KEY idx_payment_transaction (
-        transaction_code
-    ),
-
-
-    KEY idx_payment_provider (
-        provider_transaction_id
-    ),
-
-
-    KEY idx_payment_status (
-        status
-    ),
-
-
-    CONSTRAINT fk_payment_order
-        FOREIGN KEY (
-            order_id
-        )
-        REFERENCES orders (
-            order_id
-        )
-        ON DELETE CASCADE
-
+    PRIMARY KEY (transaction_id),
+    KEY idx_payment_order (order_id),
+    KEY idx_payment_transaction (transaction_code),
+    KEY idx_payment_provider (provider_transaction_id),
+    UNIQUE KEY uq_payment_vnp_ref (vnp_txn_ref),
+    KEY idx_payment_status (status),
+    CONSTRAINT fk_payment_order FOREIGN KEY (order_id)
+        REFERENCES orders (order_id) ON DELETE CASCADE,
+    CONSTRAINT chk_payment_amount CHECK (amount >= 0)
 )
 ENGINE = InnoDB
 DEFAULT CHARSET = utf8mb4
@@ -2839,7 +2840,15 @@ CREATE TABLE shipping_methods (
 
     KEY idx_shipping_active (
         is_active
-    )
+    ),
+
+    CONSTRAINT chk_shipping_methods_1 CHECK (base_fee >= 0),
+
+    CONSTRAINT chk_shipping_methods_2 CHECK (estimated_days_min IS NULL OR estimated_days_min >= 0),
+
+    CONSTRAINT chk_shipping_methods_3 CHECK (estimated_days_max IS NULL OR estimated_days_max >= 0),
+
+    CONSTRAINT chk_shipping_methods_4 CHECK (estimated_days_min IS NULL OR estimated_days_max IS NULL OR estimated_days_max >= estimated_days_min)
 
 )
 ENGINE = InnoDB
@@ -2943,7 +2952,9 @@ CREATE TABLE shipments (
         REFERENCES shipping_methods (
             shipping_method_id
         )
-        ON DELETE RESTRICT
+        ON DELETE RESTRICT,
+
+    CONSTRAINT chk_shipments_1 CHECK (shipping_fee >= 0)
 
 )
 ENGINE = InnoDB
@@ -3120,7 +3131,9 @@ CREATE TABLE return_requests (
         REFERENCES users (
             user_id
         )
-        ON DELETE SET NULL
+        ON DELETE SET NULL,
+
+    CONSTRAINT chk_return_requests_1 CHECK (refund_amount >= 0)
 
 )
 ENGINE = InnoDB
@@ -3386,7 +3399,9 @@ CREATE TABLE courts (
 
     KEY idx_court_price (
         price_per_hour
-    )
+    ),
+
+    CONSTRAINT chk_courts_1 CHECK (price_per_hour >= 0)
 
 )
 ENGINE = InnoDB
@@ -3461,7 +3476,9 @@ CREATE TABLE coach_profiles (
         REFERENCES users (
             user_id
         )
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT chk_coach_profiles_1 CHECK (rating_score BETWEEN 0 AND 5)
 
 )
 ENGINE = InnoDB
@@ -3531,7 +3548,9 @@ CREATE TABLE courses (
         REFERENCES coach_profiles (
             coach_id
         )
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT chk_courses_1 CHECK (price >= 0 AND total_sessions > 0)
 
 )
 ENGINE = InnoDB
@@ -3630,7 +3649,9 @@ CREATE TABLE bookings (
         REFERENCES courts (
             court_id
         )
-        ON DELETE RESTRICT
+        ON DELETE RESTRICT,
+
+    CONSTRAINT chk_bookings_1 CHECK (end_time > start_time)
 
 )
 ENGINE = InnoDB
@@ -3731,7 +3752,9 @@ CREATE TABLE course_enrollments (
         REFERENCES orders (
             order_id
         )
-        ON DELETE SET NULL
+        ON DELETE SET NULL,
+
+    CONSTRAINT chk_course_enrollments_1 CHECK (remaining_sessions >= 0)
 
 )
 ENGINE = InnoDB
@@ -3820,6 +3843,13 @@ CREATE TABLE session_schedules (
 ENGINE = InnoDB
 DEFAULT CHARSET = utf8mb4
 COLLATE = utf8mb4_unicode_ci;
+
+
+-- Complete the forward reference after bookings has been created.
+ALTER TABLE orders
+    ADD CONSTRAINT fk_order_booking
+    FOREIGN KEY (linked_booking_id) REFERENCES bookings (booking_id)
+    ON DELETE SET NULL;
 
 
 /* ============================================================
@@ -3957,14 +3987,28 @@ VALUES
 
 
 /* ============================================================
-   44. FINAL FOREIGN KEY CHECK
+   45. RESTORE SESSION SETTINGS
    ============================================================ */
 
-SET FOREIGN_KEY_CHECKS = 1;
+SET SESSION FOREIGN_KEY_CHECKS = @zosan_previous_fk_checks;
+SET SESSION SQL_MODE = @zosan_previous_sql_mode;
 
 
 /* ============================================================
-   45. BASIC VERIFICATION
+   46. BASIC VERIFICATION
    ============================================================ */
+
+CREATE TABLE IF NOT EXISTS order_checkout_requests (
+    user_id INT UNSIGNED NOT NULL,
+    request_key VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    request_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    order_id BIGINT UNSIGNED NOT NULL,
+    response_json JSON NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, request_key),
+    KEY idx_checkout_order (order_id),
+    CONSTRAINT fk_checkout_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_checkout_order FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SHOW TABLES;

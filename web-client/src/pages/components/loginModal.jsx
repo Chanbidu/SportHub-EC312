@@ -569,7 +569,7 @@ export default function AuthModal({ isOpen, onClose }) {
                       <span>Hoặc tiếp tục với</span>
                     </div>
                     <div
-                      className="zosan-google-button-wrapper"
+                      className="SportHub-google-button-wrapper"
                       style={{
                         position: "relative",
                         width: "100%",
@@ -578,7 +578,7 @@ export default function AuthModal({ isOpen, onClose }) {
                     >
                       <button
                         type="button"
-                        className="zosan-google-button"
+                        className="SportHub-google-button"
                         onClick={handleGoogleButtonClick}
                         disabled={isLoading}
                         aria-label="Đăng nhập với Google"

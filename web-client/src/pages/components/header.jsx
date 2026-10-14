@@ -19,14 +19,14 @@ import "../style/homepage/navbar.css";
 const AUTH_ME_API = "/api/auth/me";
 const AUTH_LOGOUT_API = "/api/auth/logout";
 
-const THEME_STORAGE_KEY = "zosan_theme";
-const LANGUAGE_STORAGE_KEY = "zosan_language";
+const THEME_STORAGE_KEY = "SportHub_theme";
+const LANGUAGE_STORAGE_KEY = "SportHub_language";
 
-const AUTH_EVENT = "zosan:auth-change";
-const LANGUAGE_EVENT = "zosan:language-change";
-const THEME_EVENT = "zosan:theme-change";
+const AUTH_EVENT = "SportHub:auth-change";
+const LANGUAGE_EVENT = "SportHub:language-change";
+const THEME_EVENT = "SportHub:theme-change";
 
-const OPEN_AUTH_EVENT = "zosan:open-auth";
+const OPEN_AUTH_EVENT = "SportHub:open-auth";
 
 const SCROLL_THRESHOLD = 12;
 
@@ -179,7 +179,7 @@ function getUserInitials(user) {
     return last.slice(0, 2).toUpperCase();
   }
 
-  return "ZS";
+  return "SH";
 }
 
 /* ============================================================
@@ -533,7 +533,7 @@ export default function Header() {
 
     const activeIndex = getActiveNavIndex();
 
-    const links = nav.querySelectorAll(".zosan-nav-link");
+    const links = nav.querySelectorAll(".SportHub-nav-link");
 
     if (activeIndex < 0 || !links[activeIndex]) {
       indicator.style.opacity = "0";
@@ -582,7 +582,7 @@ export default function Header() {
 
       resizeObserver.observe(navRef.current);
 
-      navRef.current.querySelectorAll(".zosan-nav-link").forEach((link) => {
+      navRef.current.querySelectorAll(".SportHub-nav-link").forEach((link) => {
         resizeObserver.observe(link);
       });
     }
@@ -762,7 +762,7 @@ export default function Header() {
      ========================================================== */
 
   const headerClassName = [
-    "zosan-header",
+    "SportHub-header",
 
     isHome ? "is-home" : "is-other-page",
 
@@ -782,37 +782,37 @@ export default function Header() {
   return (
     <>
       <header className={headerClassName}>
-        <div className="zosan-header-inner">
+        <div className="SportHub-header-inner">
           {/* ================================================
               LOGO
           ================================================= */}
 
           <Link
             to="/"
-            className="zosan-brand"
+            className="SportHub-brand"
             aria-label="SportHub"
             onClick={() => setIsMobileMenuOpen(false)}
           >
-            <span className="zosan-brand-mark">
+            <span className="SportHub-brand-mark">
               <img
                 src="/logo.png"
                 alt="SportHub"
-                className="zosan-logo"
+                className="SportHub-logo"
                 draggable="false"
               />
             </span>
 
-            <span className="zosan-brand-name">SportHub</span>
+            <span className="SportHub-brand-name">SportHub</span>
           </Link>
 
           {/* ================================================
               DESKTOP NAV
           ================================================= */}
 
-          <nav ref={navRef} className="zosan-nav" aria-label="Điều hướng chính">
+          <nav ref={navRef} className="SportHub-nav" aria-label="Điều hướng chính">
             <span
               ref={indicatorRef}
-              className="zosan-nav-indicator"
+              className="SportHub-nav-indicator"
               aria-hidden="true"
             />
 
@@ -822,7 +822,7 @@ export default function Header() {
                 to={item.path}
                 end={item.end === true}
                 className={({ isActive }) =>
-                  ["zosan-nav-link", isActive ? "is-active" : ""]
+                  ["SportHub-nav-link", isActive ? "is-active" : ""]
                     .filter(Boolean)
                     .join(" ")
                 }
@@ -831,7 +831,7 @@ export default function Header() {
                 onMouseLeave={updateIndicator}
                 onBlur={updateIndicator}
               >
-                <span className="zosan-nav-link-text">
+                <span className="SportHub-nav-link-text">
                   {getNavigationLabel(item, language)}
                 </span>
               </NavLink>
@@ -842,12 +842,12 @@ export default function Header() {
               RIGHT ACTIONS
           ================================================= */}
 
-          <div className="zosan-header-actions">
+          <div className="SportHub-header-actions">
             {/* LANGUAGE */}
 
             <button
               type="button"
-              className="zosan-language-button"
+              className="SportHub-language-button"
               onClick={handleLanguageToggle}
               aria-label={
                 language === "vi"
@@ -862,7 +862,7 @@ export default function Header() {
             </button>
 
             {/* CART */}
-            <div className="zosan-header-cart">
+            <div className="SportHub-header-cart">
               <CartButton
                 showLabel={false}
                 showPreview={true}
@@ -878,7 +878,7 @@ export default function Header() {
             {!isAuthLoading && !user && (
               <button
                 type="button"
-                className="zosan-header-login-button"
+                className="SportHub-header-login-button"
                 onClick={handleOpenLogin}
                 aria-haspopup="dialog"
                 aria-expanded={isLoginModalOpen}
@@ -888,7 +888,7 @@ export default function Header() {
             )}
 
             {!isAuthLoading && user && (
-              <div className="zosan-user-dropdown">
+              <div className="SportHub-user-dropdown">
                 <UserDropdown
                   user={user}
                   onLogout={handleLogout}
@@ -903,11 +903,11 @@ export default function Header() {
 
             <button
               type="button"
-              className="zosan-mobile-menu-button"
+              className="SportHub-mobile-menu-button"
               onClick={() => setIsMobileMenuOpen((current) => !current)}
               aria-label={isMobileMenuOpen ? "Đóng menu" : "Mở menu"}
               aria-expanded={isMobileMenuOpen}
-              aria-controls="zosan-mobile-menu"
+              aria-controls="SportHub-mobile-menu"
             >
               {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -919,17 +919,17 @@ export default function Header() {
         ================================================== */}
 
         <div
-          id="zosan-mobile-menu"
-          className={`zosan-mobile-menu ${isMobileMenuOpen ? "is-open" : ""}`}
+          id="SportHub-mobile-menu"
+          className={`SportHub-mobile-menu ${isMobileMenuOpen ? "is-open" : ""}`}
         >
-          <nav className="zosan-mobile-nav" aria-label="Điều hướng di động">
+          <nav className="SportHub-mobile-nav" aria-label="Điều hướng di động">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.path}
                 to={item.path}
                 end={item.end === true}
                 className={({ isActive }) =>
-                  ["zosan-mobile-nav-link", isActive ? "is-active" : ""]
+                  ["SportHub-mobile-nav-link", isActive ? "is-active" : ""]
                     .filter(Boolean)
                     .join(" ")
                 }
@@ -937,7 +937,7 @@ export default function Header() {
               >
                 <span>{getNavigationLabel(item, language)}</span>
 
-                <ChevronDown size={15} className="zosan-mobile-nav-arrow" />
+                <ChevronDown size={15} className="SportHub-mobile-nav-arrow" />
               </NavLink>
             ))}
           </nav>
@@ -946,10 +946,10 @@ export default function Header() {
               MOBILE ACCOUNT
           ================================================= */}
 
-          <div className="zosan-mobile-account">
+          <div className="SportHub-mobile-account">
             {user ? (
-              <div className="zosan-mobile-user-summary">
-                <div className="zosan-mobile-user-avatar">
+              <div className="SportHub-mobile-user-summary">
+                <div className="SportHub-mobile-user-avatar">
                   {user.avatar_url ? (
                     <img src={user.avatar_url} alt="" />
                   ) : (
@@ -957,7 +957,7 @@ export default function Header() {
                   )}
                 </div>
 
-                <div className="zosan-mobile-user-info">
+                <div className="SportHub-mobile-user-info">
                   <strong>{getUserFullName(user)}</strong>
 
                   <span>{user.email || ""}</span>
@@ -966,7 +966,7 @@ export default function Header() {
             ) : (
               <button
                 type="button"
-                className="zosan-mobile-login-button"
+                className="SportHub-mobile-login-button"
                 onClick={handleOpenLogin}
               >
                 <span>{language === "en" ? "Sign in" : "Đăng nhập"}</span>
@@ -982,7 +982,7 @@ export default function Header() {
         {isMobileMenuOpen && (
           <button
             type="button"
-            className="zosan-mobile-backdrop"
+            className="SportHub-mobile-backdrop"
             aria-label="Đóng menu"
             onClick={() => setIsMobileMenuOpen(false)}
           />

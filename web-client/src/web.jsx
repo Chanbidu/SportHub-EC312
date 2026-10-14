@@ -6,7 +6,7 @@ import AdminLayout from './layout/AdminLayout';
 import DashboardAdmin from './pages/admin/DashboardAdmin';
 import AdminProducts from './pages/admin/Products';
 import AdminBookingPayments from './pages/admin/BookingPayments';
-
+import AdminCommunityPosts from "./pages/admin/CommunityPosts.jsx";
 
 // Import của User
 import Home from "./pages/home.jsx";
@@ -14,7 +14,7 @@ import About from "./pages/about.jsx";
 import RedirectPage from "./pages/redirect.jsx";
 import Profile from "./pages/profile.jsx";
 import Settings from "./pages/settings.jsx";
-import Products from "./pages/products/Products.jsx"; // Giữ nguyên Products của user
+import Products from "./pages/products/Products.jsx";
 import ProductDetail from "./pages/products/ProductDetail.jsx";
 import Cart from "./pages/products/Cart.jsx";
 import Checkout from "./pages/products/Checkout.jsx";
@@ -23,6 +23,12 @@ import PaymentResult from "./pages/products/PaymentResult.jsx";
 import Chatbox from "./pages/components/ChatBox.jsx";
 import Courts from "./pages/courts/Courts.jsx";
 import OwnerCourts from "./pages/courts/OwnerCourts.jsx";
+
+// Import của Community
+import CommunityFeed from "./pages/community/CommunityFeed.jsx";
+import CommunityPostDetail from "./pages/community/CommunityPostDetail.jsx";
+import CommunityWrite from "./pages/community/CommunityWrite.jsx";
+import CommunityMyPosts from "./pages/community/CommunityMyPosts.jsx";
 
 export default function Web() {
   return (
@@ -43,22 +49,32 @@ export default function Web() {
       <Route path="/payment-result" element={<PaymentResult />} />
       <Route path="/chat" element={<Chatbox />} />
 
-      {/* === CÁC ROUTE CỦA ADMIN  === */}
+      {/* === CÁC ROUTE CỦA COMMUNITY === */}
+      <Route path="/community" element={<CommunityFeed />} />
+      <Route path="/community/write" element={<CommunityWrite />} />
+      <Route path="/community/my-posts" element={<CommunityMyPosts />} />
+      <Route path="/community/edit/:id" element={<CommunityWrite />} />
+      <Route path="/community/posts/:id" element={<CommunityPostDetail />} />
+
+      {/* === CÁC ROUTE CỦA ADMIN === */}
       <Route path="/admin" element={
         <AdminLayout>
           <DashboardAdmin />
         </AdminLayout>
       } />
-
       <Route path="/admin/products" element={
         <AdminLayout>
           <AdminProducts /> 
         </AdminLayout>
       } />
-
       <Route path="/admin/booking-payments" element={
         <AdminLayout>
           <AdminBookingPayments />
+        </AdminLayout>
+      } />
+      <Route path="/admin/community" element={
+        <AdminLayout>
+          <AdminCommunityPosts />
         </AdminLayout>
       } />
     </Routes>

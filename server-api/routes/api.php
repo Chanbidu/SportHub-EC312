@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * ============================================================
- * ZoSan API Router
+ * SportHub API Router
  * ============================================================
  *
  * Browser
@@ -25,7 +25,7 @@ declare(strict_types=1);
  * ============================================================ */
 
 /*
- * ZoSan hiện chạy chủ yếu qua:
+ * SportHub hiện chạy chủ yếu qua:
  *
  * http://localhost
  *
@@ -74,7 +74,7 @@ header(
 );
 
 header(
-    'Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With'
+    'Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-CSRF-Token'
 );
 
 header(
@@ -215,7 +215,7 @@ class APIRouter
         ];
         if (!in_array($uri, $independentRoutes, true)) {
             if (session_status() === PHP_SESSION_NONE && !session_start()) {
-                zosanAuthError('Không thể mở phiên đăng nhập.', 500);
+                SportHubAuthError('Không thể mở phiên đăng nhập.', 500);
             }
             if ($uri === 'admin' || str_starts_with($uri, 'admin/')) {
                 requireAdmin();
@@ -418,7 +418,7 @@ class APIRouter
 
         $this->sendError(
             404,
-            "404 Not Found - Endpoint '{$uri}' không tồn tại trong hệ thống ZoSan."
+            "404 Not Found - Endpoint '{$uri}' không tồn tại trong hệ thống SportHub."
         );
     }
 
@@ -1401,6 +1401,219 @@ $router->add('DELETE', 'admin/coupons/{identifier}', [
  * DISPATCH
  * ============================================================ */
 
+// ============================================================
+// COMMUNITY
+// ============================================================
+
+$router->add(
+    'GET',
+    'community/categories',
+    [
+        'file' => 'CommunityController.php',
+        'class' => 'CommunityController',
+        'method' => 'categories',
+    ]
+);
+
+$router->add(
+    'GET',
+    'community/posts',
+    [
+        'file' => 'CommunityController.php',
+        'class' => 'CommunityController',
+        'method' => 'index',
+    ]
+);
+
+$router->add(
+    'GET',
+    'community/posts/{id}',
+    [
+        'file' => 'CommunityController.php',
+        'class' => 'CommunityController',
+        'method' => 'show',
+    ]
+);
+// ============================================================
+// ADMIN COMMUNITY
+// ============================================================
+
+$router->add(
+    'GET',
+    'admin/community/csrf',
+    [
+        'file' => 'AdminCommunityController.php',
+        'class' => 'AdminCommunityController',
+        'method' => 'csrf',
+    ]
+);
+
+$router->add(
+    'GET',
+    'admin/community/posts',
+    [
+        'file' => 'AdminCommunityController.php',
+        'class' => 'AdminCommunityController',
+        'method' => 'index',
+    ]
+);
+
+$router->add(
+    'PUT',
+    'admin/community/posts/{id}/status',
+    [
+        'file' => 'AdminCommunityController.php',
+        'class' => 'AdminCommunityController',
+        'method' => 'updateStatus',
+    ]
+);
+
+$router->add(
+    'DELETE',
+    'admin/community/posts/{id}',
+    [
+        'file' => 'AdminCommunityController.php',
+        'class' => 'AdminCommunityController',
+        'method' => 'destroy',
+    ]
+);
+// COMMUNITY: USER ACTIONS
+
+$router->add(
+    'GET',
+    'community/csrf',
+    [
+        'file' => 'CommunityAuthorController.php',
+        'class' => 'CommunityAuthorController',
+        'method' => 'csrf',
+    ]
+);
+
+$router->add(
+    'POST',
+    'community/posts',
+    [
+        'file' => 'CommunityAuthorController.php',
+        'class' => 'CommunityAuthorController',
+        'method' => 'store',
+    ]
+);
+
+$router->add(
+    'GET',
+    'community/my-posts',
+    [
+        'file' => 'CommunityAuthorController.php',
+        'class' => 'CommunityAuthorController',
+        'method' => 'mine',
+    ]
+);
+$router->add(
+    'GET',
+    'community/my-posts/{id}',
+    [
+        'file' => 'CommunityAuthorController.php',
+        'class' => 'CommunityAuthorController',
+        'method' => 'edit',
+    ]
+);
+
+$router->add(
+    'PUT',
+    'community/posts/{id}',
+    [
+        'file' => 'CommunityAuthorController.php',
+        'class' => 'CommunityAuthorController',
+        'method' => 'update',
+    ]
+);
+
+$router->add(
+    'DELETE',
+    'community/posts/{id}',
+    [
+        'file' => 'CommunityAuthorController.php',
+        'class' => 'CommunityAuthorController',
+        'method' => 'destroy',
+    ]
+);
+// COMMUNITY: LIKES
+
+$router->add(
+    'GET',
+    'community/posts/{id}/likes',
+    [
+        'file' => 'CommunityLikeController.php',
+        'class' => 'CommunityLikeController',
+        'method' => 'show',
+    ]
+);
+
+$router->add(
+    'PUT',
+    'community/posts/{id}/like',
+    [
+        'file' => 'CommunityLikeController.php',
+        'class' => 'CommunityLikeController',
+        'method' => 'like',
+    ]
+);
+
+$router->add(
+    'DELETE',
+    'community/posts/{id}/like',
+    [
+        'file' => 'CommunityLikeController.php',
+        'class' => 'CommunityLikeController',
+        'method' => 'unlike',
+    ]
+);
+// COMMUNITY: COMMENTS
+
+$router->add(
+    'GET',
+    'community/posts/{id}/comments',
+    [
+        'file' => 'CommunityCommentController.php',
+        'class' => 'CommunityCommentController',
+        'method' => 'index',
+    ]
+);
+
+$router->add(
+    'POST',
+    'community/posts/{id}/comments',
+    [
+        'file' => 'CommunityCommentController.php',
+        'class' => 'CommunityCommentController',
+        'method' => 'store',
+    ]
+);
+
+$router->add(
+    'PUT',
+    'community/comments/{id}',
+    [
+        'file' => 'CommunityCommentController.php',
+        'class' => 'CommunityCommentController',
+        'method' => 'update',
+    ]
+);
+
+$router->add(
+    'DELETE',
+    'community/comments/{id}',
+    [
+        'file' => 'CommunityCommentController.php',
+        'class' => 'CommunityCommentController',
+        'method' => 'destroy',
+    ]
+);
+$router->add('POST', 'community/images', [
+    'file' => 'CommunityUploadController.php',
+    'class' => 'CommunityUploadController',
+    'method' => 'upload',
+]);
 $router->dispatch(
     $method,
     $request_uri

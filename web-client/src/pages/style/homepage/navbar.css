@@ -7,48 +7,48 @@
    ============================================================ */
 
 :root {
-  --zosan-navbar-height: 72px;
+  --SportHub-navbar-height: 72px;
 
-  --zosan-light-bg: rgba(255, 255, 255, 0.97);
-  --zosan-light-solid: #ffffff;
-  --zosan-light-text: #05102b;
-  --zosan-light-muted: #64748b;
-  --zosan-light-border: rgba(5, 16, 43, 0.09);
-  --zosan-light-hover: rgba(5, 16, 43, 0.055);
-  --zosan-light-accent: #05102b;
+  --SportHub-light-bg: rgba(255, 255, 255, 0.97);
+  --SportHub-light-solid: #ffffff;
+  --SportHub-light-text: #05102b;
+  --SportHub-light-muted: #64748b;
+  --SportHub-light-border: rgba(5, 16, 43, 0.09);
+  --SportHub-light-hover: rgba(5, 16, 43, 0.055);
+  --SportHub-light-accent: #05102b;
 
-  --zosan-dark-bg: rgba(16, 26, 45, 0.98);
-  --zosan-dark-solid: #101a2d;
-  --zosan-dark-text: #ffffff;
-  --zosan-dark-muted: rgba(255, 255, 255, 0.72);
-  --zosan-dark-border: rgba(255, 255, 255, 0.1);
-  --zosan-dark-hover: rgba(255, 255, 255, 0.07);
-  --zosan-dark-accent: #ffffff;
+  --SportHub-dark-bg: rgba(16, 26, 45, 0.98);
+  --SportHub-dark-solid: #101a2d;
+  --SportHub-dark-text: #ffffff;
+  --SportHub-dark-muted: rgba(255, 255, 255, 0.72);
+  --SportHub-dark-border: rgba(255, 255, 255, 0.1);
+  --SportHub-dark-hover: rgba(255, 255, 255, 0.07);
+  --SportHub-dark-accent: #ffffff;
 
-  --zosan-light-shadow: 0 8px 28px rgba(5, 16, 43, 0.09);
+  --SportHub-light-shadow: 0 8px 28px rgba(5, 16, 43, 0.09);
 
-  --zosan-dark-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  --SportHub-dark-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
 }
 /* ============================================================
    2. HEADER BASE
    ============================================================ */
 
-.zosan-header {
-  --header-bg: var(--zosan-light-bg);
+.SportHub-header {
+  --header-bg: var(--SportHub-light-bg);
 
-  --header-solid: var(--zosan-light-solid);
+  --header-solid: var(--SportHub-light-solid);
 
-  --header-text: var(--zosan-light-text);
+  --header-text: var(--SportHub-light-text);
 
-  --header-muted: var(--zosan-light-muted);
+  --header-muted: var(--SportHub-light-muted);
 
-  --header-border: var(--zosan-light-border);
+  --header-border: var(--SportHub-light-border);
 
-  --header-hover: var(--zosan-light-hover);
+  --header-hover: var(--SportHub-light-hover);
 
-  --header-accent: var(--zosan-light-accent);
+  --header-accent: var(--SportHub-light-accent);
 
-  --header-shadow: var(--zosan-light-shadow);
+  --header-shadow: var(--SportHub-light-shadow);
 
   position: fixed;
 
@@ -57,7 +57,7 @@
   right: 0;
 
   width: 100%;
-  height: var(--zosan-navbar-height);
+  height: var(--SportHub-navbar-height);
 
   z-index: 3000;
 
@@ -90,44 +90,44 @@
    3. HEADER THEME - LIGHT
    ============================================================ */
 
-.zosan-header.theme-light {
-  --header-bg: var(--zosan-light-bg);
+.SportHub-header.theme-light {
+  --header-bg: var(--SportHub-light-bg);
 
-  --header-solid: var(--zosan-light-solid);
+  --header-solid: var(--SportHub-light-solid);
 
-  --header-text: var(--zosan-light-text);
+  --header-text: var(--SportHub-light-text);
 
-  --header-muted: var(--zosan-light-muted);
+  --header-muted: var(--SportHub-light-muted);
 
-  --header-border: var(--zosan-light-border);
+  --header-border: var(--SportHub-light-border);
 
-  --header-hover: var(--zosan-light-hover);
+  --header-hover: var(--SportHub-light-hover);
 
-  --header-accent: var(--zosan-light-accent);
+  --header-accent: var(--SportHub-light-accent);
 
-  --header-shadow: var(--zosan-light-shadow);
+  --header-shadow: var(--SportHub-light-shadow);
 }
 
 /* ============================================================
    4. HEADER THEME - DARK
    ============================================================ */
 
-.zosan-header.theme-dark {
-  --header-bg: var(--zosan-dark-bg);
+.SportHub-header.theme-dark {
+  --header-bg: var(--SportHub-dark-bg);
 
-  --header-solid: var(--zosan-dark-solid);
+  --header-solid: var(--SportHub-dark-solid);
 
-  --header-text: var(--zosan-dark-text);
+  --header-text: var(--SportHub-dark-text);
 
-  --header-muted: var(--zosan-dark-muted);
+  --header-muted: var(--SportHub-dark-muted);
 
-  --header-border: var(--zosan-dark-border);
+  --header-border: var(--SportHub-dark-border);
 
-  --header-hover: var(--zosan-dark-hover);
+  --header-hover: var(--SportHub-dark-hover);
 
-  --header-accent: var(--zosan-dark-accent);
+  --header-accent: var(--SportHub-dark-accent);
 
-  --header-shadow: var(--zosan-dark-shadow);
+  --header-shadow: var(--SportHub-dark-shadow);
 }
 
 /* ============================================================
@@ -140,7 +140,7 @@
    - Không phụ thuộc light/dark
    ============================================================ */
 
-.zosan-header.is-home.is-top {
+.SportHub-header.is-home.is-top {
   --header-bg: transparent;
 
   --header-solid: #101a2d;
@@ -174,7 +174,7 @@
    6. HOME - SCROLLED
    ============================================================ */
 
-.zosan-header.is-home.is-scrolled {
+.SportHub-header.is-home.is-scrolled {
   background: var(--header-bg);
 
   color: var(--header-text);
@@ -192,7 +192,7 @@
    7. OTHER PAGES
    ============================================================ */
 
-.zosan-header.is-other-page {
+.SportHub-header.is-other-page {
   background: var(--header-bg);
 
   color: var(--header-text);
@@ -211,8 +211,8 @@
    Other pages must NEVER inherit Home top white mode.
    ============================================================ */
 
-.zosan-header.is-other-page,
-.zosan-header.is-other-page.is-top {
+.SportHub-header.is-other-page,
+.SportHub-header.is-other-page.is-top {
   --header-bg: var(--header-bg);
 
   --header-text: var(--header-text);
@@ -234,10 +234,10 @@
    9. GLOBAL BOX SIZING INSIDE HEADER
    ============================================================ */
 
-.zosan-header,
-.zosan-header *,
-.zosan-header *::before,
-.zosan-header *::after {
+.SportHub-header,
+.SportHub-header *,
+.SportHub-header *::before,
+.SportHub-header *::after {
   box-sizing: border-box;
 }
 
@@ -245,7 +245,7 @@
    10. HEADER INNER
    ============================================================ */
 
-.zosan-header-inner {
+.SportHub-header-inner {
   width: min(1400px, calc(100% - 40px));
 
   height: 100%;
@@ -267,7 +267,7 @@
    11. BRAND
    ============================================================ */
 
-.zosan-brand {
+.SportHub-brand {
   position: relative;
 
   z-index: 3010;
@@ -297,15 +297,15 @@
     opacity 0.2s ease;
 }
 
-.zosan-brand:hover,
-.zosan-brand:focus,
-.zosan-brand:visited {
+.SportHub-brand:hover,
+.SportHub-brand:focus,
+.SportHub-brand:visited {
   color: var(--header-text);
 
   text-decoration: none;
 }
 
-.zosan-brand:focus-visible {
+.SportHub-brand:focus-visible {
   outline: 2px solid var(--header-accent);
 
   outline-offset: 4px;
@@ -317,7 +317,7 @@
    12. BRAND MARK
    ============================================================ */
 
-.zosan-brand-mark {
+.SportHub-brand-mark {
   width: 36px;
 
   height: 36px;
@@ -355,7 +355,7 @@
    13. LOGO
    ============================================================ */
 
-.zosan-header .zosan-logo {
+.SportHub-header .SportHub-logo {
   display: block;
 
   width: 30px;
@@ -395,7 +395,7 @@
    14. BRAND NAME
    ============================================================ */
 
-.zosan-brand-name {
+.SportHub-brand-name {
   position: relative;
 
   display: inline-flex;
@@ -425,7 +425,7 @@
    15. BRAND UNDERLINE
    ============================================================ */
 
-.zosan-brand-name::after {
+.SportHub-brand-name::after {
   content: "";
 
   position: absolute;
@@ -449,7 +449,7 @@
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.zosan-brand:hover .zosan-brand-name::after {
+.SportHub-brand:hover .SportHub-brand-name::after {
   transform: scaleX(1);
 }
 
@@ -457,7 +457,7 @@
    16. DESKTOP NAV
    ============================================================ */
 
-.zosan-nav {
+.SportHub-nav {
   position: relative;
 
   flex: 1 1 auto;
@@ -483,10 +483,10 @@
    17. MOVING NAV INDICATOR
    ============================================================ */
 
-.zosan-nav-indicator {
+.SportHub-nav-indicator {
   position: absolute;
 
-  /* Indicator được đặt theo tọa độ của .zosan-nav trong Header.jsx. */
+  /* Indicator được đặt theo tọa độ của .SportHub-nav trong Header.jsx. */
 
   left: 0;
 
@@ -518,7 +518,7 @@
    18. NAV LINK
    ============================================================ */
 
-.zosan-nav-link {
+.SportHub-nav-link {
   position: relative;
 
   z-index: 1;
@@ -564,14 +564,14 @@
     opacity 0.18s ease;
 }
 
-.zosan-nav-link:visited {
+.SportHub-nav-link:visited {
   color: var(--header-text);
 
   text-decoration: none;
 }
 
-.zosan-nav-link:hover,
-.zosan-nav-link:focus-visible {
+.SportHub-nav-link:hover,
+.SportHub-nav-link:focus-visible {
   color: var(--header-text);
 
   opacity: 1;
@@ -579,7 +579,7 @@
   text-decoration: none;
 }
 
-.zosan-nav-link:focus-visible {
+.SportHub-nav-link:focus-visible {
   outline: 2px solid var(--header-accent);
 
   outline-offset: 3px;
@@ -591,7 +591,7 @@
    19. NAV TEXT
    ============================================================ */
 
-.zosan-nav-link-text {
+.SportHub-nav-link-text {
   display: inline-block;
 
   padding: 6px 0;
@@ -599,10 +599,10 @@
 
 /*
  * Không sử dụng underline riêng trên từng nav item.
- * Indicator duy nhất ở .zosan-nav-indicator sẽ chạy.
+ * Indicator duy nhất ở .SportHub-nav-indicator sẽ chạy.
  */
 
-.zosan-nav-link-text::after {
+.SportHub-nav-link-text::after {
   content: none !important;
 }
 
@@ -610,12 +610,12 @@
    20. ACTIVE
    ============================================================ */
 
-.zosan-nav-link.is-active {
+.SportHub-nav-link.is-active {
   opacity: 1;
 
   /*
    * Giữ nguyên font-weight ở mọi trạng thái.
-   * Header.jsx đo chính .zosan-nav-link bằng
+   * Header.jsx đo chính .SportHub-nav-link bằng
    * getBoundingClientRect(), vì vậy active không được
    * làm thay đổi kích thước anchor.
    */
@@ -625,7 +625,7 @@
 /*
  * Tạo cảm giác active đậm hơn mà không đổi kích thước layout.
  */
-.zosan-nav-link.is-active .zosan-nav-link-text {
+.SportHub-nav-link.is-active .SportHub-nav-link-text {
   font-weight: 650;
 
   text-shadow:
@@ -637,7 +637,7 @@
    21. HEADER ACTIONS
    ============================================================ */
 
-.zosan-header-actions {
+.SportHub-header-actions {
   position: relative;
 
   z-index: 3010;
@@ -661,7 +661,7 @@
    22. LANGUAGE
    ============================================================ */
 
-.zosan-language-button {
+.SportHub-language-button {
   width: auto;
 
   min-width: 42px;
@@ -704,13 +704,13 @@
     color 0.18s ease;
 }
 
-.zosan-language-button:hover {
+.SportHub-language-button:hover {
   background: var(--header-hover);
 
   border-color: var(--header-border);
 }
 
-.zosan-language-button:focus-visible {
+.SportHub-language-button:focus-visible {
   outline: 2px solid var(--header-accent);
 
   outline-offset: 2px;
@@ -720,7 +720,7 @@
    23. USER DROPDOWN WRAPPER
    ============================================================ */
 
-.zosan-user-dropdown {
+.SportHub-user-dropdown {
   position: relative;
 
   z-index: 3020;
@@ -740,7 +740,7 @@
    24. MOBILE BUTTON
    ============================================================ */
 
-.zosan-mobile-menu-button {
+.SportHub-mobile-menu-button {
   display: none;
 
   width: 40px;
@@ -777,15 +777,15 @@
     transform 0.15s ease;
 }
 
-.zosan-mobile-menu-button:hover {
+.SportHub-mobile-menu-button:hover {
   background: var(--header-hover);
 }
 
-.zosan-mobile-menu-button:active {
+.SportHub-mobile-menu-button:active {
   transform: scale(0.96);
 }
 
-.zosan-mobile-menu-button:focus-visible {
+.SportHub-mobile-menu-button:focus-visible {
   outline: 2px solid var(--header-accent);
 
   outline-offset: 2px;
@@ -795,10 +795,10 @@
    25. MOBILE MENU
    ============================================================ */
 
-.zosan-mobile-menu {
+.SportHub-mobile-menu {
   position: fixed;
 
-  top: calc(var(--zosan-navbar-height) + 8px);
+  top: calc(var(--SportHub-navbar-height) + 8px);
 
   left: 10px;
 
@@ -806,7 +806,7 @@
 
   z-index: 3050;
 
-  max-height: calc(100vh - var(--zosan-navbar-height) - 20px);
+  max-height: calc(100vh - var(--SportHub-navbar-height) - 20px);
 
   overflow-y: auto;
 
@@ -836,7 +836,7 @@
     transform 0.2s ease;
 }
 
-.zosan-mobile-menu.is-open {
+.SportHub-mobile-menu.is-open {
   opacity: 1;
 
   visibility: visible;
@@ -850,7 +850,7 @@
    26. MOBILE NAV
    ============================================================ */
 
-.zosan-mobile-nav {
+.SportHub-mobile-nav {
   display: flex;
 
   flex-direction: column;
@@ -862,7 +862,7 @@
   padding: 0;
 }
 
-.zosan-mobile-nav-link {
+.SportHub-mobile-nav-link {
   position: relative;
 
   min-height: 48px;
@@ -900,9 +900,9 @@
     color 0.18s ease;
 }
 
-.zosan-mobile-nav-link:hover,
-.zosan-mobile-nav-link:focus-visible,
-.zosan-mobile-nav-link.is-active {
+.SportHub-mobile-nav-link:hover,
+.SportHub-mobile-nav-link:focus-visible,
+.SportHub-mobile-nav-link.is-active {
   background: var(--header-hover);
 
   color: var(--header-text);
@@ -912,7 +912,7 @@
   outline: none;
 }
 
-.zosan-mobile-nav-link.is-active::before {
+.SportHub-mobile-nav-link.is-active::before {
   content: "";
 
   position: absolute;
@@ -930,7 +930,7 @@
   background: var(--header-accent);
 }
 
-.zosan-mobile-nav-arrow {
+.SportHub-mobile-nav-arrow {
   flex: 0 0 auto;
 
   opacity: 0.45;
@@ -942,7 +942,7 @@
    27. MOBILE ACCOUNT
    ============================================================ */
 
-.zosan-mobile-account {
+.SportHub-mobile-account {
   margin: 10px 0 0;
 
   padding: 10px 0 0;
@@ -950,7 +950,7 @@
   border-top: 1px solid var(--header-border);
 }
 
-.zosan-mobile-user-summary {
+.SportHub-mobile-user-summary {
   display: flex;
 
   align-items: center;
@@ -964,7 +964,7 @@
   background: var(--header-hover);
 }
 
-.zosan-mobile-user-avatar {
+.SportHub-mobile-user-avatar {
   width: 40px;
 
   height: 40px;
@@ -996,7 +996,7 @@
   font-weight: 800;
 }
 
-.zosan-mobile-user-avatar img {
+.SportHub-mobile-user-avatar img {
   display: block;
 
   width: 100%;
@@ -1012,7 +1012,7 @@
   border-radius: 50%;
 }
 
-.zosan-mobile-user-info {
+.SportHub-mobile-user-info {
   min-width: 0;
 
   display: flex;
@@ -1022,7 +1022,7 @@
   gap: 3px;
 }
 
-.zosan-mobile-user-info strong {
+.SportHub-mobile-user-info strong {
   display: block;
 
   color: var(--header-text);
@@ -1040,7 +1040,7 @@
   text-overflow: ellipsis;
 }
 
-.zosan-mobile-user-info span {
+.SportHub-mobile-user-info span {
   display: block;
 
   color: var(--header-muted);
@@ -1060,7 +1060,7 @@
    28. MOBILE LOGIN
    ============================================================ */
 
-.zosan-mobile-login-button {
+.SportHub-mobile-login-button {
   width: 100%;
 
   height: 44px;
@@ -1094,7 +1094,7 @@
    29. MOBILE BACKDROP
    ============================================================ */
 
-.zosan-mobile-backdrop {
+.SportHub-mobile-backdrop {
   position: fixed;
 
   inset: 0;
@@ -1120,24 +1120,24 @@
    30. HOME TOP FORCE WHITE
    ============================================================ */
 
-.zosan-header.is-home.is-top .zosan-brand,
-.zosan-header.is-home.is-top .zosan-brand-name,
-.zosan-header.is-home.is-top .zosan-nav-link,
-.zosan-header.is-home.is-top .zosan-language-button,
-.zosan-header.is-home.is-top .zosan-user-dropdown,
-.zosan-header.is-home.is-top .zosan-mobile-menu-button {
+.SportHub-header.is-home.is-top .SportHub-brand,
+.SportHub-header.is-home.is-top .SportHub-brand-name,
+.SportHub-header.is-home.is-top .SportHub-nav-link,
+.SportHub-header.is-home.is-top .SportHub-language-button,
+.SportHub-header.is-home.is-top .SportHub-user-dropdown,
+.SportHub-header.is-home.is-top .SportHub-mobile-menu-button {
   color: #ffffff !important;
 }
 
-.zosan-header.is-home.is-top .zosan-brand-name::after {
+.SportHub-header.is-home.is-top .SportHub-brand-name::after {
   background: #ffffff !important;
 }
 
-.zosan-header.is-home.is-top .zosan-nav-indicator {
+.SportHub-header.is-home.is-top .SportHub-nav-indicator {
   background: #ffffff !important;
 }
 
-.zosan-header.is-home.is-top .zosan-language-button:hover {
+.SportHub-header.is-home.is-top .SportHub-language-button:hover {
   background: rgba(255, 255, 255, 0.08);
 
   border-color: rgba(255, 255, 255, 0.2);
@@ -1147,16 +1147,16 @@
    31. OTHER PAGE - LIGHT EXPLICIT
    ============================================================ */
 
-.zosan-header.is-other-page.theme-light .zosan-brand,
-.zosan-header.is-other-page.theme-light .zosan-brand-name,
-.zosan-header.is-other-page.theme-light .zosan-nav-link,
-.zosan-header.is-other-page.theme-light .zosan-language-button,
-.zosan-header.is-other-page.theme-light .zosan-user-dropdown {
+.SportHub-header.is-other-page.theme-light .SportHub-brand,
+.SportHub-header.is-other-page.theme-light .SportHub-brand-name,
+.SportHub-header.is-other-page.theme-light .SportHub-nav-link,
+.SportHub-header.is-other-page.theme-light .SportHub-language-button,
+.SportHub-header.is-other-page.theme-light .SportHub-user-dropdown {
   color: #05102b !important;
 }
 
-.zosan-header.is-other-page.theme-light .zosan-nav-indicator,
-.zosan-header.is-other-page.theme-light .zosan-brand-name::after {
+.SportHub-header.is-other-page.theme-light .SportHub-nav-indicator,
+.SportHub-header.is-other-page.theme-light .SportHub-brand-name::after {
   background: #05102b !important;
 }
 
@@ -1164,16 +1164,16 @@
    32. OTHER PAGE - DARK EXPLICIT
    ============================================================ */
 
-.zosan-header.is-other-page.theme-dark .zosan-brand,
-.zosan-header.is-other-page.theme-dark .zosan-brand-name,
-.zosan-header.is-other-page.theme-dark .zosan-nav-link,
-.zosan-header.is-other-page.theme-dark .zosan-language-button,
-.zosan-header.is-other-page.theme-dark .zosan-user-dropdown {
+.SportHub-header.is-other-page.theme-dark .SportHub-brand,
+.SportHub-header.is-other-page.theme-dark .SportHub-brand-name,
+.SportHub-header.is-other-page.theme-dark .SportHub-nav-link,
+.SportHub-header.is-other-page.theme-dark .SportHub-language-button,
+.SportHub-header.is-other-page.theme-dark .SportHub-user-dropdown {
   color: #ffffff !important;
 }
 
-.zosan-header.is-other-page.theme-dark .zosan-nav-indicator,
-.zosan-header.is-other-page.theme-dark .zosan-brand-name::after {
+.SportHub-header.is-other-page.theme-dark .SportHub-nav-indicator,
+.SportHub-header.is-other-page.theme-dark .SportHub-brand-name::after {
   background: #ffffff !important;
 }
 
@@ -1181,16 +1181,16 @@
    33. HOME + LIGHT AFTER SCROLL
    ============================================================ */
 
-.zosan-header.is-home.is-scrolled.theme-light .zosan-brand,
-.zosan-header.is-home.is-scrolled.theme-light .zosan-brand-name,
-.zosan-header.is-home.is-scrolled.theme-light .zosan-nav-link,
-.zosan-header.is-home.is-scrolled.theme-light .zosan-language-button,
-.zosan-header.is-home.is-scrolled.theme-light .zosan-user-dropdown {
+.SportHub-header.is-home.is-scrolled.theme-light .SportHub-brand,
+.SportHub-header.is-home.is-scrolled.theme-light .SportHub-brand-name,
+.SportHub-header.is-home.is-scrolled.theme-light .SportHub-nav-link,
+.SportHub-header.is-home.is-scrolled.theme-light .SportHub-language-button,
+.SportHub-header.is-home.is-scrolled.theme-light .SportHub-user-dropdown {
   color: #05102b !important;
 }
 
-.zosan-header.is-home.is-scrolled.theme-light .zosan-nav-indicator,
-.zosan-header.is-home.is-scrolled.theme-light .zosan-brand-name::after {
+.SportHub-header.is-home.is-scrolled.theme-light .SportHub-nav-indicator,
+.SportHub-header.is-home.is-scrolled.theme-light .SportHub-brand-name::after {
   background: #05102b !important;
 }
 
@@ -1198,16 +1198,16 @@
    34. HOME + DARK AFTER SCROLL
    ============================================================ */
 
-.zosan-header.is-home.is-scrolled.theme-dark .zosan-brand,
-.zosan-header.is-home.is-scrolled.theme-dark .zosan-brand-name,
-.zosan-header.is-home.is-scrolled.theme-dark .zosan-nav-link,
-.zosan-header.is-home.is-scrolled.theme-dark .zosan-language-button,
-.zosan-header.is-home.is-scrolled.theme-dark .zosan-user-dropdown {
+.SportHub-header.is-home.is-scrolled.theme-dark .SportHub-brand,
+.SportHub-header.is-home.is-scrolled.theme-dark .SportHub-brand-name,
+.SportHub-header.is-home.is-scrolled.theme-dark .SportHub-nav-link,
+.SportHub-header.is-home.is-scrolled.theme-dark .SportHub-language-button,
+.SportHub-header.is-home.is-scrolled.theme-dark .SportHub-user-dropdown {
   color: #ffffff !important;
 }
 
-.zosan-header.is-home.is-scrolled.theme-dark .zosan-nav-indicator,
-.zosan-header.is-home.is-scrolled.theme-dark .zosan-brand-name::after {
+.SportHub-header.is-home.is-scrolled.theme-dark .SportHub-nav-indicator,
+.SportHub-header.is-home.is-scrolled.theme-dark .SportHub-brand-name::after {
   background: #ffffff !important;
 }
 
@@ -1216,19 +1216,19 @@
    ============================================================ */
 
 @media (max-width: 1100px) {
-  .zosan-header-inner {
+  .SportHub-header-inner {
     width: calc(100% - 28px);
 
     gap: 16px;
   }
 
-  .zosan-nav-link {
+  .SportHub-nav-link {
     padding: 0 10px;
 
     font-size: 13px;
   }
 
-  .zosan-brand-name {
+  .SportHub-brand-name {
     font-size: 19px;
   }
 }
@@ -1239,34 +1239,34 @@
 
 @media (max-width: 760px) {
   :root {
-    --zosan-navbar-height: 66px;
+    --SportHub-navbar-height: 66px;
   }
 
-  .zosan-header {
-    height: var(--zosan-navbar-height);
+  .SportHub-header {
+    height: var(--SportHub-navbar-height);
   }
 
-  .zosan-header-inner {
+  .SportHub-header-inner {
     width: calc(100% - 20px);
 
     gap: 8px;
   }
 
-  .zosan-nav {
+  .SportHub-nav {
     display: none;
   }
 
-  .zosan-mobile-menu-button {
+  .SportHub-mobile-menu-button {
     display: inline-flex;
   }
 
-  .zosan-language-button {
+  .SportHub-language-button {
     min-width: 38px;
 
     padding: 0 7px;
   }
 
-  .zosan-brand-mark {
+  .SportHub-brand-mark {
     width: 34px;
 
     height: 34px;
@@ -1282,7 +1282,7 @@
     flex-basis: 34px;
   }
 
-  .zosan-header .zosan-logo {
+  .SportHub-header .SportHub-logo {
     width: 28px;
 
     height: 28px;
@@ -1298,7 +1298,7 @@
     flex-basis: 28px;
   }
 
-  .zosan-brand-name {
+  .SportHub-brand-name {
     font-size: 18px;
   }
 }
@@ -1309,22 +1309,22 @@
 
 @media (max-width: 500px) {
   :root {
-    --zosan-navbar-height: 64px;
+    --SportHub-navbar-height: 64px;
   }
 
-  .zosan-header-inner {
+  .SportHub-header-inner {
     width: calc(100% - 16px);
   }
 
-  .zosan-language-button {
+  .SportHub-language-button {
     display: none;
   }
 
-  .zosan-brand {
+  .SportHub-brand {
     gap: 7px;
   }
 
-  .zosan-brand-mark {
+  .SportHub-brand-mark {
     width: 32px;
 
     height: 32px;
@@ -1340,7 +1340,7 @@
     flex-basis: 32px;
   }
 
-  .zosan-header .zosan-logo {
+  .SportHub-header .SportHub-logo {
     width: 26px;
 
     height: 26px;
@@ -1356,11 +1356,11 @@
     flex-basis: 26px;
   }
 
-  .zosan-brand-name {
+  .SportHub-brand-name {
     font-size: 17px;
   }
 
-  .zosan-mobile-menu {
+  .SportHub-mobile-menu {
     left: 8px;
 
     right: 8px;
@@ -1372,11 +1372,11 @@
    ============================================================ */
 
 @media (max-width: 380px) {
-  .zosan-brand-name {
+  .SportHub-brand-name {
     font-size: 16px;
   }
 
-  .zosan-brand-mark {
+  .SportHub-brand-mark {
     width: 30px;
 
     height: 30px;
@@ -1392,7 +1392,7 @@
     flex-basis: 30px;
   }
 
-  .zosan-header .zosan-logo {
+  .SportHub-header .SportHub-logo {
     width: 24px;
 
     height: 24px;
@@ -1408,7 +1408,7 @@
     flex-basis: 24px;
   }
 
-  .zosan-mobile-menu-button {
+  .SportHub-mobile-menu-button {
     width: 38px;
 
     height: 38px;
@@ -1423,10 +1423,10 @@
    39. REDUCED MOTION
    ============================================================ */
 
-html.reduce-motion .zosan-header,
-html.reduce-motion .zosan-header *,
-html.reduce-motion .zosan-header *::before,
-html.reduce-motion .zosan-header *::after {
+html.reduce-motion .SportHub-header,
+html.reduce-motion .SportHub-header *,
+html.reduce-motion .SportHub-header *::before,
+html.reduce-motion .SportHub-header *::after {
   animation: none !important;
 
   transition: none !important;
@@ -1436,8 +1436,8 @@ html.reduce-motion .zosan-header *::after {
    40. ACCESSIBILITY
    ============================================================ */
 
-.zosan-header a:focus-visible,
-.zosan-header button:focus-visible {
+.SportHub-header a:focus-visible,
+.SportHub-header button:focus-visible {
   outline: 2px solid var(--header-accent);
 
   outline-offset: 3px;
@@ -1448,7 +1448,7 @@ html.reduce-motion .zosan-header *::after {
    ============================================================ */
 
 @media print {
-  .zosan-header {
+  .SportHub-header {
     position: static !important;
 
     height: auto !important;
@@ -1466,21 +1466,21 @@ html.reduce-motion .zosan-header *::after {
     backdrop-filter: none !important;
   }
 
-  .zosan-mobile-menu,
-  .zosan-mobile-backdrop,
-  .zosan-mobile-menu-button {
+  .SportHub-mobile-menu,
+  .SportHub-mobile-backdrop,
+  .SportHub-mobile-menu-button {
     display: none !important;
   }
 }
 /* ZoSan Header - CartButton placement */
-.zosan-header-cart {
+.SportHub-header-cart {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
 }
 
-.zosan-header-cart .zosan-cart-button {
+.SportHub-header-cart .SportHub-cart-button {
   width: 38px;
   min-width: 38px;
   height: 38px;
@@ -1488,12 +1488,12 @@ html.reduce-motion .zosan-header *::after {
   border-radius: 10px;
 }
 
-.zosan-header-cart .zosan-cart-button-label {
+.SportHub-header-cart .SportHub-cart-button-label {
   display: none;
 }
 
 @media (max-width: 900px) {
-  .zosan-header-cart .zosan-cart-preview {
+  .SportHub-header-cart .SportHub-cart-preview {
     right: -8px;
   }
 }

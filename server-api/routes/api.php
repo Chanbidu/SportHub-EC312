@@ -215,7 +215,7 @@ class APIRouter
         ];
         if (!in_array($uri, $independentRoutes, true)) {
             if (session_status() === PHP_SESSION_NONE && !session_start()) {
-                SportHubAuthError('Không thể mở phiên đăng nhập.', 500);
+                zosanAuthError('Không thể mở phiên đăng nhập.', 500);
             }
             if ($uri === 'admin' || str_starts_with($uri, 'admin/')) {
                 requireAdmin();

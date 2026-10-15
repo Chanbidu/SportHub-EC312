@@ -23,7 +23,7 @@ import "../style/homepage/userDropdown.css";
    CONSTANTS
    ========================================================= */
 
-const LANGUAGE_STORAGE_KEY = "SportHub_language";
+const LANGUAGE_STORAGE_KEY = "zosan_language";
 
 /* =========================================================
    MAIN COMPONENT
@@ -94,10 +94,10 @@ export default function UserDropdown({
       setLanguageState(next);
     };
 
-    window.addEventListener("SportHub:language-change", handleLanguageChange);
+    window.addEventListener("zosan:language-change", handleLanguageChange);
 
     return () => {
-      window.removeEventListener("SportHub:language-change", handleLanguageChange);
+      window.removeEventListener("zosan:language-change", handleLanguageChange);
     };
   }, []);
 
@@ -263,10 +263,10 @@ export default function UserDropdown({
     return (
       <button
         type="button"
-        className="SportHub-user-login-button"
+        className="zosan-user-login-button"
         onClick={() => {
           window.dispatchEvent(
-            new CustomEvent("SportHub:open-auth", {
+            new CustomEvent("zosan:open-auth", {
               detail: {
                 mode: "login",
               },
@@ -309,7 +309,7 @@ export default function UserDropdown({
   return (
     <div
       ref={dropdownRef}
-      className={`SportHub-user-dropdown ${isOpen ? "is-open" : ""}`}
+      className={`zosan-user-dropdown ${isOpen ? "is-open" : ""}`}
     >
       {/* ==================================================
           TRIGGER
@@ -318,28 +318,28 @@ export default function UserDropdown({
       <button
         ref={triggerRef}
         type="button"
-        className="SportHub-user-trigger"
+        className="zosan-user-trigger"
         onClick={handleToggle}
         aria-expanded={isOpen}
         aria-haspopup="menu"
         aria-label={ariaLabel}
       >
-        <span className="SportHub-user-avatar">
+        <span className="zosan-user-avatar">
           {avatarUrl && !avatarFailed ? (
             <img
               src={avatarUrl}
               alt=""
-              className="SportHub-user-avatar-image"
+              className="zosan-user-avatar-image"
               onError={() => setAvatarFailed(true)}
             />
           ) : (
-            <span className="SportHub-user-avatar-fallback">
+            <span className="zosan-user-avatar-fallback">
               {initials || "ZS"}
             </span>
           )}
         </span>
 
-        <span className="SportHub-user-trigger-arrow">
+        <span className="zosan-user-trigger-arrow">
           <ChevronDown size={15} strokeWidth={2} />
         </span>
       </button>
@@ -350,7 +350,7 @@ export default function UserDropdown({
 
       {isOpen && (
         <div
-          className="SportHub-user-menu"
+          className="zosan-user-menu"
           role="menu"
           aria-label={language === "en" ? "Account menu" : "Menu tài khoản"}
         >
@@ -358,23 +358,23 @@ export default function UserDropdown({
               PROFILE HEADER
           =============================================== */}
 
-          <div className="SportHub-user-menu-header">
-            <div className="SportHub-user-menu-avatar">
+          <div className="zosan-user-menu-header">
+            <div className="zosan-user-menu-avatar">
               {avatarUrl && !avatarFailed ? (
                 <img
                   src={avatarUrl}
                   alt=""
-                  className="SportHub-user-menu-avatar-image"
+                  className="zosan-user-menu-avatar-image"
                   onError={() => setAvatarFailed(true)}
                 />
               ) : (
-                <span className="SportHub-user-menu-avatar-fallback">
+                <span className="zosan-user-menu-avatar-fallback">
                   {initials || "ZS"}
                 </span>
               )}
             </div>
 
-            <div className="SportHub-user-menu-identity">
+            <div className="zosan-user-menu-identity">
               <strong title={fullName}>{fullName}</strong>
 
               <span title={email}>{email}</span>
@@ -387,9 +387,9 @@ export default function UserDropdown({
               MEMBERSHIP SUMMARY
           =============================================== */}
 
-          <div className="SportHub-user-membership">
-            <div className="SportHub-user-membership-main">
-              <span className="SportHub-user-membership-icon">
+          <div className="zosan-user-membership">
+            <div className="zosan-user-membership-main">
+              <span className="zosan-user-membership-icon">
                 <Crown size={15} strokeWidth={2} />
               </span>
 
@@ -402,7 +402,7 @@ export default function UserDropdown({
               </div>
             </div>
 
-            <div className="SportHub-user-membership-coin">
+            <div className="zosan-user-membership-coin">
               <Coins size={15} strokeWidth={2} />
 
               <strong>{loyaltyCoin.toLocaleString("vi-VN")}</strong>
@@ -413,20 +413,20 @@ export default function UserDropdown({
               MENU ITEMS
           =============================================== */}
 
-          <div className="SportHub-user-menu-section">
+          <div className="zosan-user-menu-section">
             {/* ADMIN DASHBOARD (CHỈ HIỆN KHI LÀ ADMIN) */}
             {user?.role === "admin" && (
               <button
                 type="button"
                 role="menuitem"
-                className="SportHub-user-menu-item"
+                className="zosan-user-menu-item"
                 onClick={() => handleNavigate("/admin")}
               >
-                <span className="SportHub-user-menu-item-icon">
+                <span className="zosan-user-menu-item-icon">
                   <ShieldCheck size={18} />
                 </span>
 
-                <span className="SportHub-user-menu-item-content">
+                <span className="zosan-user-menu-item-content">
                   <strong>
                     {language === "en" ? "Admin Dashboard" : "Trang Quản Trị"}
                   </strong>
@@ -445,14 +445,14 @@ export default function UserDropdown({
             <button
               type="button"
               role="menuitem"
-              className="SportHub-user-menu-item"
+              className="zosan-user-menu-item"
               onClick={() => handleNavigate("/profile")}
             >
-              <span className="SportHub-user-menu-item-icon">
+              <span className="zosan-user-menu-item-icon">
                 <UserRound size={18} />
               </span>
 
-              <span className="SportHub-user-menu-item-content">
+              <span className="zosan-user-menu-item-content">
                 <strong>
                   {language === "en" ? "Profile" : "Hồ sơ cá nhân"}
                 </strong>
@@ -470,14 +470,14 @@ export default function UserDropdown({
             <button
               type="button"
               role="menuitem"
-              className="SportHub-user-menu-item"
+              className="zosan-user-menu-item"
               onClick={() => handleNavigate("/orders")}
             >
-              <span className="SportHub-user-menu-item-icon">
+              <span className="zosan-user-menu-item-icon">
                 <Package size={18} />
               </span>
 
-              <span className="SportHub-user-menu-item-content">
+              <span className="zosan-user-menu-item-content">
                 <strong>
                   {language === "en" ? "My Orders" : "Đơn hàng của tôi"}
                 </strong>
@@ -495,20 +495,20 @@ export default function UserDropdown({
             <button
               type="button"
               role="menuitem"
-              className="SportHub-user-menu-item"
+              className="zosan-user-menu-item"
               onClick={handleNotifications}
             >
-              <span className="SportHub-user-menu-item-icon SportHub-notification-icon">
+              <span className="zosan-user-menu-item-icon zosan-notification-icon">
                 <Bell size={18} />
 
                 {unreadCount > 0 && (
-                  <span className="SportHub-notification-badge">
+                  <span className="zosan-notification-badge">
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </span>
                 )}
               </span>
 
-              <span className="SportHub-user-menu-item-content">
+              <span className="zosan-user-menu-item-content">
                 <strong>
                   {language === "en" ? "Notifications" : "Thông báo"}
                 </strong>
@@ -532,14 +532,14 @@ export default function UserDropdown({
             <button
               type="button"
               role="menuitem"
-              className="SportHub-user-menu-item"
+              className="zosan-user-menu-item"
               onClick={() => handleNavigate("/settings")}
             >
-              <span className="SportHub-user-menu-item-icon">
+              <span className="zosan-user-menu-item-icon">
                 <Settings size={18} />
               </span>
 
-              <span className="SportHub-user-menu-item-content">
+              <span className="zosan-user-menu-item-content">
                 <strong>{language === "en" ? "Settings" : "Cài đặt"}</strong>
 
                 <small>
@@ -555,7 +555,7 @@ export default function UserDropdown({
               ACCOUNT SECURITY
           =============================================== */}
 
-          <div className="SportHub-user-security">
+          <div className="zosan-user-security">
             <ShieldCheck size={16} />
 
             <div>
@@ -577,11 +577,11 @@ export default function UserDropdown({
               LOGOUT
           =============================================== */}
 
-          <div className="SportHub-user-menu-footer">
+          <div className="zosan-user-menu-footer">
             <button
               type="button"
               role="menuitem"
-              className="SportHub-user-logout"
+              className="zosan-user-logout"
               onClick={handleLogoutClick}
             >
               <LogOut size={17} />

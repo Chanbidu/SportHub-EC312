@@ -3460,6 +3460,18 @@ CREATE TABLE court_operating_hours (
     )
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+CREATE TABLE court_images (
+    image_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    court_id INT UNSIGNED NOT NULL,
+    image_url VARCHAR(700) NOT NULL,
+    sort_order TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (image_id),
+    UNIQUE KEY uq_court_image_order (court_id, sort_order),
+    CONSTRAINT fk_court_images_court FOREIGN KEY (court_id)
+        REFERENCES courts (court_id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 
 /* ============================================================
    37. COACH PROFILES
@@ -3650,6 +3662,14 @@ CREATE TABLE bookings (
         NULL,
 
     expires_at DATETIME NULL,
+
+    customer_name VARCHAR(150) NULL,
+
+    customer_email VARCHAR(255) NULL,
+
+    customer_phone VARCHAR(30) NULL,
+
+    customer_note VARCHAR(1000) NULL,
 
 
     created_at TIMESTAMP

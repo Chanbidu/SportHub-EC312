@@ -1,5 +1,5 @@
 -- Add six repeatable sample listings and a five-photo gallery for each sample court.
--- Apply after 006_sample_courts.sql. All text is UTF-8 / utf8mb4.
+-- Apply after 007_sample_courts.sql. All text is UTF-8 / utf8mb4.
 CREATE TABLE IF NOT EXISTS court_images (
     image_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     court_id INT UNSIGNED NOT NULL,

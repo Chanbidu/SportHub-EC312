@@ -953,6 +953,10 @@ $router->add('GET', 'courts/areas', [
     'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getAreas',
 ]);
 
+$router->add('GET', 'courts/{identifier}', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getCourtDetails',
+]);
+
 $router->add('GET', 'courts/{identifier}/slots', [
     'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getCourtSlots',
 ]);

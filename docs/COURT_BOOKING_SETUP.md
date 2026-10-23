@@ -12,6 +12,19 @@ Lệnh sẽ hỏi mật khẩu MySQL đã cấu hình trong môi trường local
 
 Quản trị viên tạo sân và gán chủ sân qua `POST /api/admin/courts` (body gồm `owner_user_id`, `court_name`, `court_type`, `address_line`, `price_per_hour`, cùng các trường địa chỉ/toạ độ tùy chọn). Có thể đổi chủ sân qua `PUT /api/admin/courts/{court_id}/owner`. Sau khi được gán, chủ sân đăng nhập ở `/owner/courts` để cập nhật hồ sơ và giờ hoạt động.
 
+Để nạp 10 sân demo và 5 ảnh minh họa cho mỗi sân vào môi trường local, chạy các script có thể lặp lại an toàn theo thứ tự:
+
+```bash
+docker cp server-api/database/006_sample_courts.sql zosan_mysql:/tmp/006_sample_courts.sql
+docker compose exec -T db sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -uroot zosan_community < /tmp/006_sample_courts.sql'
+docker cp server-api/database/007_court_gallery_and_samples.sql zosan_mysql:/tmp/007_court_gallery_and_samples.sql
+docker compose exec -T db sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -uroot zosan_community < /tmp/007_court_gallery_and_samples.sql'
+docker cp server-api/database/008_booking_customer_details.sql zosan_mysql:/tmp/008_booking_customer_details.sql
+docker compose exec -T db sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -uroot zosan_community < /tmp/008_booking_customer_details.sql'
+```
+
+Chép file vào container giúp giữ nguyên UTF-8 khi chạy từ Windows PowerShell. Migration 008 bổ sung thông tin liên hệ khách đặt sân. Các sân demo không được gán cho tài khoản chủ sân nào. Script thêm tên chưa tồn tại, thiết lập giờ mở cửa hằng ngày và tạo năm ảnh cho từng sân mẫu; chạy lại sẽ không nhân đôi ảnh hoặc sân hiện có.
+
 ## Cấu hình thanh toán tự động
 
 1. Sao chép `.env.example` thành `.env` và giữ bí mật của môi trường riêng trong `.env`.
@@ -23,7 +36,7 @@ Booking chờ thanh toán được giữ 15 phút. Webhook chỉ xác nhận kho
 
 ## API
 
-- `GET /api/courts/areas`, `GET /api/courts`, `GET /api/courts/{court_id}/slots?date=YYYY-MM-DD`
-- `POST /api/bookings`, `GET /api/bookings/mine`, `GET /api/bookings/{booking_id}/payment`, `POST /api/bookings/{booking_id}/cancel`
+- `GET /api/courts/areas`, `GET /api/courts`, `GET /api/courts/{court_id}`, `GET /api/courts/{court_id}/slots?date=YYYY-MM-DD&duration_hours=2`
+- `POST /api/bookings` accepts `duration_hours` (1–12, defaults to 1); the server validates the complete interval and charges `price_per_hour × duration_hours`. Also: `GET /api/bookings/mine`, `GET /api/bookings/{booking_id}/payment`, `POST /api/bookings/{booking_id}/cancel`
 - `GET /api/owner/courts`, `PUT /api/owner/courts/{court_id}`, `PUT /api/owner/courts/{court_id}/hours`
 - `POST /api/payments/sepay/webhook`, `GET /api/admin/booking-payments`, `POST /api/admin/booking-payments/{payment_id}/retry-email`

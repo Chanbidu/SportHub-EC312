@@ -12,18 +12,18 @@ Lệnh sẽ hỏi mật khẩu MySQL đã cấu hình trong môi trường local
 
 Quản trị viên tạo sân và gán chủ sân qua `POST /api/admin/courts` (body gồm `owner_user_id`, `court_name`, `court_type`, `address_line`, `price_per_hour`, cùng các trường địa chỉ/toạ độ tùy chọn). Có thể đổi chủ sân qua `PUT /api/admin/courts/{court_id}/owner`. Sau khi được gán, chủ sân đăng nhập ở `/owner/courts` để cập nhật hồ sơ và giờ hoạt động.
 
-Để nạp 10 sân demo và 5 ảnh minh họa cho mỗi sân vào môi trường local, chạy các script có thể lặp lại an toàn theo thứ tự:
+Với database hiện có, chạy script tạo sân mẫu, sau đó chạy script gallery và migration bổ sung thông tin liên hệ. Các file sân đặt số sau migration `006_checkout_integrity.sql` của nhóm để tránh trùng số thứ tự. Với database mới, `schema.sql` đã có bảng gallery và các cột thông tin liên hệ; chạy hai script đầu nếu muốn nạp dữ liệu mẫu.
 
 ```bash
-docker cp server-api/database/006_sample_courts.sql zosan_mysql:/tmp/006_sample_courts.sql
-docker compose exec -T db sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -uroot zosan_community < /tmp/006_sample_courts.sql'
-docker cp server-api/database/007_court_gallery_and_samples.sql zosan_mysql:/tmp/007_court_gallery_and_samples.sql
-docker compose exec -T db sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -uroot zosan_community < /tmp/007_court_gallery_and_samples.sql'
-docker cp server-api/database/008_booking_customer_details.sql zosan_mysql:/tmp/008_booking_customer_details.sql
-docker compose exec -T db sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -uroot zosan_community < /tmp/008_booking_customer_details.sql'
+docker cp server-api/database/007_sample_courts.sql zosan_mysql:/tmp/007_sample_courts.sql
+docker compose exec -T db sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -uroot zosan_community < /tmp/007_sample_courts.sql'
+docker cp server-api/database/008_court_gallery_and_samples.sql zosan_mysql:/tmp/008_court_gallery_and_samples.sql
+docker compose exec -T db sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -uroot zosan_community < /tmp/008_court_gallery_and_samples.sql'
+docker cp server-api/database/009_booking_customer_details.sql zosan_mysql:/tmp/009_booking_customer_details.sql
+docker compose exec -T db sh -lc 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -uroot zosan_community < /tmp/009_booking_customer_details.sql'
 ```
 
-Chép file vào container giúp giữ nguyên UTF-8 khi chạy từ Windows PowerShell. Migration 008 bổ sung thông tin liên hệ khách đặt sân. Các sân demo không được gán cho tài khoản chủ sân nào. Script thêm tên chưa tồn tại, thiết lập giờ mở cửa hằng ngày và tạo năm ảnh cho từng sân mẫu; chạy lại sẽ không nhân đôi ảnh hoặc sân hiện có.
+Chép file vào container giúp giữ nguyên UTF-8 khi chạy từ Windows PowerShell. Migration 009 bổ sung thông tin liên hệ khách đặt sân và có thể chạy an toàn sau `schema.sql` hoặc nếu đã chạy trước đó. Các sân demo không được gán cho tài khoản chủ sân nào. Script thêm tên chưa tồn tại, thiết lập giờ mở cửa hằng ngày và tạo năm ảnh cho từng sân mẫu; chạy lại sẽ không nhân đôi ảnh hoặc sân hiện có.
 
 ## Cấu hình thanh toán tự động
 

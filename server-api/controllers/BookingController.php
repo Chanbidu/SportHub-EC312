@@ -127,8 +127,9 @@ final class BookingController
     {
         $courtId = (int)($GLOBALS['route_params']['identifier'] ?? 0);
         $date = (string)($_GET['date'] ?? '');
+        $durationHours = filter_var($_GET['duration_hours'] ?? 1, FILTER_VALIDATE_INT);
         $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date, new DateTimeZone('Asia/Ho_Chi_Minh'));
-        if (!$courtId || !$parsed || $parsed->format('Y-m-d') !== $date || $date < date('Y-m-d')) $this->respond(false, 'Ngày hoặc sân không hợp lệ.', [], 422);
+        if (!$courtId || !$parsed || $parsed->format('Y-m-d') !== $date || $date < date('Y-m-d') || $durationHours === false || $durationHours < 1 || $durationHours > 12) $this->respond(false, 'Ngày, sân hoặc thời lượng không hợp lệ.', [], 422);
         $courtStmt = $this->pdo->prepare("SELECT court_id FROM courts WHERE court_id = ? AND status = 'active'");
         $courtStmt->execute([$courtId]);
         if (!$courtStmt->fetchColumn()) $this->respond(false, 'Không tìm thấy sân.', [], 404);
@@ -143,14 +144,14 @@ final class BookingController
         $bookings->execute([$courtId, $close->format('Y-m-d H:i:s'), $start->format('Y-m-d H:i:s')]);
         $busy = $bookings->fetchAll(PDO::FETCH_ASSOC);
         $slots = [];
-        while ($start->modify('+1 hour') <= $close) {
-            $end = $start->modify('+1 hour');
+        while ($start->modify("+$durationHours hour") <= $close) {
+            $end = $start->modify("+$durationHours hour");
             $available = $start > new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh'));
             foreach ($busy as $booking) {
                 if ($booking['start_time'] < $end->format('Y-m-d H:i:s') && $booking['end_time'] > $start->format('Y-m-d H:i:s')) { $available = false; break; }
             }
-            $slots[] = ['start_time' => $start->format('Y-m-d H:i:s'), 'end_time' => $end->format('Y-m-d H:i:s'), 'available' => $available];
-            $start = $end;
+            $slots[] = ['start_time' => $start->format('Y-m-d H:i:s'), 'end_time' => $end->format('Y-m-d H:i:s'), 'duration_hours' => $durationHours, 'available' => $available];
+            $start = $start->modify('+1 hour');
         }
         $this->respond(true, 'Khung giờ của sân.', $slots);
     }
@@ -162,6 +163,7 @@ final class BookingController
         $courtId = (int)($body['court_id'] ?? 0);
         $date = (string)($body['date'] ?? '');
         $time = (string)($body['start_time'] ?? '');
+        $durationHours = filter_var($body['duration_hours'] ?? 1, FILTER_VALIDATE_INT);
         $customerName = trim((string)($body['customer_name'] ?? ''));
         $customerEmail = trim((string)($body['customer_email'] ?? ''));
         $customerPhone = trim((string)($body['customer_phone'] ?? ''));
@@ -170,8 +172,8 @@ final class BookingController
         if ($customerEmail !== '' && (strlen($customerEmail) > 255 || !filter_var($customerEmail, FILTER_VALIDATE_EMAIL))) $this->respond(false, 'Email liên hệ không hợp lệ.', [], 422);
         if (strlen($customerPhone) > 30 || mb_strlen($customerNote) > 1000) $this->respond(false, 'Thông tin liên hệ vượt quá độ dài cho phép.', [], 422);
         $slot = DateTimeImmutable::createFromFormat('!Y-m-d H:i', "$date $time", new DateTimeZone('Asia/Ho_Chi_Minh'));
-        if (!$courtId || !$slot || $slot->format('Y-m-d H:i') !== "$date $time" || $slot <= new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh'))) $this->respond(false, 'Sân hoặc khung giờ không hợp lệ.', [], 422);
-        $end = $slot->modify('+1 hour');
+        if (!$courtId || $durationHours === false || $durationHours < 1 || $durationHours > 12 || !$slot || $slot->format('Y-m-d H:i') !== "$date $time" || $slot <= new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh'))) $this->respond(false, 'Sân, khung giờ hoặc thời lượng không hợp lệ.', [], 422);
+        $end = $slot->modify("+$durationHours hour");
         if ($end->format('Y-m-d') !== $date) $this->respond(false, 'Khung giờ vượt quá ngày hoạt động.', [], 422);
         try {
             $this->pdo->beginTransaction();
@@ -191,14 +193,14 @@ final class BookingController
             $insert->execute([$userId, $courtId, $slot->format('Y-m-d H:i:s'), $end->format('Y-m-d H:i:s'), $customerName ?: null, $customerEmail ?: null, $customerPhone ?: null, $customerNote ?: null]);
             $bookingId = (int)$this->pdo->lastInsertId();
             $code = 'ZS' . date('ymd') . strtoupper(bin2hex(random_bytes(4)));
-            $amount = (float)$court['price_per_hour'];
+            $amount = (float)$court['price_per_hour'] * $durationHours;
             $payment = $this->pdo->prepare("INSERT INTO booking_payments (booking_id, transfer_code, amount) VALUES (?, ?, ?)");
             $payment->execute([$bookingId, $code, $amount]);
             $this->pdo->commit();
             $bankAccount = getenv('SEPAY_BANK_ACCOUNT') ?: '';
             $bankCode = getenv('SEPAY_BANK_CODE') ?: '';
             $qr = $bankAccount !== '' && $bankCode !== '' ? 'https://vietqr.app/img?acc=' . rawurlencode($bankAccount) . '&bank=' . rawurlencode($bankCode) . '&amount=' . rawurlencode((string)(int)round($amount)) . '&des=' . rawurlencode($code) : null;
-            $this->respond(true, 'Đã giữ khung giờ trong 15 phút. Hoàn tất chuyển khoản để xác nhận.', ['booking_id' => $bookingId, 'status' => 'pending', 'amount' => $amount, 'transfer_code' => $code, 'expires_at' => date('Y-m-d H:i:s', time() + 900), 'bank_account' => $bankAccount, 'bank_code' => $bankCode, 'bank_name' => getenv('SEPAY_BANK_NAME') ?: '', 'account_holder' => getenv('SEPAY_ACCOUNT_HOLDER') ?: '', 'qr_url' => $qr], 201);
+            $this->respond(true, 'Đã giữ khung giờ trong 15 phút. Hoàn tất chuyển khoản để xác nhận.', ['booking_id' => $bookingId, 'status' => 'pending', 'duration_hours' => $durationHours, 'amount' => $amount, 'transfer_code' => $code, 'expires_at' => date('Y-m-d H:i:s', time() + 900), 'bank_account' => $bankAccount, 'bank_code' => $bankCode, 'bank_name' => getenv('SEPAY_BANK_NAME') ?: '', 'account_holder' => getenv('SEPAY_ACCOUNT_HOLDER') ?: '', 'qr_url' => $qr], 201);
         } catch (Throwable $e) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();
             error_log('Booking creation failed: ' . $e->getMessage());

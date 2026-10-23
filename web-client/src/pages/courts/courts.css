@@ -106,6 +106,10 @@
 .court-date-label input:focus-visible { outline: 3px solid rgba(16,166,115,.2); border-color: #0a9568; }
 .court-slot-title { display: flex; align-items: center; gap: 8px; margin: 24px 0 12px; color: var(--theme-text,#263950); font-size: 13px; font-weight: 750; }
 .court-slot-title span { margin-left: auto; color: #0b7955; font-size: 12px; }
+.court-duration-label { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 22px 0 12px; color: var(--theme-text,#263950); font-size: 13px; font-weight: 750; }
+.court-duration-label select { min-width: 112px; height: 40px; padding: 0 12px; border: 1px solid #b8e3cf; border-radius: 10px; color: #075f45; background: #f1fbf5; font: inherit; font-size: 13px; cursor: pointer; }
+.court-duration-label select:focus-visible { outline: 3px solid rgba(16,166,115,.2); border-color: #0a9568; }
+.court-duration-label > span { margin-left: auto; color: #087b56; font-size: 12px; font-weight: 750; }
 .court-slot-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; }
 .court-slot { min-height: 62px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; border: 1px solid #bfe8d2; border-radius: 11px; cursor: pointer; font-size: 12px; font-weight: 750; }
 .court-slot small { font-size: 10px; font-weight: 550; }

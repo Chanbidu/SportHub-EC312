@@ -14,6 +14,8 @@ export default function CourtBookingDetails() {
   const courtId = params.get("court_id");
   const date = params.get("date") || "";
   const startTime = params.get("start_time") || "";
+  const durationHours = Math.max(1, Math.min(12, Number(params.get("duration_hours") || 1)));
+  const endTime = `${String((Number(startTime.slice(0, 2)) + durationHours) % 24).padStart(2, "0")}:00`;
   const [court, setCourt] = useState(null);
   const [form, setForm] = useState({ name: "", email: "", phone: "", note: "" });
   const [loading, setLoading] = useState(true);
@@ -71,7 +73,7 @@ export default function CourtBookingDetails() {
     try {
       const response = await fetch("/api/bookings", {
         method: "POST", credentials: "include", headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ court_id: Number(courtId), date, start_time: startTime, customer_name: form.name.trim(), customer_email: form.email.trim(), customer_phone: form.phone.trim(), customer_note: form.note.trim() }),
+        body: JSON.stringify({ court_id: Number(courtId), date, start_time: startTime, duration_hours: durationHours, customer_name: form.name.trim(), customer_email: form.email.trim(), customer_phone: form.phone.trim(), customer_note: form.note.trim() }),
       });
       const result = await response.json();
       if (response.status === 401) {
@@ -113,8 +115,8 @@ export default function CourtBookingDetails() {
             {court && <><div className="court-summary-name">{court.image_url && <img src={court.image_url} alt="" />}<div><strong>{court.court_name}</strong><span>{court.court_type}</span></div></div>
               <div className="court-summary-line"><MapPin size={16} /><span>{[court.address_line, court.district, court.province].filter(Boolean).join(", ")}</span></div></>}
             <div className="court-summary-line"><CalendarDays size={16} /><span>{formattedDate}</span></div>
-            <div className="court-summary-line"><Clock3 size={16} /><span>{startTime} – {String(Number(startTime.slice(0, 2)) + 1).padStart(2, "0")}:00</span></div>
-            {court && <div className="court-summary-total"><span>Tổng tiền · 1 giờ</span><strong>{money.format(court.price_per_hour)} ₫</strong></div>}
+            <div className="court-summary-line"><Clock3 size={16} /><span>{startTime} – {endTime} · {durationHours} giờ</span></div>
+            {court && <div className="court-summary-total"><span>Tổng tiền · {durationHours} giờ</span><strong>{money.format(court.price_per_hour * durationHours)} ₫</strong></div>}
           </aside>
         </div>}
       </div>

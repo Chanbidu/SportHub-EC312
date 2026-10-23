@@ -31,6 +31,7 @@ export default function Courts() {
   const [radius, setRadius] = useState("20");
   const [slots, setSlots] = useState([]);
   const [selectedSlot, setSelectedSlot] = useState(null);
+  const [durationHours, setDurationHours] = useState(1);
   const [selectedCourt, setSelectedCourt] = useState(null);
   const [courtDetails, setCourtDetails] = useState(null);
   const [galleryIndex, setGalleryIndex] = useState(0);
@@ -97,7 +98,7 @@ export default function Courts() {
     if (!selectedCourt) return;
     let active = true;
     setSlotLoading(true);
-    fetch(`${API}/courts/${selectedCourt.court_id}/slots?date=${date}`)
+    fetch(`${API}/courts/${selectedCourt.court_id}/slots?date=${date}&duration_hours=${durationHours}`)
       .then((response) => response.json())
       .then((result) => {
         if (!active) return;
@@ -107,7 +108,7 @@ export default function Courts() {
       .catch((err) => { if (active) setError(err.message); })
       .finally(() => { if (active) setSlotLoading(false); });
     return () => { active = false; };
-  }, [selectedCourt, date]);
+  }, [selectedCourt, date, durationHours]);
 
   useEffect(() => {
     if (!selectedCourt) { setCourtDetails(null); return undefined; }
@@ -190,6 +191,7 @@ export default function Courts() {
     setGalleryIndex(0);
     setSlots([]);
     setSelectedSlot(null);
+    setDurationHours(1);
     setPayment(null);
     setPaymentVisible(true);
     setPaymentStatus(null);
@@ -297,9 +299,14 @@ export default function Courts() {
           <label className="court-date-label"><CalendarDays size={17} /> Chọn ngày <span className="court-date-timezone">Giờ Việt Nam · GMT+7</span>
             <input type="date" value={date} min={today} onChange={(event) => { setDate(event.target.value); setSelectedSlot(null); }} aria-label="Chọn ngày đặt sân" />
           </label>
-          <div className="court-slot-title"><Clock3 size={17} /> Khung giờ một tiếng <span>{money.format(selectedCourt.price_per_hour)} ₫/giờ</span></div>
+          <label className="court-duration-label"><Clock3 size={17} /> Thời lượng đặt sân
+            <select value={durationHours} onChange={(event) => { setDurationHours(Number(event.target.value)); setSelectedSlot(null); }} aria-label="Chọn số giờ đặt sân">
+              {Array.from({ length: 12 }, (_, index) => index + 1).map((hours) => <option key={hours} value={hours}>{hours} giờ</option>)}
+            </select>
+            <span>{money.format(selectedCourt.price_per_hour)} ₫/giờ · Tổng {money.format(selectedCourt.price_per_hour * durationHours)} ₫</span>
+          </label>
           {slotLoading ? <div className="court-loading"><span className="court-spinner" />Đang kiểm tra lịch trống...</div> : slots.length === 0 ? <div className="court-slots-empty">Sân chưa có lịch hoạt động cho ngày này.</div> : <div className="court-slot-grid">{slots.map((slot) => <button key={slot.start_time} disabled={!slot.available} className={`court-slot ${slot.available ? "is-free" : "is-busy"} ${selectedSlot?.start_time === slot.start_time ? "is-selected" : ""}`} onClick={() => setSelectedSlot(slot)}>{slot.start_time.slice(11, 16)} – {slot.end_time.slice(11, 16)}<small>{selectedSlot?.start_time === slot.start_time ? "Đã chọn" : slot.available ? "Còn trống" : "Đã đặt"}</small></button>)}</div>}
-          <button className="court-continue-booking" disabled={!selectedSlot || slotLoading} onClick={() => navigate(`/court-booking?court_id=${selectedCourt.court_id}&date=${date}&start_time=${selectedSlot.start_time.slice(11, 16)}`)}>
+          <button className="court-continue-booking" disabled={!selectedSlot || slotLoading} onClick={() => navigate(`/court-booking?court_id=${selectedCourt.court_id}&date=${date}&start_time=${selectedSlot.start_time.slice(11, 16)}&duration_hours=${durationHours}`)}>
             Xem đầy đủ thông tin và tiến hành đặt sân <ArrowRight size={18} />
           </button>
           {error && <div className="court-alert court-alert-error">{error}</div>}

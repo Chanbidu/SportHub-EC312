@@ -36,7 +36,7 @@ Booking chờ thanh toán được giữ 15 phút. Webhook chỉ xác nhận kho
 
 ## API
 
-- `GET /api/courts/areas`, `GET /api/courts`, `GET /api/courts/{court_id}`, `GET /api/courts/{court_id}/slots?date=YYYY-MM-DD`
-- `POST /api/bookings`, `GET /api/bookings/mine`, `GET /api/bookings/{booking_id}/payment`, `POST /api/bookings/{booking_id}/cancel`
+- `GET /api/courts/areas`, `GET /api/courts`, `GET /api/courts/{court_id}`, `GET /api/courts/{court_id}/slots?date=YYYY-MM-DD&duration_hours=2`
+- `POST /api/bookings` accepts `duration_hours` (1–12, defaults to 1); the server validates the complete interval and charges `price_per_hour × duration_hours`. Also: `GET /api/bookings/mine`, `GET /api/bookings/{booking_id}/payment`, `POST /api/bookings/{booking_id}/cancel`
 - `GET /api/owner/courts`, `PUT /api/owner/courts/{court_id}`, `PUT /api/owner/courts/{court_id}/hours`
 - `POST /api/payments/sepay/webhook`, `GET /api/admin/booking-payments`, `POST /api/admin/booking-payments/{payment_id}/retry-email`

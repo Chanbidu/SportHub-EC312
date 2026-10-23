@@ -1,4 +1,15 @@
 .court-page { min-height: 70vh; background: var(--theme-bg, #f5f7fa); color: var(--theme-text, #10203a); }
+.courts-route .zosan-header { --header-bg: rgba(255,255,255,.97); --header-text: #0b1d36; --header-muted: #52657d; --header-border: rgba(8,123,86,.14); --header-accent: #087b56; background: rgba(255,255,255,.97) !important; color: #0b1d36 !important; box-shadow: 0 6px 24px rgba(5,24,46,.12) !important; }
+.courts-route .zosan-header .zosan-brand,
+.courts-route .zosan-header .zosan-brand-name,
+.courts-route .zosan-header .zosan-nav-link,
+.courts-route .zosan-header .zosan-language-button,
+.courts-route .zosan-header .zosan-header-login-button { color: #0b1d36 !important; }
+.courts-route .zosan-header .zosan-nav-link.is-active { color: #087b56 !important; }
+.courts-route .zosan-header .zosan-nav-indicator,
+.courts-route .zosan-header .zosan-brand-name::after { background: #10a673 !important; }
+.courts-route .zosan-header .zosan-header-login-button { border: 1px solid #b8e3cf; border-radius: 9px; padding: 9px 13px; background: #effaf4; font-weight: 750; cursor: pointer; }
+.courts-route .zosan-header .zosan-header-login-button:hover { color: #fff !important; background: #087b56; }
 .court-hero { min-height: 365px; padding: 68px max(6vw, calc((100vw - 1240px) / 2)); position: relative; overflow: hidden; display: flex; align-items: center; color: #fff; background: radial-gradient(circle at 82% 45%, rgba(43, 192, 142, .22), transparent 27%), linear-gradient(112deg, #071c38 0%, #082b49 55%, #075743 100%); }
 .court-hero-content { position: relative; z-index: 1; max-width: 680px; }
 .court-eyebrow { display: inline-flex; gap: 8px; align-items: center; color: #96efc9; font-size: 11px; font-weight: 800; letter-spacing: .17em; }
@@ -12,7 +23,7 @@
 .court-hero-orb-two { width: 215px; height: 215px; right: 17%; top: 10%; background: radial-gradient(circle at 35% 30%, rgba(117,239,182,.15), rgba(117,239,182,0)); }
 .court-content { max-width: 1240px; margin: -34px auto 0; padding: 0 24px 90px; position: relative; z-index: 2; }
 .court-search-panel { display: grid; grid-template-columns: 1.15fr 1.1fr .9fr 1.35fr auto; gap: 12px; align-items: end; padding: 20px; border-radius: 18px; background: var(--theme-surface, #fff); box-shadow: 0 16px 48px rgba(11,31,58,.12); border: 1px solid var(--theme-border, #e7ecf2); }
-.court-search-field { min-width: 0; display: flex; flex-direction: column; gap: 8px; color: var(--theme-muted, #758398); font-size: 11px; font-weight: 700; }
+.court-search-field { min-width: 0; display: flex; flex-direction: column; gap: 8px; color: #3d526c; font-size: 11px; font-weight: 750; }
 .court-search-field select, .court-search-field input, .court-radius select { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--theme-border-strong, #dce3eb); border-radius: 10px; outline: none; color: var(--theme-text, #17263c); background: var(--theme-surface, #fff); font-size: 13px; }
 .court-search-field select:focus, .court-search-field input:focus, .court-radius select:focus { border-color: #18a574; box-shadow: 0 0 0 3px rgba(24,165,116,.11); }
 .court-input-wrap { position: relative; display: flex; align-items: center; }
@@ -21,8 +32,8 @@
 .court-search-actions { display: flex; align-items: end; gap: 8px; }
 .court-radius { display: flex; flex-direction: column; gap: 8px; color: var(--theme-muted,#758398); font-size: 11px; font-weight: 700; }
 .court-radius select { width: 95px; }
-.court-location-button { height: 44px; white-space: nowrap; display: inline-flex; gap: 8px; align-items: center; border: 1px solid #dce3eb; border-radius: 10px; background: #fff; color: #22344d; padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
-.court-location-button:hover, .court-location-button.is-active { color: #08744e; border-color: #95dfbd; background: #f1fcf6; }
+.court-location-button { height: 44px; white-space: nowrap; display: inline-flex; gap: 8px; align-items: center; border: 1px solid #0b9869; border-radius: 10px; background: linear-gradient(110deg,#07865e,#10a673); color: #fff; padding: 0 14px; font-size: 12px; font-weight: 750; cursor: pointer; box-shadow: 0 5px 13px rgba(8,123,86,.17); transition: transform .18s,box-shadow .18s,background .18s; }
+.court-location-button:hover, .court-location-button.is-active { color: #fff; border-color: #066b4b; background: linear-gradient(110deg,#066b4b,#07865e); transform: translateY(-1px); box-shadow: 0 7px 17px rgba(8,123,86,.25); }
 .court-section-heading { display: flex; justify-content: space-between; align-items: end; margin: 54px 0 22px; }
 .court-resume-payment { margin: 18px 0 0 auto; display: flex; align-items: center; gap: 8px; border: 1px solid #a9dfc2; border-radius: 10px; padding: 11px 14px; color: #087b56; background: #effaf4; font-size: 12px; font-weight: 750; cursor: pointer; }
 .court-section-heading h2 { margin: 8px 0 0; font-size: 30px; line-height: 1.15; letter-spacing: -.04em; color: var(--theme-text,#11243d); }
@@ -42,11 +53,37 @@
 .court-address { display: flex; align-items: start; gap: 6px; color: var(--theme-muted,#77859a); font-size: 12px; line-height: 1.5; margin: 10px 0 0; }
 .court-address svg { flex: 0 0 auto; margin-top: 1px; }
 .court-description { color: var(--theme-text-soft,#536176); font-size: 12px; line-height: 1.6; margin: 12px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 38px; }
+.court-gallery { position: relative; margin: 14px 0 18px; }
+.court-detail-image { display: block; width: 100%; height: 260px; object-fit: cover; border-radius: 13px; }
+.court-gallery-thumbnails { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
+.court-gallery-thumbnails button { height: 62px; overflow: hidden; padding: 0; border: 2px solid transparent; border-radius: 9px; background: #eef2f5; cursor: pointer; }
+.court-gallery-thumbnails button.is-active { border-color: #0b9468; }
+.court-gallery-thumbnails img { width: 100%; height: 100%; object-fit: cover; }
+.court-gallery-count { display: block; margin-top: 6px; color: var(--theme-muted,#718096); font-size: 11px; text-align: right; }
+.court-detail-description { color: var(--theme-muted,#718096); font-size: 13px; line-height: 1.65; margin: 12px 0; }
+.court-detail-loading { display: flex; align-items: center; gap: 9px; padding: 16px 0; color: var(--theme-muted,#718096); font-size: 12px; }
+.court-detail-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.court-detail-facts span { padding: 8px 10px; border-radius: 9px; background: var(--theme-surface-soft,#f4f7f8); color: var(--theme-muted,#718096); font-size: 11px; }
+.court-detail-facts strong { color: #087b56; font-size: 13px; }
+.court-map-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 0; border-top: 1px solid var(--theme-border,#e7ecf2); border-bottom: 1px solid var(--theme-border,#e7ecf2); color: var(--theme-muted,#718096); font-size: 11px; }
+.court-map-row span, .court-map-row a { display: inline-flex; align-items: center; gap: 6px; }
+.court-map-row a { color: #087b56; text-decoration: none; font-weight: 750; }
+.court-hours-summary, .court-nearby { margin-top: 16px; }
+.court-hours-summary > strong, .court-nearby > strong { display: block; margin-bottom: 8px; color: var(--theme-text,#263950); font-size: 12px; }
+.court-hours-summary > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 12px; }
+.court-hours-summary span { display: flex; justify-content: space-between; gap: 8px; color: var(--theme-muted,#718096); font-size: 10px; }
+.court-hours-summary b { color: var(--theme-text,#263950); font-weight: 650; }
+.court-nearby > div { display: grid; gap: 6px; }
+.court-nearby button { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid var(--theme-border,#e7ecf2); border-radius: 10px; color: var(--theme-text,#263950); background: var(--theme-surface,#fff); text-align: left; cursor: pointer; }
+.court-nearby button:hover { border-color: #9ad8ba; background: var(--theme-surface-soft,#f4fbf7); }
+.court-nearby button span { display: grid; gap: 3px; font-size: 11px; font-weight: 750; }
+.court-nearby button small { color: var(--theme-muted,#718096); font-size: 9px; font-weight: 500; }
+.court-nearby button b { flex: 0 0 auto; color: #087b56; font-size: 10px; }
 .court-card-footer { margin-top: 17px; padding-top: 14px; border-top: 1px solid var(--theme-border,#edf0f4); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .court-card-footer strong { color: #0b7955; font-size: 17px; white-space: nowrap; }
 .court-card-footer small { margin-left: 4px; color: var(--theme-muted,#8490a2); font-size: 11px; font-weight: 500; }
-.court-card-footer button { display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 9px; color: white; background: #087b56; padding: 10px 12px; cursor: pointer; font-size: 12px; font-weight: 750; transition: background .2s; }
-.court-card-footer button:hover { background: #065d42; }
+.court-card-footer button { display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 9px; color: white; background: linear-gradient(110deg,#07865e,#10a673); padding: 10px 13px; cursor: pointer; font-size: 12px; font-weight: 750; box-shadow: 0 5px 13px rgba(8,123,86,.16); transition: background .2s,transform .18s,box-shadow .18s; }
+.court-card-footer button:hover { background: linear-gradient(110deg,#066b4b,#087b56); transform: translateY(-1px); box-shadow: 0 8px 17px rgba(8,123,86,.24); }
 .court-empty, .court-loading { min-height: 210px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--theme-muted,#728097); }
 .court-empty { padding: 34px; border: 1px dashed #cfdae4; border-radius: 16px; background: var(--theme-surface,#fff); }
 .court-empty-icon { width: 50px; height: 50px; display: grid; place-items: center; color: #17885f; background: #eaf8f1; border-radius: 16px; }
@@ -64,7 +101,9 @@
 .court-booking-modal h2, .court-payment-modal h2 { margin: 10px 42px 4px 0; font-size: 27px; line-height: 1.2; letter-spacing: -.04em; }
 .court-booking-modal > .court-address { margin-bottom: 22px; }
 .court-date-label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--theme-muted,#6f7c8e); font-size: 12px; font-weight: 700; }
-.court-date-label select { flex: 1 1 100%; height: 44px; padding: 0 12px; border: 1px solid var(--theme-border-strong,#dce3eb); border-radius: 10px; color: var(--theme-text,#12263e); background: var(--theme-surface,#fff); }
+.court-date-timezone { margin-left: auto; padding: 4px 8px; border: 1px solid #c7ead7; border-radius: 999px; color: #087b56; background: #effaf4; font-size: 10px; font-weight: 750; letter-spacing: .01em; }
+.court-date-label input { flex: 1 1 100%; height: 44px; padding: 0 12px; border: 1px solid var(--theme-border-strong,#dce3eb); border-radius: 10px; color: var(--theme-text,#12263e); background: var(--theme-surface,#fff); font: inherit; font-size: 13px; cursor: pointer; }
+.court-date-label input:focus-visible { outline: 3px solid rgba(16,166,115,.2); border-color: #0a9568; }
 .court-slot-title { display: flex; align-items: center; gap: 8px; margin: 24px 0 12px; color: var(--theme-text,#263950); font-size: 13px; font-weight: 750; }
 .court-slot-title span { margin-left: auto; color: #0b7955; font-size: 12px; }
 .court-slot-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; }
@@ -72,8 +111,12 @@
 .court-slot small { font-size: 10px; font-weight: 550; }
 .court-slot.is-free { color: #08754f; background: #f1fbf5; }
 .court-slot.is-free:hover { color: #fff; background: #087b56; border-color: #087b56; }
+.court-slot.is-free.is-selected { color: #fff; background: #087b56; border-color: #087b56; box-shadow: 0 0 0 3px rgba(8,123,86,.16); }
 .court-slot.is-busy { color: #a0a8b3; background: #f3f4f6; border-color: #e7e9ed; cursor: not-allowed; }
 .court-slots-empty { padding: 22px; border-radius: 12px; color: var(--theme-muted,#718096); background: var(--theme-surface-soft,#f4f6f8); text-align: center; font-size: 12px; }
+.court-continue-booking { width: 100%; min-height: 52px; display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 18px; padding: 12px 18px; border: 0; border-radius: 12px; color: #fff; background: linear-gradient(105deg,#07865e,#10a673); box-shadow: 0 7px 16px rgba(8,123,86,.2); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background .18s, transform .18s, box-shadow .18s, opacity .18s; }
+.court-continue-booking:hover:not(:disabled) { background: linear-gradient(105deg,#066b4b,#07865e); transform: translateY(-1px); box-shadow: 0 9px 20px rgba(8,123,86,.28); }
+.court-continue-booking:disabled { opacity: .58; cursor: not-allowed; box-shadow: none; }
 .court-booking-modal > .court-alert { margin-top: 14px; }
 .court-payment-modal { width: min(100%, 470px); text-align: center; padding: 32px; }
 .court-payment-icon { width: 53px; height: 53px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 17px; color: #088257; background: #e7f8ef; }
@@ -138,3 +181,40 @@ html[data-theme="dark"] .owner-courts-list button.is-selected { border-color: #2
 @media (max-width: 1050px) { .court-search-panel { grid-template-columns: repeat(3,minmax(0,1fr)); } .court-search-keyword { grid-column: span 2; } .court-search-actions { grid-column: span 1; } .court-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 760px) { .owner-courts-layout { grid-template-columns: 1fr; } .owner-courts-list { display: flex; overflow-x: auto; gap: 6px; align-items: center; } .owner-courts-list h2 { flex: 0 0 auto; } .owner-courts-list button { min-width: 150px; } .owner-hour-row { grid-template-columns: 1fr 65px 92px 19px 92px; gap: 5px; } }
 @media (max-width: 640px) { .court-hero { min-height: 325px; padding: 55px 22px 72px; } .court-hero-orb-one { right: -55%; } .court-hero-orb-two { right: -20%; } .court-content { padding: 0 15px 65px; margin-top: -26px; } .court-search-panel { grid-template-columns: 1fr 1fr; gap: 11px; padding: 15px; } .court-search-keyword { grid-column: span 2; } .court-search-actions { grid-column: span 2; justify-content: space-between; } .court-section-heading { margin-top: 38px; align-items: start; flex-direction: column; gap: 8px; } .court-section-heading h2 { font-size: 26px; } .court-grid { grid-template-columns: 1fr; gap: 15px; } .court-card-image { height: 180px; } .court-booking-modal, .court-payment-modal { padding: 25px 18px 20px; border-radius: 16px; } .court-slot-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .court-card-topline h3 { font-size: 17px; } .owner-courts-page { padding: 38px 15px 65px; } .owner-courts-heading h1 { font-size: 28px; } .owner-panel { padding: 17px; } .owner-panel-title { align-items: start; } .owner-panel-title h2 { font-size: 17px; } .owner-form-grid { grid-template-columns: 1fr; } .owner-field-wide { grid-column: span 1; } .owner-hour-row { grid-template-columns: 1fr 55px 80px 15px 80px; padding: 7px 5px; gap: 3px; } .owner-hour-row > strong { font-size: 10px; } .owner-hour-row input[type="time"] { font-size: 10px; padding: 3px; } .owner-closed-toggle { font-size: 9px; gap: 2px; } }
+
+/* Keep the courts navigation legible over its dark hero, regardless of the global header mode. */
+.courts-route .zosan-header.is-other-page,
+.courts-route .zosan-header.is-other-page.is-top {
+  --header-bg: rgba(255,255,255,.97);
+  --header-text: #0b1d36;
+  --header-muted: #52657d;
+  --header-border: rgba(8,123,86,.14);
+  background: rgba(255,255,255,.97) !important;
+  color: #0b1d36 !important;
+  border-bottom-color: rgba(8,123,86,.14) !important;
+  box-shadow: 0 6px 24px rgba(5,24,46,.12) !important;
+}
+.courts-route .zosan-header.is-other-page .zosan-brand,
+.courts-route .zosan-header.is-other-page .zosan-brand-name,
+.courts-route .zosan-header.is-other-page .zosan-nav-link,
+.courts-route .zosan-header.is-other-page .zosan-language-button,
+.courts-route .zosan-header.is-other-page .zosan-header-login-button { color: #0b1d36 !important; }
+.courts-route .zosan-header.is-other-page .zosan-nav-link.is-active { color: #087b56 !important; }
+.courts-route .zosan-header.is-other-page .zosan-nav-indicator,
+.courts-route .zosan-header.is-other-page .zosan-brand-name::after { background: #10a673 !important; }
+.courts-route .zosan-header.is-other-page .zosan-header-login-button { border: 1px solid #b8e3cf; border-radius: 9px; padding: 9px 13px; background: #effaf4; font-weight: 750; cursor: pointer; }
+.courts-route .zosan-header.is-other-page .zosan-header-login-button:hover { color: #fff !important; background: #087b56; }
+.court-location-button:focus-visible,.court-card-footer button:focus-visible,.court-continue-booking:focus-visible { outline: 3px solid rgba(16,166,115,.32); outline-offset: 3px; }
+html[data-theme="dark"] .court-location-button,html[data-theme="dark"] .court-location-button.is-active { color: #fff; border-color: #10a673; background: linear-gradient(110deg,#07865e,#10a673); }
+
+/* Refined type scale and spacing for the booking landing hero. */
+.court-hero { min-height: 390px; padding-top: 82px; padding-bottom: 82px; }
+.court-hero-content { max-width: 720px; }
+.court-hero .court-eyebrow { gap: 9px; padding: 8px 12px; border: 1px solid rgba(150,239,201,.24); border-radius: 999px; background: rgba(255,255,255,.07); color: #a7f1d1; font-size: 10px; letter-spacing: .14em; }
+.court-hero .court-eyebrow svg { flex: 0 0 auto; opacity: .9; }
+.court-hero h1 { max-width: 720px; margin: 22px 0 16px; font-family: "Inter", "Segoe UI", sans-serif; font-size: clamp(38px,4.8vw,60px); font-weight: 780; line-height: 1.08; letter-spacing: -.047em; }
+.court-hero h1 span { color: #76e2b4; }
+.court-hero p { max-width: 530px; color: rgba(241,248,255,.82); font-size: 15px; line-height: 1.7; letter-spacing: .005em; }
+.court-hero-note { gap: 10px; margin-top: 23px; padding: 10px 15px; border-color: rgba(199,241,222,.24); color: #e1f8ee; background: rgba(255,255,255,.075); font-size: 11px; font-weight: 600; letter-spacing: .01em; }
+.court-hero-note svg { color: #8de8be; }
+@media(max-width:640px) { .court-hero { min-height: 340px; padding: 70px 22px 72px; } .court-hero h1 { max-width: 560px; font-size: clamp(36px,9vw,48px); line-height: 1.1; } .court-hero p { max-width: 430px; font-size: 14px; } .court-hero-note { max-width: 100%; border-radius: 14px; line-height: 1.45; } }

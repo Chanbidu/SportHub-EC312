@@ -1,0 +1,40 @@
+.court-checkout-page { min-height: 70vh; overflow-x: clip; padding: 92px 24px 76px; background: linear-gradient(180deg,#edf7f3 0,#f7f9fc 420px); color: var(--theme-text,#14243a); }
+.court-checkout-container { width: min(1120px,100%); margin: auto; }
+.court-checkout-banner { width: 100vw; min-height: 250px; position: relative; left: 50%; transform: translateX(-50%); overflow: hidden; box-sizing: border-box; padding: 28px max(6vw,calc((100vw - 1120px)/2)) 32px; margin: 0 0 30px; border-radius: 0 0 22px 22px; color: #fff; background: radial-gradient(circle at 86% 36%,rgba(73,220,170,.2),transparent 24%),linear-gradient(112deg,#071c38 0%,#082b49 55%,#075743 100%); }
+.court-checkout-back { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(164,239,207,.48); border-radius: 999px; padding: 9px 14px; color: #e0f5ed; background: rgba(8,123,86,.35); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .18s,border-color .18s; }
+.court-checkout-back:hover { border-color: rgba(164,239,207,.8); color: #fff; background: rgba(8,123,86,.62); }
+.court-checkout-heading { position: relative; z-index: 1; margin: 28px 0 0; }
+.court-checkout-heading h1 { margin: 10px 0 8px; color: #fff; font-size: clamp(32px,4vw,46px); letter-spacing: -.05em; }
+.court-checkout-heading p { margin: 0; color: rgba(255,255,255,.78); font-size: 14px; }
+.court-checkout-orb { position: absolute; width: 260px; height: 260px; right: 10%; top: -70px; border: 1px solid rgba(130,244,193,.18); border-radius: 50%; box-shadow: 0 0 0 28px rgba(130,244,193,.03),0 0 0 62px rgba(130,244,193,.025); }
+.court-checkout-layout { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(280px,.8fr); align-items: start; gap: 20px; }
+.court-checkout-panel { padding: 24px; border: 1px solid #dcebe4; border-top: 3px solid #0a9568; border-radius: 16px; background: var(--theme-surface,#fff); box-shadow: 0 12px 34px rgba(14,35,61,.07); }
+.court-checkout-layout > .court-checkout-panel:first-child { border-left: 4px solid #0a9568; }
+.court-checkout-panel-title { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 21px; color: #087b56; }
+.court-checkout-panel-title h2,.court-reservation-summary h2 { margin: 0 0 5px; color: var(--theme-text,#14243a); font-size: 18px; }
+.court-checkout-panel-title p { margin: 0; color: var(--theme-muted,#718096); font-size: 12px; }
+.court-customer-form { display: grid; gap: 16px; }
+.court-customer-form label { display: grid; gap: 7px; color: var(--theme-text-soft,#40516a); font-size: 12px; font-weight: 700; }
+.court-customer-form input,.court-customer-form textarea { box-sizing: border-box; width: 100%; border: 1px solid var(--theme-border-strong,#d7e0ea); border-radius: 10px; padding: 12px 13px; color: var(--theme-text,#14243a); background: var(--theme-surface,#fff); font: inherit; font-size: 13px; outline: none; }
+.court-customer-form input { height: 46px; }
+.court-customer-form textarea { resize: vertical; }
+.court-customer-form input:focus,.court-customer-form textarea:focus { border-color: #0a9365; box-shadow: 0 0 0 3px rgba(10,147,101,.1); }
+.court-customer-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.court-optional { color: var(--theme-muted,#8591a1); font-weight: 500; }
+.court-booking-privacy { display: flex; align-items: center; gap: 9px; padding: 12px; border-radius: 10px; color: #33735b; background: #effaf4; font-size: 11px; line-height: 1.5; }
+.court-submit-booking { min-height: 49px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 0; border-radius: 10px; color: #fff; background: linear-gradient(105deg,#07855d,#079b6a); box-shadow: 0 7px 16px rgba(8,123,86,.2); font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; transition: background .18s,box-shadow .18s,transform .18s; }
+.court-submit-booking:hover:not(:disabled) { background: linear-gradient(105deg,#066f4e,#07855d); box-shadow: 0 9px 20px rgba(8,123,86,.28); transform: translateY(-1px); }
+.court-submit-booking:disabled { opacity: .55; cursor: wait; }
+.court-reservation-summary { background: linear-gradient(145deg,#fff 20%,#effaf4 100%); }
+.court-reservation-summary h2 { margin-bottom: 18px; }
+.court-summary-name { display: flex; align-items: center; gap: 12px; padding-bottom: 15px; border-bottom: 1px solid var(--theme-border,#e4eaf1); }
+.court-summary-name img { width: 70px; height: 58px; border-radius: 9px; object-fit: cover; }
+.court-summary-name div { display: grid; gap: 5px; }
+.court-summary-name strong { font-size: 13px; }
+.court-summary-name span { color: var(--theme-muted,#718096); font-size: 11px; }
+.court-summary-line { display: flex; align-items: flex-start; gap: 9px; margin-top: 16px; color: var(--theme-muted,#68778b); font-size: 12px; line-height: 1.5; }
+.court-summary-line svg { flex: 0 0 auto; color: #0a9365; }
+.court-summary-total { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--theme-border,#e4eaf1); font-size: 12px; }
+.court-summary-total strong { color: #087b56; font-size: 18px; }
+html[data-theme="dark"] .court-booking-privacy { color: #8be2b8; background: #122b21; }
+@media(max-width:760px) { .court-checkout-page { padding: 82px 16px 55px; } .court-checkout-banner { min-height: 230px; padding: 22px 20px 27px; margin-bottom: 22px; border-radius: 0 0 17px 17px; } .court-checkout-orb { right: -22%; top: -20px; } .court-checkout-heading { margin-top: 25px; } .court-checkout-layout { grid-template-columns: 1fr; } .court-customer-form-row { grid-template-columns: 1fr; } .court-checkout-panel { padding: 19px; } }

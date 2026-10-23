@@ -22,6 +22,7 @@ import PaymentResult from "./pages/products/PaymentResult.jsx";
 import Chatbox from "./pages/components/ChatBox.jsx";
 import Courts from "./pages/courts/Courts.jsx";
 import OwnerCourts from "./pages/courts/OwnerCourts.jsx";
+import CourtBookingDetails from "./pages/courts/CourtBookingDetails.jsx";
 
 export default function Web() {
   return (
@@ -34,6 +35,7 @@ export default function Web() {
       <Route path="/settings" element={<Settings />} />
       <Route path="/products" element={<Products />} />
       <Route path="/courts" element={<Courts />} />
+      <Route path="/court-booking" element={<CourtBookingDetails />} />
       <Route path="/owner/courts" element={<OwnerCourts />} />
       <Route path="/products/:slug" element={<ProductDetail />} />
       <Route path="/cart" element={<Cart />} />

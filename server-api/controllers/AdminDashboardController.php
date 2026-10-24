@@ -96,6 +96,9 @@ final class AdminDashboardController
                 ];
             }
 
+            require_once __DIR__ . '/AdminSalesPerformance.php';
+            $salesPerformance = AdminSalesPerformance::load($pdo);
+
             $this->respond(200, true, 'Lấy dữ liệu Dashboard thành công.', [
                 'stats' => [
                     'totalRevenue' => number_format($revenue, 0, ',', '.') . ' ₫',
@@ -110,6 +113,7 @@ final class AdminDashboardController
                 ],
                 'orderStatusData' => $statusData,
                 'revenueData' => $revenueData,
+                'salesPerformance' => $salesPerformance,
                 'updatedAt' => (new DateTimeImmutable())->format(DATE_ATOM),
                 'revenueRule' => 'Đơn đã thanh toán và đã giao/hoàn thành, trừ số tiền hoàn.',
             ]);

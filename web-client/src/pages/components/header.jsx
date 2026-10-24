@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ChevronDown, Globe2, Menu, X } from "lucide-react";
 
@@ -69,6 +69,14 @@ const NAV_ITEMS = [
     fallbackVi: "Giới thiệu",
     fallbackEn: "About",
     end: false,
+  },
+  {
+    path: "/admin",
+    key: "nav.admin",
+    fallbackVi: "Quản trị viên",
+    fallbackEn: "Admin",
+    end: false,
+    adminOnly: true,
   },
 ];
 
@@ -232,6 +240,14 @@ export default function Header() {
      ========================================================== */
 
   const [user, setUser] = useState(null);
+
+  // Chỉ hiện mục Quản trị viên sau khi backend xác nhận role = admin.
+  // Giữ danh sách ổn định để thanh chỉ báo active không bị lệch.
+  const isAdmin = user?.role === "admin";
+  const visibleNavItems = useMemo(
+    () => NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin),
+    [isAdmin],
+  );
 
   const [isAuthLoading, setIsAuthLoading] = useState(true);
 
@@ -489,14 +505,14 @@ export default function Header() {
   const getActiveNavIndex = useCallback(() => {
     const pathname = location.pathname;
 
-    return NAV_ITEMS.findIndex((item) => {
+    return visibleNavItems.findIndex((item) => {
       if (item.end) {
         return pathname === item.path;
       }
 
       return pathname === item.path || pathname.startsWith(`${item.path}/`);
     });
-  }, [location.pathname]);
+  }, [location.pathname, visibleNavItems]);
 
   /* ==========================================================
      NAV INDICATOR
@@ -816,7 +832,7 @@ export default function Header() {
               aria-hidden="true"
             />
 
-            {NAV_ITEMS.map((item) => (
+            {visibleNavItems.map((item) => (
               <NavLink
                 key={item.path}
                 to={item.path}
@@ -923,7 +939,7 @@ export default function Header() {
           className={`zosan-mobile-menu ${isMobileMenuOpen ? "is-open" : ""}`}
         >
           <nav className="zosan-mobile-nav" aria-label="Điều hướng di động">
-            {NAV_ITEMS.map((item) => (
+            {visibleNavItems.map((item) => (
               <NavLink
                 key={item.path}
                 to={item.path}

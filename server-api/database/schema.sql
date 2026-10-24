@@ -4079,7 +4079,6 @@ SET SESSION SQL_MODE = @zosan_previous_sql_mode;
    46. BASIC VERIFICATION
    ============================================================ */
 
-<<<<<<< HEAD
 CREATE TABLE IF NOT EXISTS order_checkout_requests (
     user_id INT UNSIGNED NOT NULL,
     request_key VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -4094,6 +4093,3 @@ CREATE TABLE IF NOT EXISTS order_checkout_requests (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SHOW TABLES;
-=======
-SHOW TABLES;
->>>>>>> acbcf27cc1557d9eb6f8d7c4fe9769e92aad214e

@@ -213,10 +213,6 @@
 
 .zosan-header.is-other-page,
 .zosan-header.is-other-page.is-top {
-  --header-bg: var(--header-bg);
-
-  --header-text: var(--header-text);
-
   color: var(--header-text) !important;
 
   background: var(--header-bg) !important;

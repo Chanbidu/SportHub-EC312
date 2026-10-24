@@ -993,12 +993,60 @@ $router->add('GET', 'admin/booking-payments', [
     'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getAdminPayments',
 ]);
 
+// ===== ADMIN COURTS =====
+
+$router->add('GET', 'admin/courts/csrf', [
+    'file' => 'AdminCourtController.php',
+    'class' => 'AdminCourtController',
+    'method' => 'csrf',
+]);
+
+$router->add('GET', 'admin/courts/owners', [
+    'file' => 'AdminCourtController.php',
+    'class' => 'AdminCourtController',
+    'method' => 'owners',
+]);
+
+$router->add('GET', 'admin/courts', [
+    'file' => 'AdminCourtController.php',
+    'class' => 'AdminCourtController',
+    'method' => 'index',
+]);
+
 $router->add('POST', 'admin/courts', [
-    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'createCourtAsAdmin',
+    'file' => 'AdminCourtController.php',
+    'class' => 'AdminCourtController',
+    'method' => 'store',
+]);
+
+$router->add('GET', 'admin/courts/{identifier}', [
+    'file' => 'AdminCourtController.php',
+    'class' => 'AdminCourtController',
+    'method' => 'show',
+]);
+
+$router->add('PUT', 'admin/courts/{identifier}', [
+    'file' => 'AdminCourtController.php',
+    'class' => 'AdminCourtController',
+    'method' => 'update',
 ]);
 
 $router->add('PUT', 'admin/courts/{identifier}/owner', [
-    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'assignCourtOwnerAsAdmin',
+    'file' => 'AdminCourtController.php',
+    'class' => 'AdminCourtController',
+    'method' => 'assignOwner',
+]);
+
+$router->add('PATCH', 'admin/courts/{identifier}/status', [
+    'file' => 'AdminCourtController.php',
+    'class' => 'AdminCourtController',
+    'method' => 'updateStatus',
+]);
+
+$router->add('PUT', 'admin/courts/{identifier}/hours', [
+    'file' => 'AdminCourtController.php',
+    'class' => 'AdminCourtController',
+    'method' => 'updateHours',
 ]);
 
 $router->add('POST', 'admin/booking-payments/{identifier}/retry-email', [
@@ -1335,18 +1383,50 @@ $router->add('POST', 'orders/{identifier}/pay', [
     'func' => 'confirmOrderPayment',
 ]);
 
-/*
- * POST /api/coupons/validate
- * Kiểm tra mã giảm giá
- */
-$router->add('POST', 'coupons/validate', [
-    'file' => 'OrderController.php',
-    'func' => 'validateCoupon',
+// ===== ADMIN COUPONS =====
+
+$router->add('GET', 'admin/coupons/csrf', [
+    'file' => 'AdminCouponController.php',
+    'class' => 'AdminCouponController',
+    'method' => 'csrf',
 ]);
 
+$router->add('GET', 'admin/coupons', [
+    'file' => 'AdminCouponController.php',
+    'class' => 'AdminCouponController',
+    'method' => 'index',
+]);
 
+$router->add('POST', 'admin/coupons', [
+    'file' => 'AdminCouponController.php',
+    'class' => 'AdminCouponController',
+    'method' => 'store',
+]);
 
+$router->add('GET', 'admin/coupons/{identifier}', [
+    'file' => 'AdminCouponController.php',
+    'class' => 'AdminCouponController',
+    'method' => 'show',
+]);
 
+$router->add('PUT', 'admin/coupons/{identifier}', [
+    'file' => 'AdminCouponController.php',
+    'class' => 'AdminCouponController',
+    'method' => 'update',
+]);
+
+$router->add('PATCH', 'admin/coupons/{identifier}/status', [
+    'file' => 'AdminCouponController.php',
+    'class' => 'AdminCouponController',
+    'method' => 'updateStatus',
+]);
+
+$router->add('DELETE', 'admin/coupons/{identifier}', [
+    'file' => 'AdminCouponController.php',
+    'class' => 'AdminCouponController',
+    'method' => 'delete',
+]);
+ 
 /* ============================================================
  * 12. ADMIN
  * ============================================================ */
@@ -1397,6 +1477,55 @@ $router->add('DELETE', 'admin/coupons/{identifier}', [
     'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'delete'
 ]);
 
+// ADMIN CUSTOMERS
+$router->add('GET', 'admin/customers/csrf', [
+    'file' => 'AdminCustomerController.php',
+    'class' => 'AdminCustomerController',
+    'method' => 'csrf',
+]);
+
+$router->add('GET', 'admin/customers', [
+    'file' => 'AdminCustomerController.php',
+    'class' => 'AdminCustomerController',
+    'method' => 'index',
+]);
+
+$router->add('GET', 'admin/customers/{identifier}', [
+    'file' => 'AdminCustomerController.php',
+    'class' => 'AdminCustomerController',
+    'method' => 'show',
+]);
+
+$router->add('PATCH', 'admin/customers/{identifier}/status', [
+    'file' => 'AdminCustomerController.php',
+    'class' => 'AdminCustomerController',
+    'method' => 'updateStatus',
+]);
+// ===== ADMIN BOOKINGS =====
+
+$router->add('GET', 'admin/bookings/csrf', [
+    'file' => 'AdminBookingController.php',
+    'class' => 'AdminBookingController',
+    'method' => 'csrf',
+]);
+
+$router->add('GET', 'admin/bookings', [
+    'file' => 'AdminBookingController.php',
+    'class' => 'AdminBookingController',
+    'method' => 'index',
+]);
+
+$router->add('GET', 'admin/bookings/{identifier}', [
+    'file' => 'AdminBookingController.php',
+    'class' => 'AdminBookingController',
+    'method' => 'show',
+]);
+
+$router->add('PATCH', 'admin/bookings/{identifier}/status', [
+    'file' => 'AdminBookingController.php',
+    'class' => 'AdminBookingController',
+    'method' => 'updateStatus',
+]);
 /* ============================================================
  * DISPATCH
  * ============================================================ */

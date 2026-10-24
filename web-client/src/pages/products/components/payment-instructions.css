@@ -1,0 +1,273 @@
+.zosan-payment-panel {
+  --payment-text: var(--theme-text, #101828);
+  --payment-muted: var(--theme-text-soft, #475467);
+  --payment-surface: var(--theme-surface, #fff);
+  --payment-soft: var(--theme-surface-soft, #f8fafc);
+  --payment-border: var(--theme-border-strong, rgba(5, 16, 43, .16));
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  margin: 22px 0 0;
+  color: var(--payment-text);
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.zosan-payment-panel *,
+.zosan-payment-panel *::before,
+.zosan-payment-panel *::after {
+  box-sizing: border-box;
+}
+
+.zosan-payment-panel p {
+  min-width: 0;
+  margin: 0;
+  color: var(--payment-muted);
+  overflow-wrap: anywhere;
+}
+
+.zosan-payment-panel p strong {
+  color: var(--payment-text);
+}
+
+.zosan-payment-panel .payment-instructions-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--payment-border);
+  border-radius: 12px;
+  background: var(--payment-soft);
+}
+
+.zosan-payment-panel .payment-instructions-status > span {
+  color: var(--payment-muted);
+  font-weight: 600;
+}
+
+.zosan-payment-panel .payment-instructions-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--payment-border);
+  color: var(--payment-text);
+  background: var(--payment-surface);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.zosan-payment-panel .payment-instructions-badge.is-success {
+  color: #116b48;
+  border-color: #abd9c6;
+  background: #e9f7ef;
+}
+
+.zosan-payment-panel .payment-instructions-badge.is-warning {
+  color: #8a4900;
+  border-color: #f4d49b;
+  background: #fff6e5;
+}
+
+.zosan-payment-panel .payment-instructions-badge.is-danger {
+  color: #b42336;
+  border-color: #f4c3cb;
+  background: #fff0f2;
+}
+
+html[data-theme="dark"] .zosan-payment-panel .payment-instructions-badge.is-success {
+  color: #83e4b7;
+  border-color: #285e49;
+  background: #123528;
+}
+
+html[data-theme="dark"] .zosan-payment-panel .payment-instructions-badge.is-warning {
+  color: #ffd38b;
+  border-color: #69502e;
+  background: #382c1b;
+}
+
+html[data-theme="dark"] .zosan-payment-panel .payment-instructions-badge.is-danger {
+  color: #ffabb7;
+  border-color: #713e49;
+  background: #3c202b;
+}
+
+.zosan-payment-panel .zosan-payment-message {
+  padding: 14px 16px;
+  border: 1px solid var(--payment-border);
+  border-left: 3px solid var(--theme-blue, #2563eb);
+  border-radius: 10px;
+  background: var(--payment-soft);
+  color: var(--payment-text);
+}
+
+.zosan-payment-panel .vietqr-content-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 250px) minmax(0, 1fr);
+  align-items: center;
+  justify-items: stretch;
+  gap: 20px;
+  min-width: 0;
+}
+
+.zosan-payment-panel .vietqr-qr-wrapper {
+  display: block;
+  width: 100%;
+  max-width: 250px;
+  padding: 12px;
+  border: 1px solid #dce3eb;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .08);
+}
+
+.zosan-payment-panel .vietqr-qr-img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.zosan-payment-panel .vietqr-info-table {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 4px 16px;
+  border: 1px solid var(--payment-border);
+  border-radius: 12px;
+  background: var(--payment-soft);
+}
+
+.zosan-payment-panel .payment-instructions-row {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 8px 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--payment-border);
+}
+
+.zosan-payment-panel .payment-instructions-row:last-child {
+  border-bottom: 0;
+}
+
+.zosan-payment-panel .payment-instructions-row dt {
+  min-width: 0;
+  color: var(--payment-muted);
+  overflow-wrap: anywhere;
+}
+
+.zosan-payment-panel .payment-instructions-row dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--payment-text);
+  text-align: right;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.zosan-payment-panel button.zosan-btn-primary,
+.zosan-payment-panel button.zosan-btn-secondary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  width: 100%;
+  padding: 12px 18px;
+  border: 1px solid var(--payment-border);
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.5;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+
+.zosan-payment-panel button.zosan-btn-primary {
+  border-color: var(--theme-button-bg, #05102b);
+  background: var(--theme-button-bg, #05102b);
+  color: var(--theme-button-text, #fff);
+}
+
+.zosan-payment-panel button.zosan-btn-primary:hover:not(:disabled) {
+  border-color: var(--theme-button-hover, #0b1d49);
+  background: var(--theme-button-hover, #0b1d49);
+}
+
+.zosan-payment-panel button.zosan-btn-secondary {
+  background: var(--payment-surface);
+  color: var(--payment-text);
+}
+
+.zosan-payment-panel button.zosan-btn-secondary:hover:not(:disabled) {
+  border-color: var(--theme-blue, #2563eb);
+  background: var(--payment-soft);
+}
+
+.zosan-payment-panel button:focus-visible {
+  outline: 3px solid var(--theme-blue, #2563eb);
+  outline-offset: 3px;
+}
+
+.zosan-payment-panel button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.zosan-payment-panel button svg {
+  flex-shrink: 0;
+}
+
+.zosan-payment-panel .payment-instructions-spinner {
+  animation: payment-instructions-spin 1s linear infinite;
+}
+
+@keyframes payment-instructions-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .zosan-payment-panel .vietqr-content-grid {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 16px;
+  }
+
+  .zosan-payment-panel .vietqr-qr-wrapper {
+    width: min(100%, 250px);
+  }
+}
+
+@media (max-width: 380px) {
+  .zosan-payment-panel .payment-instructions-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .zosan-payment-panel .payment-instructions-row dd {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zosan-payment-panel .payment-instructions-spinner {
+    animation: none;
+  }
+
+  .zosan-payment-panel button {
+    transition: none;
+  }
+}

@@ -116,10 +116,6 @@ DROP TABLE IF EXISTS
 DROP TABLE IF EXISTS
     payment_transactions;
 
-<<<<<<< HEAD
-
-=======
->>>>>>> acbcf27cc1557d9eb6f8d7c4fe9769e92aad214e
 DROP TABLE IF EXISTS
     order_coupon_usages;
 

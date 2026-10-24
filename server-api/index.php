@@ -8,6 +8,9 @@ header(
     'Content-Type: application/json; charset=utf-8'
 );
 
+$apiResponseBufferLevel = ob_get_level();
+ob_start();
+
 try {
     /*
      * URL hiện tại.
@@ -35,6 +38,13 @@ try {
         '/'
     );
 
+    // Preserve the public entry point's explicit ?url=... form as well as
+    // Apache rewrite requests, whose REQUEST_URI already contains the route.
+    if (($request === 'index.php' || $request === '')
+        && isset($_GET['url']) && is_string($_GET['url'])) {
+        $request = trim($_GET['url'], '/');
+    }
+
     /*
      * Router duy nhất.
      */
@@ -42,7 +52,21 @@ try {
 
 } catch (Throwable $e) {
 
+    // Discard any partial controller output before emitting one JSON document.
+    while (ob_get_level() > $apiResponseBufferLevel) {
+        ob_end_clean();
+    }
+
+    // Avoid logging exception messages or traces, which may contain secrets.
+    error_log(sprintf(
+        'SportHub API unhandled %s at %s:%d',
+        get_class($e),
+        basename($e->getFile()),
+        $e->getLine()
+    ));
+
     http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
 
     echo json_encode(
         [

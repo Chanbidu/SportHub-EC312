@@ -211,7 +211,7 @@ class APIRouter
         $independentRoutes = [
             'auth/register', 'auth/login', 'auth/google', 'auth/logout',
             'auth/verify', 'auth/reset', 'auth/update-password',
-            'auth/forgot-password', 'vnpay/ipn',
+            'auth/forgot-password', 'vnpay/ipn', 'bookings/vnpay/ipn',
         ];
         if (!in_array($uri, $independentRoutes, true)) {
             if (session_status() === PHP_SESSION_NONE && !session_start()) {
@@ -961,6 +961,22 @@ $router->add('GET', 'courts/{identifier}/slots', [
     'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getCourtSlots',
 ]);
 
+$router->add('GET', 'courts/{identifier}/quote', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getCourtQuote',
+]);
+
+$router->add('GET', 'bookings/csrf', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'csrf',
+]);
+
+$router->add('GET', 'bookings/vnpay/ipn', [
+    'file' => 'BookingVnpayController.php', 'class' => 'BookingVnpayController', 'method' => 'ipn',
+]);
+
+$router->add('GET', 'bookings/vnpay/return', [
+    'file' => 'BookingVnpayController.php', 'class' => 'BookingVnpayController', 'method' => 'browserReturn',
+]);
+
 $router->add('POST', 'bookings', [
     'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'createBooking',
 ]);
@@ -987,6 +1003,19 @@ $router->add('PUT', 'owner/courts/{identifier}', [
 
 $router->add('PUT', 'owner/courts/{identifier}/hours', [
     'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'updateOwnerHours',
+]);
+
+$router->add('GET', 'owner/courts/{identifier}/pricing', [
+    'file' => 'CourtPricingController.php', 'class' => 'CourtPricingController', 'method' => 'show',
+]);
+$router->add('PUT', 'owner/courts/{identifier}/pricing', [
+    'file' => 'CourtPricingController.php', 'class' => 'CourtPricingController', 'method' => 'update',
+]);
+$router->add('GET', 'admin/courts/{identifier}/pricing', [
+    'file' => 'CourtPricingController.php', 'class' => 'CourtPricingController', 'method' => 'show',
+]);
+$router->add('PUT', 'admin/courts/{identifier}/pricing', [
+    'file' => 'CourtPricingController.php', 'class' => 'CourtPricingController', 'method' => 'update',
 ]);
 
 $router->add('POST', 'payments/sepay/webhook', [
@@ -1319,8 +1348,8 @@ $router->add('POST', 'checkout', [
 ]);
 
 $router->add('GET', 'vnpay/ipn', [
-    'file' => 'PaymentController.php',
-    'func' => 'ipn',
+    'file' => 'BookingVnpayController.php',
+    'func' => 'courtAwareVnpayIpn',
 ]);
 
 $router->add('GET', 'vnpay/return', [

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../database/config.php';
+require_once __DIR__ . '/../services/CourtPricing.php';
+require_once __DIR__ . '/../services/BookingVnpay.php';
 
 final class BookingController
 {
@@ -57,6 +59,67 @@ final class BookingController
         $this->pdo->exec("UPDATE booking_payments p JOIN bookings b ON b.booking_id = p.booking_id SET p.status = 'expired' WHERE p.status = 'pending' AND b.status = 'expired'");
     }
 
+    public function csrf(): never
+    {
+        $this->requireUser();
+        if (!isset($_SESSION['court_booking_csrf'])) $_SESSION['court_booking_csrf'] = bin2hex(random_bytes(32));
+        header('Cache-Control: no-store');
+        $methods = BookingVnpay::availability();
+        $this->respond(true, 'Thông tin xác nhận đặt sân.', ['csrf_token' => $_SESSION['court_booking_csrf'],
+            'payment_methods' => $methods, 'vnpay_unavailable_reason' => $methods['vnpay'] ? null : 'VNPay Sandbox chưa sẵn sàng. Bạn có thể chọn tiền mặt tại sân.']);
+    }
+
+    private function verifyBookingCsrf(): void
+    {
+        $token = (string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+        if ($token === '' || !isset($_SESSION['court_booking_csrf']) || !hash_equals($_SESSION['court_booking_csrf'], $token)) {
+            $this->respond(false, 'Phiên xác nhận đã hết hạn. Vui lòng tải lại thông tin đặt sân.', [], 419);
+        }
+    }
+
+    /** Schedule and overlap checks are repeated under the court lock at booking. */
+    private function slotAvailable(int $courtId, DateTimeImmutable $start, DateTimeImmutable $end): bool
+    {
+        if ($start <= new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh'))) return false;
+        $schedule = $this->pdo->prepare('SELECT opens_at, closes_at, is_closed FROM court_operating_hours WHERE court_id = ? AND day_of_week = ?');
+        $schedule->execute([$courtId, (int)$start->format('w')]);
+        $hours = $schedule->fetch(PDO::FETCH_ASSOC);
+        if (!$hours || (int)$hours['is_closed'] || !$hours['opens_at'] || !$hours['closes_at']) return false;
+        $opens = new DateTimeImmutable($start->format('Y-m-d') . ' ' . $hours['opens_at'], $start->getTimezone());
+        $closes = new DateTimeImmutable($start->format('Y-m-d') . ' ' . $hours['closes_at'], $start->getTimezone());
+        if ($start < $opens || $end > $closes) return false;
+        $busy = $this->pdo->prepare("SELECT booking_id FROM bookings WHERE court_id = ? AND status IN ('confirmed','checked_in','pending') AND (status <> 'pending' OR expires_at > NOW()) AND start_time < ? AND end_time > ? LIMIT 1" . ($this->pdo->inTransaction() ? ' FOR UPDATE' : ''));
+        $busy->execute([$courtId, $end->format('Y-m-d H:i:s'), $start->format('Y-m-d H:i:s')]);
+        return $busy->fetchColumn() === false;
+    }
+
+    public function getCourtQuote(): never
+    {
+        $courtId = (int)($GLOBALS['route_params']['identifier'] ?? 0);
+        $date = is_string($_GET['date'] ?? null) ? $_GET['date'] : '';
+        $time = is_string($_GET['start_time'] ?? null) ? $_GET['start_time'] : '';
+        $duration = filter_var($_GET['duration_hours'] ?? 1, FILTER_VALIDATE_INT);
+        $start = DateTimeImmutable::createFromFormat('!Y-m-d H:i', "$date $time", new DateTimeZone('Asia/Ho_Chi_Minh'));
+        if ($courtId < 1 || !$start || $start->format('Y-m-d H:i') !== "$date $time" || $duration === false || $duration < 1 || $duration > 12) {
+            $this->respond(false, 'Sân, ngày hoặc thời lượng không hợp lệ.', [], 422);
+        }
+        try {
+            $quote = CourtPricing::quote($this->pdo, $courtId, $start, $duration);
+            $quote['available'] = $this->slotAvailable($courtId, $start, $start->modify("+$duration hours"));
+            $quote['payment_methods'] = BookingVnpay::availability();
+            $quote['vnpay_unavailable_reason'] = $quote['payment_methods']['vnpay'] ? null : 'VNPay Sandbox chưa sẵn sàng. Bạn có thể chọn tiền mặt tại sân.';
+            header('Cache-Control: no-store');
+            $this->respond(true, 'Báo giá đặt sân theo khung giờ.', $quote);
+        } catch (InvalidArgumentException $e) {
+            $this->respond(false, $e->getMessage(), [], 422);
+        } catch (OutOfBoundsException $e) {
+            $this->respond(false, $e->getMessage(), [], 404);
+        } catch (Throwable $e) {
+            error_log('Court quote failed: ' . get_class($e));
+            $this->respond(false, 'Không thể tải báo giá lúc này.', [], 500);
+        }
+    }
+
     public function getAreas(): never
     {
         $rows = $this->pdo->query("SELECT DISTINCT province, district FROM courts WHERE status = 'active' AND (province IS NOT NULL OR district IS NOT NULL) ORDER BY province, district")->fetchAll(PDO::FETCH_ASSOC);
@@ -91,13 +154,21 @@ final class BookingController
             $params += ['lat_a_filter' => $lat, 'lng_filter' => $lng, 'lat_b_filter' => $lat];
             $params['radius'] = $radius;
         }
-        $sql = "SELECT c.court_id, c.court_name, c.court_type, c.price_per_hour, c.address_line, c.district, c.province, c.latitude, c.longitude, c.image_url, c.description, $distanceSql AS distance_km FROM courts c WHERE " . implode(' AND ', $where) . ' ORDER BY ' . ($hasLocation ? 'distance_km, ' : '') . 'c.court_name';
+        $sql = "SELECT c.court_id, c.court_name, c.court_type, c.price_per_hour, c.address_line, c.district, c.province, c.latitude, c.longitude, c.image_url, c.description,
+            LEAST(c.price_per_hour, COALESCE(pr.min_price, c.price_per_hour)) AS price_from,
+            GREATEST(c.price_per_hour, COALESCE(pr.max_price, c.price_per_hour)) AS price_to,
+            CASE WHEN pr.has_reference = 1 THEN 'reference' WHEN pr.min_price IS NOT NULL THEN 'configured' ELSE 'base' END AS pricing_basis,
+            $distanceSql AS distance_km FROM courts c LEFT JOIN
+            (SELECT court_id, MIN(price_per_hour) min_price, MAX(price_per_hour) max_price, MAX(source_type = 'reference') has_reference FROM court_pricing_rules WHERE is_active = 1 GROUP BY court_id) pr
+            ON pr.court_id = c.court_id WHERE " . implode(' AND ', $where) . ' ORDER BY ' . ($hasLocation ? 'distance_km, ' : '') . 'c.court_name';
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
         $courts = $stmt->fetchAll(PDO::FETCH_ASSOC);
         foreach ($courts as &$court) {
             $court['court_id'] = (int)$court['court_id'];
             $court['price_per_hour'] = (float)$court['price_per_hour'];
+            $court['price_from'] = (float)$court['price_from'];
+            $court['price_to'] = (float)$court['price_to'];
             $court['distance_km'] = $court['distance_km'] === null ? null : round((float)$court['distance_km'], 1);
         }
         $this->respond(true, 'Danh sách sân.', $courts);
@@ -120,6 +191,12 @@ final class BookingController
         $court['images'] = $images->fetchAll(PDO::FETCH_COLUMN);
         if (!$court['images'] && $court['image_url']) $court['images'] = [$court['image_url']];
         $court['operating_hours'] = $hours->fetchAll(PDO::FETCH_ASSOC);
+        $court['pricing_rules'] = CourtPricing::loadRules($this->pdo, $courtId);
+        $rates = array_merge([$court['price_per_hour']], array_column($court['pricing_rules'], 'price_per_hour'));
+        $court['price_from'] = (float)min($rates);
+        $court['price_to'] = (float)max($rates);
+        $court['pricing_basis'] = in_array('reference', array_column($court['pricing_rules'], 'source_type'), true) ? 'reference'
+            : ($court['pricing_rules'] ? 'configured' : 'base');
         $this->respond(true, 'Thông tin chi tiết sân.', $court);
     }
 
@@ -143,6 +220,10 @@ final class BookingController
         $bookings = $this->pdo->prepare("SELECT start_time, end_time FROM bookings WHERE court_id = ? AND status IN ('confirmed', 'checked_in', 'pending') AND (status <> 'pending' OR expires_at > NOW()) AND start_time < ? AND end_time > ?");
         $bookings->execute([$courtId, $close->format('Y-m-d H:i:s'), $start->format('Y-m-d H:i:s')]);
         $busy = $bookings->fetchAll(PDO::FETCH_ASSOC);
+        $priceStmt = $this->pdo->prepare('SELECT price_per_hour FROM courts WHERE court_id = ?');
+        $priceStmt->execute([$courtId]);
+        $basePrice = $priceStmt->fetchColumn();
+        $priceRules = CourtPricing::loadRules($this->pdo, $courtId);
         $slots = [];
         while ($start->modify("+$durationHours hour") <= $close) {
             $end = $start->modify("+$durationHours hour");
@@ -150,7 +231,9 @@ final class BookingController
             foreach ($busy as $booking) {
                 if ($booking['start_time'] < $end->format('Y-m-d H:i:s') && $booking['end_time'] > $start->format('Y-m-d H:i:s')) { $available = false; break; }
             }
-            $slots[] = ['start_time' => $start->format('Y-m-d H:i:s'), 'end_time' => $end->format('Y-m-d H:i:s'), 'duration_hours' => $durationHours, 'available' => $available];
+            $quote = CourtPricing::quoteWithRules($basePrice, $start, $durationHours, $priceRules);
+            $slots[] = ['start_time' => $start->format('Y-m-d H:i:s'), 'end_time' => $end->format('Y-m-d H:i:s'), 'duration_hours' => $durationHours,
+                'available' => $available, 'amount' => $quote['amount'], 'price_breakdown' => $quote['breakdown'], 'pricing_basis' => $quote['pricing_basis']];
             $start = $start->modify('+1 hour');
         }
         $this->respond(true, 'Khung giờ của sân.', $slots);
@@ -160,6 +243,11 @@ final class BookingController
     {
         $userId = $this->requireUser();
         $body = $this->body();
+        $method = $body['payment_method'] ?? 'bank_transfer';
+        if (!is_string($method) || !in_array($method, ['cash', 'vnpay', 'bank_transfer'], true)) {
+            $this->respond(false, 'Phương thức thanh toán không được hỗ trợ.', [], 422);
+        }
+        if ($method !== 'bank_transfer') $this->verifyBookingCsrf();
         $courtId = (int)($body['court_id'] ?? 0);
         $date = (string)($body['date'] ?? '');
         $time = (string)($body['start_time'] ?? '');
@@ -174,33 +262,51 @@ final class BookingController
         $slot = DateTimeImmutable::createFromFormat('!Y-m-d H:i', "$date $time", new DateTimeZone('Asia/Ho_Chi_Minh'));
         if (!$courtId || $durationHours === false || $durationHours < 1 || $durationHours > 12 || !$slot || $slot->format('Y-m-d H:i') !== "$date $time" || $slot <= new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh'))) $this->respond(false, 'Sân, khung giờ hoặc thời lượng không hợp lệ.', [], 422);
         $end = $slot->modify("+$durationHours hour");
-        if ($end->format('Y-m-d') !== $date) $this->respond(false, 'Khung giờ vượt quá ngày hoạt động.', [], 422);
+        $gatewayConfig = null;
+        if ($method === 'vnpay') {
+            try { $gatewayConfig = BookingVnpay::config(); }
+            catch (Throwable) { $this->respond(false, 'VNPay Sandbox chưa sẵn sàng. Vui lòng chọn tiền mặt tại sân hoặc thử lại sau.', [], 503); }
+        }
         try {
-            $this->pdo->beginTransaction();
+            // Expiration is independent of the court row lock. A confirmed cash
+            // reservation never receives an expiry or a paid payment status.
             $this->expirePending();
+            $this->pdo->beginTransaction();
             $courtStmt = $this->pdo->prepare("SELECT court_id, price_per_hour FROM courts WHERE court_id = ? AND status = 'active' FOR UPDATE");
             $courtStmt->execute([$courtId]);
             $court = $courtStmt->fetch(PDO::FETCH_ASSOC);
             if (!$court) { $this->pdo->rollBack(); $this->respond(false, 'Sân không còn hoạt động.', [], 404); }
-            $schedule = $this->pdo->prepare('SELECT opens_at, closes_at, is_closed FROM court_operating_hours WHERE court_id = ? AND day_of_week = ?');
-            $schedule->execute([$courtId, (int)$slot->format('w')]);
-            $hours = $schedule->fetch(PDO::FETCH_ASSOC);
-            if (!$hours || (int)$hours['is_closed'] || $slot->format('H:i:s') < $hours['opens_at'] || $end->format('H:i:s') > $hours['closes_at']) { $this->pdo->rollBack(); $this->respond(false, 'Sân không mở cửa trong khung giờ này.', [], 409); }
-            $busy = $this->pdo->prepare("SELECT booking_id FROM bookings WHERE court_id = ? AND status IN ('confirmed', 'checked_in', 'pending') AND (status <> 'pending' OR expires_at > NOW()) AND start_time < ? AND end_time > ? LIMIT 1 FOR UPDATE");
-            $busy->execute([$courtId, $end->format('Y-m-d H:i:s'), $slot->format('Y-m-d H:i:s')]);
-            if ($busy->fetchColumn()) { $this->pdo->rollBack(); $this->respond(false, 'Khung giờ vừa được khách khác đặt. Vui lòng chọn giờ khác.', [], 409); }
-            $insert = $this->pdo->prepare("INSERT INTO bookings (user_id, court_id, start_time, end_time, status, expires_at, customer_name, customer_email, customer_phone, customer_note) VALUES (?, ?, ?, ?, 'pending', DATE_ADD(NOW(), INTERVAL 15 MINUTE), ?, ?, ?, ?)");
-            $insert->execute([$userId, $courtId, $slot->format('Y-m-d H:i:s'), $end->format('Y-m-d H:i:s'), $customerName ?: null, $customerEmail ?: null, $customerPhone ?: null, $customerNote ?: null]);
+            if (!$this->slotAvailable($courtId, $slot, $end)) {
+                $this->pdo->rollBack();
+                $this->respond(false, 'Khung giờ không còn trống hoặc nằm ngoài giờ hoạt động. Vui lòng chọn giờ khác.', [], 409);
+            }
+            $quote = CourtPricing::quote($this->pdo, $courtId, $slot, $durationHours);
+            $amount = $quote['amount'];
+            if (array_key_exists('quoted_amount', $body)
+                && (!is_numeric($body['quoted_amount']) || (float)$body['quoted_amount'] !== (float)$amount)) {
+                $this->pdo->rollBack();
+                $this->respond(false, 'Giá khung giờ đã thay đổi. Vui lòng kiểm tra báo giá mới trước khi xác nhận.', ['quote' => $quote], 409);
+            }
+            $status = $method === 'cash' ? 'confirmed' : 'pending';
+            $expiresAt = $method === 'cash' ? null : (new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->modify('+15 minutes');
+            $insert = $this->pdo->prepare('INSERT INTO bookings (user_id, court_id, start_time, end_time, status, expires_at, customer_name, customer_email, customer_phone, customer_note, quoted_amount, pricing_snapshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            $insert->execute([$userId, $courtId, $slot->format('Y-m-d H:i:s'), $end->format('Y-m-d H:i:s'), $status, $expiresAt?->format('Y-m-d H:i:s'),
+                $customerName ?: null, $customerEmail ?: null, $customerPhone ?: null, $customerNote ?: null, $amount, json_encode($quote, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]);
             $bookingId = (int)$this->pdo->lastInsertId();
             $code = 'ZS' . date('ymd') . strtoupper(bin2hex(random_bytes(4)));
-            $amount = (float)$court['price_per_hour'] * $durationHours;
-            $payment = $this->pdo->prepare("INSERT INTO booking_payments (booking_id, transfer_code, amount) VALUES (?, ?, ?)");
-            $payment->execute([$bookingId, $code, $amount]);
+            $request = $method === 'vnpay' ? BookingVnpay::createRequest($gatewayConfig, $bookingId, (string)$amount, $expiresAt) : null;
+            $payment = $this->pdo->prepare('INSERT INTO booking_payments (booking_id, transfer_code, amount, payment_method, vnp_txn_ref) VALUES (?, ?, ?, ?, ?)');
+            $payment->execute([$bookingId, $code, $amount, $method, $request['reference'] ?? null]);
             $this->pdo->commit();
+            $response = ['booking_id' => $bookingId, 'status' => $status, 'payment_status' => 'pending', 'payment_method' => $method,
+                'duration_hours' => $durationHours, 'amount' => $amount, 'transfer_code' => $code, 'expires_at' => $expiresAt?->format('Y-m-d H:i:s'),
+                'price_breakdown' => $quote['breakdown'], 'pricing_basis' => $quote['pricing_basis']];
+            if ($method === 'cash') $this->respond(true, 'Đặt sân thành công. Bạn thanh toán tiền mặt tại sân theo lịch đã xác nhận.', $response, 201);
+            if ($method === 'vnpay') $this->respond(true, 'Đã giữ khung giờ. Tiếp tục thanh toán qua VNPay Sandbox.', $response + ['payment_url' => $request['payment_url']], 201);
             $bankAccount = getenv('SEPAY_BANK_ACCOUNT') ?: '';
             $bankCode = getenv('SEPAY_BANK_CODE') ?: '';
             $qr = $bankAccount !== '' && $bankCode !== '' ? 'https://vietqr.app/img?acc=' . rawurlencode($bankAccount) . '&bank=' . rawurlencode($bankCode) . '&amount=' . rawurlencode((string)(int)round($amount)) . '&des=' . rawurlencode($code) : null;
-            $this->respond(true, 'Đã giữ khung giờ trong 15 phút. Hoàn tất chuyển khoản để xác nhận.', ['booking_id' => $bookingId, 'status' => 'pending', 'duration_hours' => $durationHours, 'amount' => $amount, 'transfer_code' => $code, 'expires_at' => date('Y-m-d H:i:s', time() + 900), 'bank_account' => $bankAccount, 'bank_code' => $bankCode, 'bank_name' => getenv('SEPAY_BANK_NAME') ?: '', 'account_holder' => getenv('SEPAY_ACCOUNT_HOLDER') ?: '', 'qr_url' => $qr], 201);
+            $this->respond(true, 'Đã giữ khung giờ trong 15 phút. Hoàn tất chuyển khoản để xác nhận.', $response + ['bank_account' => $bankAccount, 'bank_code' => $bankCode, 'bank_name' => getenv('SEPAY_BANK_NAME') ?: '', 'account_holder' => getenv('SEPAY_ACCOUNT_HOLDER') ?: '', 'qr_url' => $qr], 201);
         } catch (Throwable $e) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();
             error_log('Booking creation failed: ' . $e->getMessage());
@@ -212,7 +318,7 @@ final class BookingController
     {
         $userId = $this->requireUser();
         $this->expirePending();
-        $stmt = $this->pdo->prepare("SELECT b.booking_id, b.court_id, c.court_name, c.court_type, c.address_line, b.start_time, b.end_time, b.status, b.expires_at, p.amount, p.transfer_code, p.status AS payment_status, p.email_status FROM bookings b JOIN courts c ON c.court_id = b.court_id LEFT JOIN booking_payments p ON p.booking_id = b.booking_id WHERE b.user_id = ? ORDER BY b.start_time DESC");
+        $stmt = $this->pdo->prepare("SELECT b.booking_id, b.court_id, c.court_name, c.court_type, c.address_line, b.start_time, b.end_time, b.status, b.expires_at, b.quoted_amount, p.amount, p.transfer_code, p.payment_method, p.status AS payment_status, p.email_status FROM bookings b JOIN courts c ON c.court_id = b.court_id LEFT JOIN booking_payments p ON p.booking_id = b.booking_id WHERE b.user_id = ? ORDER BY b.start_time DESC");
         $stmt->execute([$userId]);
         $this->respond(true, 'Lịch đặt sân của bạn.', $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
@@ -233,7 +339,7 @@ final class BookingController
         $userId = $this->requireUser();
         $bookingId = (int)($GLOBALS['route_params']['identifier'] ?? 0);
         $this->expirePending();
-        $stmt = $this->pdo->prepare('SELECT b.booking_id, b.status AS booking_status, b.expires_at, p.status AS payment_status, p.email_status FROM bookings b JOIN booking_payments p ON p.booking_id = b.booking_id WHERE b.booking_id = ? AND b.user_id = ?');
+        $stmt = $this->pdo->prepare('SELECT b.booking_id, b.status AS booking_status, b.expires_at, p.amount, p.payment_method, p.status AS payment_status, p.email_status FROM bookings b JOIN booking_payments p ON p.booking_id = b.booking_id WHERE b.booking_id = ? AND b.user_id = ?');
         $stmt->execute([$bookingId, $userId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$row) $this->respond(false, 'Không tìm thấy booking.', [], 404);
@@ -304,18 +410,41 @@ final class BookingController
         $data = $this->body();
         $days = $data['operating_hours'] ?? null;
         if (!is_array($days) || count($days) !== 7) $this->respond(false, 'Cần gửi lịch cho đủ 7 ngày trong tuần.', [], 422);
-        $owner = $this->pdo->prepare('SELECT court_id FROM courts WHERE court_id = ? AND owner_user_id = ?');
-        $owner->execute([$courtId, $userId]);
-        if (!$owner->fetchColumn()) $this->respond(false, 'Bạn không có quyền quản lý sân này.', [], 403);
+        $normalized = [];
         foreach ($days as $day) {
-            $weekday = (int)($day['day_of_week'] ?? -1);
-            $closed = !empty($day['is_closed']);
-            if ($weekday < 0 || $weekday > 6 || (!$closed && (empty($day['opens_at']) || empty($day['closes_at']) || $day['closes_at'] <= $day['opens_at']))) $this->respond(false, 'Lịch hoạt động có ngày hoặc giờ không hợp lệ.', [], 422);
+            if (!is_array($day)) $this->respond(false, 'Lịch hoạt động không hợp lệ.', [], 422);
+            $weekday = filter_var($day['day_of_week'] ?? null, FILTER_VALIDATE_INT);
+            $closed = in_array($day['is_closed'] ?? false, [true, 1, '1'], true);
+            $open = is_string($day['opens_at'] ?? null) ? $day['opens_at'] : '';
+            $close = is_string($day['closes_at'] ?? null) ? $day['closes_at'] : '';
+            if ($weekday === false || $weekday === null || $weekday < 0 || $weekday > 6 || isset($normalized[$weekday])
+                || (!$closed && (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::00)?$/D', $open)
+                    || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::00)?$/D', $close)
+                    || substr($close, 0, 5) <= substr($open, 0, 5)))) {
+                $this->respond(false, 'Lịch hoạt động có ngày trùng hoặc giờ không hợp lệ.', [], 422);
+            }
+            $normalized[$weekday] = ['is_closed' => $closed, 'opens_at' => $closed ? null : substr($open, 0, 5) . ':00',
+                'closes_at' => $closed ? null : substr($close, 0, 5) . ':00'];
         }
         $this->pdo->beginTransaction();
         try {
+            $owner = $this->pdo->prepare('SELECT court_id FROM courts WHERE court_id = ? AND owner_user_id = ? FOR UPDATE');
+            $owner->execute([$courtId, $userId]);
+            if (!$owner->fetchColumn()) { $this->pdo->rollBack(); $this->respond(false, 'Bạn không có quyền quản lý sân này.', [], 403); }
+            $future = $this->pdo->prepare("SELECT booking_id,start_time,end_time FROM bookings WHERE court_id = ? AND end_time > NOW()
+                AND status IN ('confirmed','checked_in','pending') AND (status <> 'pending' OR (expires_at IS NOT NULL AND expires_at > NOW())) FOR UPDATE");
+            $future->execute([$courtId]);
+            foreach ($future->fetchAll(PDO::FETCH_ASSOC) as $booking) {
+                $start = strtotime($booking['start_time']); $end = strtotime($booking['end_time']);
+                $schedule = $normalized[(int)date('w', $start)];
+                if ($schedule['is_closed'] || date('H:i:s', $start) < $schedule['opens_at'] || date('H:i:s', $end) > $schedule['closes_at']
+                    || date('Y-m-d', $start) !== date('Y-m-d', $end)) {
+                    $this->pdo->rollBack();
+                    $this->respond(false, 'Lịch mới xung đột với lượt đặt sân #' . (int)$booking['booking_id'] . '. Vui lòng giữ giờ đã đặt hoặc xử lý lượt đặt trước.', [], 409);
+                }
+            }
             $upsert = $this->pdo->prepare('INSERT INTO court_operating_hours (court_id, day_of_week, opens_at, closes_at, is_closed) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE opens_at = VALUES(opens_at), closes_at = VALUES(closes_at), is_closed = VALUES(is_closed)');
-            foreach ($days as $day) $upsert->execute([$courtId, (int)$day['day_of_week'], !empty($day['is_closed']) ? null : $day['opens_at'], !empty($day['is_closed']) ? null : $day['closes_at'], !empty($day['is_closed']) ? 1 : 0]);
+            foreach ($normalized as $weekday => $day) $upsert->execute([$courtId, $weekday, $day['opens_at'], $day['closes_at'], $day['is_closed'] ? 1 : 0]);
             $this->pdo->commit();
             $this->respond(true, 'Đã cập nhật lịch hoạt động.', ['court_id' => $courtId]);
         } catch (Throwable $e) {
@@ -339,14 +468,14 @@ final class BookingController
         $expectedAccount = (string)(getenv('SEPAY_BANK_ACCOUNT') ?: '');
         if ($expectedAccount !== '' && (string)($event['accountNumber'] ?? '') !== $expectedAccount) $this->webhookAck();
         if ($transactionId === '' || $amount <= 0) $this->respond(false, 'Thiếu thông tin giao dịch.', [], 422);
-        $existing = $this->pdo->prepare('SELECT payment_id, email_status, status FROM booking_payments WHERE sepay_transaction_id = ?');
+        $existing = $this->pdo->prepare("SELECT payment_id, email_status, status FROM booking_payments WHERE sepay_transaction_id = ? AND payment_method = 'bank_transfer'");
         $existing->execute([$transactionId]);
         $seen = $existing->fetch(PDO::FETCH_ASSOC);
         if ($seen) {
             if ($seen['status'] === 'paid' && $seen['email_status'] !== 'sent') $this->sendReceipt((int)$seen['payment_id']);
             $this->webhookAck();
         }
-        $paymentStmt = $this->pdo->prepare('SELECT p.*, b.user_id, b.status AS booking_status, b.expires_at, b.court_id, b.start_time, b.end_time FROM booking_payments p JOIN bookings b ON b.booking_id = p.booking_id WHERE UPPER(?) LIKE CONCAT("%", p.transfer_code, "%") AND p.status = "pending" LIMIT 1');
+        $paymentStmt = $this->pdo->prepare('SELECT p.*, b.user_id, b.status AS booking_status, b.expires_at, b.court_id, b.start_time, b.end_time FROM booking_payments p JOIN bookings b ON b.booking_id = p.booking_id WHERE UPPER(?) LIKE CONCAT("%", p.transfer_code, "%") AND p.status = "pending" AND p.payment_method = "bank_transfer" LIMIT 1');
         $paymentStmt->execute([$content]);
         $payment = $paymentStmt->fetch(PDO::FETCH_ASSOC);
         if (!$payment || abs((float)$payment['amount'] - $amount) > 0.5) $this->webhookAck();
@@ -412,7 +541,7 @@ final class BookingController
     public function getAdminPayments(): never
     {
         $this->requireAdmin();
-        $stmt = $this->pdo->query('SELECT p.payment_id, p.booking_id, p.transfer_code, p.amount, p.status, p.sepay_transaction_id, p.transfer_reference, p.paid_at, p.email_status, p.email_error, p.created_at, b.start_time, b.end_time, c.court_name, u.email FROM booking_payments p JOIN bookings b ON b.booking_id = p.booking_id JOIN courts c ON c.court_id = b.court_id JOIN users u ON u.user_id = b.user_id ORDER BY p.created_at DESC LIMIT 250');
+        $stmt = $this->pdo->query('SELECT p.payment_id, p.booking_id, p.transfer_code, p.amount, p.payment_method, p.status, p.sepay_transaction_id, p.transfer_reference, p.vnp_txn_ref, p.vnp_transaction_no, p.vnp_response_code, p.paid_at, p.email_status, p.email_error, p.created_at, b.start_time, b.end_time, c.court_name, u.email FROM booking_payments p JOIN bookings b ON b.booking_id = p.booking_id JOIN courts c ON c.court_id = b.court_id JOIN users u ON u.user_id = b.user_id ORDER BY p.created_at DESC LIMIT 250');
         $this->respond(true, 'Danh sách thanh toán đặt sân.', $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 

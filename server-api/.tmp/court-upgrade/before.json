@@ -1,0 +1,775 @@
+{
+    "booking_payments": {
+        "columns": [
+            "payment_id",
+            "booking_id",
+            "transfer_code",
+            "amount",
+            "status",
+            "sepay_transaction_id",
+            "transfer_reference",
+            "paid_at",
+            "email_status",
+            "email_error",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 1,
+        "hash": "d2642fd19738a7b29a662ded00149ce28f2fea9e8e9f1de51bb998c9a8144bac"
+    },
+    "bookings": {
+        "columns": [
+            "booking_id",
+            "user_id",
+            "court_id",
+            "start_time",
+            "end_time",
+            "status",
+            "qr_code_hash",
+            "created_at",
+            "updated_at",
+            "expires_at",
+            "customer_name",
+            "customer_email",
+            "customer_phone",
+            "customer_note"
+        ],
+        "rows": 1,
+        "hash": "084ba39286ee931a1e7c6f31098ec6896a4e5fc791076d2c82767d3564047ac3"
+    },
+    "brands": {
+        "columns": [
+            "brand_id",
+            "brand_name",
+            "brand_slug",
+            "description",
+            "logo_url",
+            "website_url",
+            "is_active",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 12,
+        "hash": "95d14d5a73495c8510a4cf0465a4d7d6dff3a0af468c2671b4f99bbed96b5550"
+    },
+    "cart_items": {
+        "columns": [
+            "cart_item_id",
+            "cart_id",
+            "variant_id",
+            "quantity",
+            "unit_price",
+            "added_at",
+            "updated_at"
+        ],
+        "rows": 6,
+        "hash": "55647f70a8064c60caa6375ffdc29cadbd53d13359a6b4565749a594d94929b8"
+    },
+    "carts": {
+        "columns": [
+            "cart_id",
+            "user_id",
+            "status",
+            "currency",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 13,
+        "hash": "1574e631c6192a84df20ec8892e5dd1a3526c13ce1ccc4460b62960ce678f270"
+    },
+    "categories": {
+        "columns": [
+            "category_id",
+            "parent_category_id",
+            "category_name",
+            "category_slug",
+            "description",
+            "image_url",
+            "sort_order",
+            "is_active",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 7,
+        "hash": "0111f2e79e5ba8eaa2b00c094093006d513b48bfbe1a7d8335140877ce17529c"
+    },
+    "coach_profiles": {
+        "columns": [
+            "coach_id",
+            "user_id",
+            "specialty",
+            "bio_description",
+            "rating_score",
+            "is_verified",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "coupon_products": {
+        "columns": [
+            "coupon_id",
+            "product_id"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "coupons": {
+        "columns": [
+            "coupon_id",
+            "code",
+            "coupon_name",
+            "description",
+            "discount_type",
+            "discount_value",
+            "maximum_discount",
+            "minimum_order_amount",
+            "usage_limit",
+            "usage_limit_per_user",
+            "used_count",
+            "starts_at",
+            "expires_at",
+            "is_active",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "course_enrollments": {
+        "columns": [
+            "enrollment_id",
+            "user_id",
+            "course_id",
+            "remaining_sessions",
+            "linked_order_id",
+            "status",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "courses": {
+        "columns": [
+            "course_id",
+            "coach_id",
+            "course_name",
+            "total_sessions",
+            "price",
+            "status",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "court_images": {
+        "columns": [
+            "image_id",
+            "court_id",
+            "image_url",
+            "sort_order",
+            "created_at"
+        ],
+        "rows": 50,
+        "hash": "4c2d1b729d7c9ede934fd9244b654324bec79d0af79f33cb2c195a23c15836ea"
+    },
+    "court_operating_hours": {
+        "columns": [
+            "operating_hour_id",
+            "court_id",
+            "day_of_week",
+            "opens_at",
+            "closes_at",
+            "is_closed",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 70,
+        "hash": "244468e391ddfcbb94f67f7719c5cdd0bde4782f7894730946989fb63ff30694"
+    },
+    "courts": {
+        "columns": [
+            "court_id",
+            "court_type",
+            "iot_device_id",
+            "created_at",
+            "owner_user_id",
+            "court_name",
+            "address_line",
+            "district",
+            "province",
+            "latitude",
+            "longitude",
+            "image_url",
+            "description",
+            "status"
+        ],
+        "rows": 10,
+        "hash": "c8db69748b51d2506b6897950a7bc9c58713d3983b8901664193db7e1cc2244d"
+    },
+    "inventory_locations": {
+        "columns": [
+            "location_id",
+            "location_code",
+            "location_name",
+            "address",
+            "is_active",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 4,
+        "hash": "94d22b4113a6e17f4de57a6ce59d53d570bc6f0d93b18a13027b4ef999cb07b4"
+    },
+    "inventory_movements": {
+        "columns": [
+            "movement_id",
+            "variant_id",
+            "location_id",
+            "movement_type",
+            "quantity",
+            "stock_before",
+            "stock_after",
+            "reference_type",
+            "reference_id",
+            "note",
+            "created_by",
+            "created_at"
+        ],
+        "rows": 80,
+        "hash": "dc85221f19e8a8a672fdca2c6a5d7a90806224df04f08900342db1e8e11f87b1"
+    },
+    "order_checkout_requests": {
+        "columns": [
+            "user_id",
+            "request_key",
+            "request_hash",
+            "order_id",
+            "response_json",
+            "created_at"
+        ],
+        "rows": 5,
+        "hash": "87d46c839b243fe14b1df480d4c065466e0ada17d5f62cdb71bb1fd473c4637e"
+    },
+    "order_coupon_usages": {
+        "columns": [
+            "usage_id",
+            "coupon_id",
+            "order_id",
+            "user_id",
+            "discount_amount",
+            "used_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "order_items": {
+        "columns": [
+            "order_item_id",
+            "order_id",
+            "product_id",
+            "variant_id",
+            "product_name",
+            "variant_name",
+            "sku",
+            "image_url",
+            "unit_price",
+            "quantity",
+            "discount_amount",
+            "subtotal_amount",
+            "total_amount",
+            "created_at"
+        ],
+        "rows": 19,
+        "hash": "ce467aa68b03021b7ae8a43c9d16a40a4b424578995f38f00045f157a335d646"
+    },
+    "orders": {
+        "columns": [
+            "order_id",
+            "order_number",
+            "user_id",
+            "address_id",
+            "order_type",
+            "status",
+            "payment_status",
+            "payment_method",
+            "fulfillment_status",
+            "currency",
+            "subtotal_amount",
+            "discount_amount",
+            "shipping_fee",
+            "tax_amount",
+            "total_amount",
+            "paid_amount",
+            "refund_amount",
+            "coupon_code",
+            "linked_booking_id",
+            "notes",
+            "shipping_recipient_name",
+            "shipping_phone",
+            "shipping_address_line",
+            "shipping_ward",
+            "shipping_district",
+            "shipping_province",
+            "shipping_postal_code",
+            "shipping_country",
+            "created_at",
+            "updated_at",
+            "confirmed_at",
+            "shipped_at",
+            "delivered_at",
+            "completed_at",
+            "cancelled_at"
+        ],
+        "rows": 13,
+        "hash": "bcdda9a11e8791fa856d3d4cfd3d45b97ed82a0366b75bf8db48a5e0c6447142"
+    },
+    "payment_transactions": {
+        "columns": [
+            "transaction_id",
+            "order_id",
+            "payment_method",
+            "transaction_code",
+            "provider_transaction_id",
+            "vnp_txn_ref",
+            "vnp_secure_hash",
+            "amount",
+            "currency",
+            "status",
+            "gateway_response",
+            "notes",
+            "paid_at",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 7,
+        "hash": "42c1af805fcef225bdabb12655b872ab6d79a70d3322fcad274a5fca0a98396e"
+    },
+    "post_categories": {
+        "columns": [
+            "id",
+            "name",
+            "slug",
+            "description",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "post_comments": {
+        "columns": [
+            "id",
+            "post_id",
+            "user_id",
+            "content",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "post_likes": {
+        "columns": [
+            "post_id",
+            "user_id",
+            "created_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "posts": {
+        "columns": [
+            "id",
+            "author_id",
+            "category_id",
+            "title",
+            "slug",
+            "excerpt",
+            "content",
+            "cover_image_url",
+            "status",
+            "published_at",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "product_images": {
+        "columns": [
+            "image_id",
+            "product_id",
+            "image_url",
+            "alt_text",
+            "sort_order",
+            "is_primary",
+            "created_at"
+        ],
+        "rows": 173,
+        "hash": "9ef0964589cf8ca93fe900cb5342517bc5b4ed8295ceb0aa35c05e9847faa1ad"
+    },
+    "product_option_values": {
+        "columns": [
+            "option_value_id",
+            "option_id",
+            "value_name",
+            "value_code",
+            "color_hex",
+            "sort_order",
+            "created_at"
+        ],
+        "rows": 106,
+        "hash": "a407f9d6849bc4031a6d6288fa38b16c90285052035057c06f201a60285f8092"
+    },
+    "product_options": {
+        "columns": [
+            "option_id",
+            "product_id",
+            "option_name",
+            "option_type",
+            "sort_order",
+            "created_at"
+        ],
+        "rows": 41,
+        "hash": "e94fd4c9356f7b988ffcfd4aa19c70f8e15c3b231d9f61fcb5f67a30cba8fec5"
+    },
+    "product_reviews": {
+        "columns": [
+            "review_id",
+            "product_id",
+            "variant_id",
+            "user_id",
+            "order_item_id",
+            "rating",
+            "review_title",
+            "review_content",
+            "review_status",
+            "is_verified_purchase",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "product_translations": {
+        "columns": [
+            "translation_id",
+            "product_id",
+            "language_code",
+            "product_name",
+            "short_description",
+            "description",
+            "seo_title",
+            "seo_description",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 70,
+        "hash": "21e60a14e157ffc2b55c1d554dd5df04dc8036b7c6565f1ab5486426f28054b0"
+    },
+    "product_variant_option_values": {
+        "columns": [
+            "variant_id",
+            "option_value_id"
+        ],
+        "rows": 74,
+        "hash": "50127844460819e0a6b34159c6c1b89e0ed1a493b0d5f3ccfcdb7b4b9bfc8c44"
+    },
+    "product_variants": {
+        "columns": [
+            "variant_id",
+            "product_id",
+            "sku",
+            "barcode",
+            "variant_name",
+            "price",
+            "compare_at_price",
+            "cost_price",
+            "reserved_quantity",
+            "low_stock_threshold",
+            "weight_gram",
+            "length_cm",
+            "width_cm",
+            "height_cm",
+            "image_url",
+            "is_default",
+            "is_active",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 71,
+        "hash": "b3ef5e9dc53a771df66f5873e968366c3f651c4c9c6efc31913de6dda14aee37"
+    },
+    "products": {
+        "columns": [
+            "product_id",
+            "category_id",
+            "brand_id",
+            "product_name",
+            "product_slug",
+            "sku_prefix",
+            "short_description",
+            "description",
+            "base_price",
+            "compare_at_price",
+            "cost_price",
+            "currency",
+            "status",
+            "is_featured",
+            "is_new",
+            "is_on_sale",
+            "model_3d_url",
+            "ai_tags",
+            "seo_title",
+            "seo_description",
+            "rating_average",
+            "review_count",
+            "view_count",
+            "purchase_count",
+            "created_at",
+            "updated_at",
+            "deleted_at"
+        ],
+        "rows": 60,
+        "hash": "f7baacb44ea4c5583179b7be39823ccbd23e420f103c1e7af89c6be6a0a7712c"
+    },
+    "return_items": {
+        "columns": [
+            "return_item_id",
+            "return_request_id",
+            "order_item_id",
+            "quantity",
+            "reason",
+            "created_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "return_requests": {
+        "columns": [
+            "return_request_id",
+            "order_id",
+            "user_id",
+            "request_type",
+            "reason_code",
+            "reason_description",
+            "status",
+            "refund_amount",
+            "requested_at",
+            "processed_at",
+            "processed_by",
+            "admin_note"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "session_schedules": {
+        "columns": [
+            "session_id",
+            "enrollment_id",
+            "booking_id",
+            "attendance_status",
+            "coach_notes",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "shipment_tracking_events": {
+        "columns": [
+            "tracking_event_id",
+            "shipment_id",
+            "status",
+            "description",
+            "location",
+            "event_time",
+            "created_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "shipments": {
+        "columns": [
+            "shipment_id",
+            "order_id",
+            "shipping_method_id",
+            "tracking_number",
+            "carrier_name",
+            "shipping_fee",
+            "status",
+            "shipped_at",
+            "delivered_at",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "shipping_methods": {
+        "columns": [
+            "shipping_method_id",
+            "method_code",
+            "method_name",
+            "description",
+            "provider_name",
+            "base_fee",
+            "estimated_days_min",
+            "estimated_days_max",
+            "is_active",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 2,
+        "hash": "1ac76b45e35299c2016cedd62973eecad7a2b57719fd576f5016b507587c3789"
+    },
+    "user_activity_logs": {
+        "columns": [
+            "activity_id",
+            "user_id",
+            "activity_type",
+            "entity_type",
+            "entity_id",
+            "description",
+            "metadata",
+            "ip_address",
+            "user_agent",
+            "created_at"
+        ],
+        "rows": 30,
+        "hash": "7aa1624f84fa077e9be96c6024e346550aee3f49ea5f736b42132c85a86be8e2"
+    },
+    "user_addresses": {
+        "columns": [
+            "address_id",
+            "user_id",
+            "recipient_name",
+            "phone_number",
+            "address_line",
+            "ward",
+            "district",
+            "province",
+            "postal_code",
+            "country",
+            "address_label",
+            "is_default",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "user_data_requests": {
+        "columns": [
+            "request_id",
+            "user_id",
+            "request_type",
+            "status",
+            "request_payload",
+            "result_path",
+            "error_message",
+            "requested_at",
+            "processed_at",
+            "expires_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "user_sessions": {
+        "columns": [
+            "session_id",
+            "user_id",
+            "session_token_hash",
+            "device_name",
+            "browser_name",
+            "operating_system",
+            "device_type",
+            "ip_address",
+            "user_agent",
+            "last_activity_at",
+            "created_at",
+            "expires_at",
+            "revoked_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "user_settings": {
+        "columns": [
+            "setting_id",
+            "user_id",
+            "setting_key",
+            "setting_value",
+            "created_at",
+            "updated_at"
+        ],
+        "rows": 2,
+        "hash": "718ac8f7838389567e87be234c7311a9373f137ea271c1ebbbc548fb219f4200"
+    },
+    "users": {
+        "columns": [
+            "user_id",
+            "first_name",
+            "last_name",
+            "email",
+            "phone_number",
+            "avatar_url",
+            "password_hash",
+            "account_activation_hash",
+            "account_activated_at",
+            "google_id",
+            "auth_provider",
+            "role",
+            "is_banned",
+            "banned_at",
+            "banned_reason",
+            "reset_token_hash",
+            "reset_token_expires_at",
+            "loyalty_coin",
+            "membership_tier",
+            "last_login_at",
+            "last_login_ip",
+            "created_at",
+            "updated_at",
+            "session_version"
+        ],
+        "rows": 4,
+        "hash": "406f7a3c46943ebcc3b45ade154d5cdf6ed6f166290bee998771552074602d62"
+    },
+    "variant_inventories": {
+        "columns": [
+            "inventory_id",
+            "variant_id",
+            "location_id",
+            "quantity",
+            "reserved_quantity",
+            "low_stock_threshold",
+            "updated_at"
+        ],
+        "rows": 101,
+        "hash": "22291f3795e0622285fe2357fc8b9b33ff21e551a16e102ff1c022a9ebb4ed6c"
+    },
+    "wishlist_items": {
+        "columns": [
+            "wishlist_item_id",
+            "wishlist_id",
+            "product_id",
+            "created_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "wishlists": {
+        "columns": [
+            "wishlist_id",
+            "user_id",
+            "wishlist_name",
+            "created_at"
+        ],
+        "rows": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+}

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, CalendarDays, CheckCircle2, Clock3, ExternalLink, LocateFixed, MapPin, Search, ShieldCheck, Trophy, X } from "lucide-react";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
+import CourtSelect from "./CourtSelect.jsx";
 import { COMMON_SPORTS, VIETNAM_REGIONS } from "./vietnamLocations.js";
 import "./courts.css";
 
@@ -58,15 +59,15 @@ export default function Courts() {
     }
   }, [date, today]);
 
-  const loadAreas = useCallback(async () => {
+  const loadAreas = useCallback(async (signal) => {
     try {
-      const response = await fetch(`${API}/courts/areas`);
+      const response = await fetch(`${API}/courts/areas`, { signal });
       const result = await response.json();
-      if (result.success) setAreas(result.data || []);
+      if (!signal?.aborted && result.success) setAreas(result.data || []);
     } catch { /* Court listing remains usable if area suggestions are unavailable. */ }
   }, []);
 
-  const loadCourts = useCallback(async () => {
+  const loadCourts = useCallback(async (signal) => {
     setLoading(true);
     setError("");
     const params = new URLSearchParams();
@@ -80,26 +81,34 @@ export default function Courts() {
       params.set("radius_km", radius);
     }
     try {
-      const response = await fetch(`${API}/courts?${params}`);
+      const response = await fetch(`${API}/courts?${params}`, { signal });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || "Không tải được danh sách sân.");
-      setCourts(result.data || []);
+      if (!signal?.aborted) setCourts(result.data || []);
     } catch (err) {
-      setError(err.message || "Không thể kết nối máy chủ.");
+      if (!signal?.aborted) setError(err.message || "Không thể kết nối máy chủ.");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [province, district, sport, query, location, radius]);
 
-  useEffect(() => { loadAreas(); }, [loadAreas]);
-  useEffect(() => { loadCourts(); }, [loadCourts]);
+  useEffect(() => { const controller = new AbortController(); loadAreas(controller.signal); return () => controller.abort(); }, [loadAreas]);
+  useEffect(() => { const controller = new AbortController(); loadCourts(controller.signal); return () => controller.abort(); }, [loadCourts]);
 
   useEffect(() => {
     if (!selectedCourt) return;
     let active = true;
+    const controller = new AbortController();
     setSlotLoading(true);
-    fetch(`${API}/courts/${selectedCourt.court_id}/slots?date=${date}&duration_hours=${durationHours}`)
-      .then((response) => response.json())
+    setError("");
+    setSlots([]);
+    setSelectedSlot(null);
+    fetch(`${API}/courts/${selectedCourt.court_id}/slots?date=${date}&duration_hours=${durationHours}`, { signal: controller.signal })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || "Không tải được khung giờ.");
+        return result;
+      })
       .then((result) => {
         if (!active) return;
         if (!result.success) throw new Error(result.message || "Không tải được khung giờ.");
@@ -107,7 +116,7 @@ export default function Courts() {
       })
       .catch((err) => { if (active) setError(err.message); })
       .finally(() => { if (active) setSlotLoading(false); });
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [selectedCourt, date, durationHours]);
 
   useEffect(() => {
@@ -153,27 +162,16 @@ export default function Courts() {
     .filter((area) => !province || area.province === province)
     .map((area) => area.district)
     .filter(Boolean))], [areas, province]);
-  const nearbyCourts = useMemo(() => {
+  const suggestedCourts = useMemo(() => {
     if (!selectedCourt) return [];
-    const center = location || (selectedCourt.latitude != null && selectedCourt.longitude != null
-      ? { latitude: Number(selectedCourt.latitude), longitude: Number(selectedCourt.longitude) }
-      : null);
-    const haversine = (court) => {
-      if (!center || court.latitude == null || court.longitude == null) return null;
-      const radians = (value) => value * Math.PI / 180;
-      const lat1 = radians(center.latitude); const lat2 = radians(Number(court.latitude));
-      const dLat = lat2 - lat1; const dLng = radians(Number(court.longitude) - center.longitude);
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-      return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    };
     return courts.filter((court) => court.court_id !== selectedCourt.court_id)
-      .map((court) => ({ ...court, suggestedDistance: haversine(court) }))
-      .filter((court) => court.suggestedDistance !== null || court.province === selectedCourt.province)
-      .sort((a, b) => a.suggestedDistance != null && b.suggestedDistance != null
-        ? a.suggestedDistance - b.suggestedDistance
-        : a.suggestedDistance != null ? -1 : b.suggestedDistance != null ? 1 : a.court_name.localeCompare(b.court_name, "vi"))
+      .sort((a, b) => {
+        const relevance = (court) => Number(Boolean(selectedCourt.province) && court.province === selectedCourt.province) * 2
+          + Number(court.court_type === selectedCourt.court_type);
+        return relevance(b) - relevance(a) || a.court_name.localeCompare(b.court_name, "vi");
+      })
       .slice(0, 3);
-  }, [courts, location, selectedCourt]);
+  }, [courts, selectedCourt]);
 
   const requestLocation = () => {
     setError("");
@@ -218,25 +216,25 @@ export default function Courts() {
         <section className="court-content">
           <div className="court-search-panel">
             <label className="court-search-field"><span>Khu vực</span>
-              <select value={province} onChange={(event) => { setProvince(event.target.value); setDistrict(""); }}>
+              <CourtSelect searchable aria-label="Tỉnh thành" value={province} onChange={(event) => { setProvince(event.target.value); setDistrict(""); }}>
                 <option value="">Tất cả tỉnh/thành</option>{VIETNAM_REGIONS.map((region) => <optgroup key={region.name} label={region.name}>{region.provinces.map((item) => <option key={item} value={item}>{item}</option>)}</optgroup>)}
-              </select>
+              </CourtSelect>
             </label>
             <label className="court-search-field"><span>Phường / xã</span>
-              <select value={district} onChange={(event) => setDistrict(event.target.value)} disabled={!districts.length}>
+              <CourtSelect searchable aria-label="Phường xã" value={district} onChange={(event) => setDistrict(event.target.value)} disabled={!districts.length}>
                 <option value="">{districts.length ? "Tất cả phường / xã" : "Chưa có địa bàn sân"}</option>{districts.map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
+              </CourtSelect>
             </label>
             <label className="court-search-field"><span>Môn thể thao</span>
-              <select value={sport} onChange={(event) => setSport(event.target.value)}>
+              <CourtSelect searchable aria-label="Môn thể thao" value={sport} onChange={(event) => setSport(event.target.value)}>
                 <option value="">Tất cả môn</option>{sports.map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
+              </CourtSelect>
             </label>
             <label className="court-search-field court-search-keyword"><span>Tìm sân</span>
               <span className="court-input-wrap"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên sân, địa chỉ..." /></span>
             </label>
             <div className="court-search-actions">
-              {location && <label className="court-radius"><span>Bán kính</span><select value={radius} onChange={(event) => setRadius(event.target.value)}><option value="5">5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="50">50 km</option></select></label>}
+              {location && <label className="court-radius"><span>Bán kính</span><CourtSelect aria-label="Bán kính tìm sân" value={radius} onChange={(event) => setRadius(event.target.value)}><option value="5">5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="50">50 km</option></CourtSelect></label>}
               <button className={`court-location-button ${location ? "is-active" : ""}`} onClick={() => location ? setLocation(null) : requestLocation()}><LocateFixed size={17} />{location ? "Đang dùng GPS" : "Gần tôi"}</button>
             </div>
           </div>
@@ -257,13 +255,14 @@ export default function Courts() {
               <div className="court-card-image" style={court.image_url ? { backgroundImage: `url("${court.image_url}")` } : undefined}>
                 {!court.image_url && <div className="court-card-image-placeholder"><Trophy size={38} /></div>}
                 <span className="court-sport-tag">{court.court_type}</span>
-                {court.distance_km !== null && <span className="court-distance"><LocateFixed size={13} />{court.distance_km} km</span>}
+                {location && court.distance_km != null && <span className="court-distance"><LocateFixed size={13} />{court.distance_km} km</span>}
               </div>
               <div className="court-card-body">
                 <div className="court-card-topline"><h3>{court.court_name}</h3><span className="court-open-tag">Đang nhận đặt</span></div>
                 <p className="court-address"><MapPin size={15} />{[court.address_line, court.district, court.province].filter(Boolean).join(", ") || "Đang cập nhật địa chỉ"}</p>
                 {court.description && <p className="court-description">{court.description}</p>}
-                <div className="court-card-footer"><strong>{money.format(court.price_per_hour)} ₫<small>/ giờ</small></strong><button onClick={() => selectCourt(court)}>Xem trước <ArrowRight size={16} /></button></div>
+                <div className="court-card-footer"><strong><small>Từ </small>{money.format(court.price_from ?? court.price_per_hour)} ₫<small>/ giờ</small></strong><button onClick={() => selectCourt(court)}>Xem trước <ArrowRight size={16} /></button></div>
+                {court.pricing_basis === "reference" && <p className="court-reference-label">Giá tham khảo · thay đổi theo khung giờ</p>}
               </div>
             </article>
           ))}</div>}
@@ -291,21 +290,23 @@ export default function Courts() {
           <p className="court-address"><MapPin size={15} />{[selectedCourt.address_line, selectedCourt.district, selectedCourt.province].filter(Boolean).join(", ") || "Đang cập nhật địa chỉ"}</p>
           {detailLoading ? <div className="court-detail-loading"><span className="court-spinner" />Đang tải thông tin sân...</div> : <>
             {courtDetails?.description && <p className="court-detail-description">{courtDetails.description}</p>}
-            <div className="court-detail-facts"><span><strong>{money.format(selectedCourt.price_per_hour)} ₫</strong> / giờ</span><span>{selectedCourt.court_type}</span>{selectedCourt.distance_km != null && <span>Cách bạn {selectedCourt.distance_km} km</span>}</div>
+            <div className="court-detail-facts"><span>Từ <strong>{money.format(selectedCourt.price_from ?? selectedCourt.price_per_hour)} ₫</strong> / giờ</span><span>{selectedCourt.court_type}</span>{location && selectedCourt.distance_km != null && <span>Cách bạn {selectedCourt.distance_km} km</span>}</div>
+            {(courtDetails?.pricing_basis || selectedCourt.pricing_basis) === "reference" && <p className="court-reference-label">Bảng giá tham khảo. Chọn ngày và giờ để xem số tiền cho lịch đặt của bạn.</p>}
             {courtDetails?.latitude != null && courtDetails?.longitude != null && <div className="court-map-row"><span><MapPin size={15} /> Tọa độ {Number(courtDetails.latitude).toFixed(5)}, {Number(courtDetails.longitude).toFixed(5)}</span><a href={`https://www.google.com/maps/search/?api=1&query=${courtDetails.latitude},${courtDetails.longitude}`} target="_blank" rel="noreferrer">Mở bản đồ <ExternalLink size={14} /></a></div>}
             {courtDetails?.operating_hours?.length > 0 && <div className="court-hours-summary"><strong>Giờ hoạt động</strong><div>{["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"].map((day, index) => { const hours = courtDetails.operating_hours.find((item) => Number(item.day_of_week) === index); return <span key={day}>{day}<b>{!hours || Number(hours.is_closed) === 1 ? "Nghỉ" : `${String(hours.opens_at).slice(0, 5)}–${String(hours.closes_at).slice(0, 5)}`}</b></span>; })}</div></div>}
           </>}
-          {nearbyCourts.length > 0 && <div className="court-nearby"><strong>{location ? "Sân gần vị trí của bạn" : "Sân gợi ý gần đây"}</strong><div>{nearbyCourts.map((court) => <button key={court.court_id} onClick={() => selectCourt(court)}><span>{court.court_name}<small>{[court.district, court.province].filter(Boolean).join(", ")}</small></span><b>{court.suggestedDistance == null ? court.court_type : `${court.suggestedDistance.toFixed(1)} km`}</b></button>)}</div></div>}
+          {suggestedCourts.length > 0 && <div className="court-nearby"><strong>Sân gợi ý</strong><div>{suggestedCourts.map((court) => <button key={court.court_id} onClick={() => selectCourt(court)}><span>{court.court_name}<small>{[court.district, court.province].filter(Boolean).join(", ")}</small></span><b>{court.court_type}</b></button>)}</div></div>}
           <label className="court-date-label"><CalendarDays size={17} /> Chọn ngày <span className="court-date-timezone">Giờ Việt Nam · GMT+7</span>
             <input type="date" value={date} min={today} onChange={(event) => { setDate(event.target.value); setSelectedSlot(null); }} aria-label="Chọn ngày đặt sân" />
           </label>
           <label className="court-duration-label"><Clock3 size={17} /> Thời lượng đặt sân
-            <select value={durationHours} onChange={(event) => { setDurationHours(Number(event.target.value)); setSelectedSlot(null); }} aria-label="Chọn số giờ đặt sân">
+            <CourtSelect value={durationHours} onChange={(event) => { setDurationHours(Number(event.target.value)); setSelectedSlot(null); }} aria-label="Chọn số giờ đặt sân">
               {Array.from({ length: 12 }, (_, index) => index + 1).map((hours) => <option key={hours} value={hours}>{hours} giờ</option>)}
-            </select>
-            <span>{money.format(selectedCourt.price_per_hour)} ₫/giờ · Tổng {money.format(selectedCourt.price_per_hour * durationHours)} ₫</span>
+            </CourtSelect>
+            <span>{selectedSlot && Number.isFinite(selectedSlot.amount) ? <>Tổng khung giờ đã chọn <strong>{money.format(selectedSlot.amount)} ₫</strong></> : "Chọn khung giờ để xem giá chính xác"}</span>
           </label>
-          {slotLoading ? <div className="court-loading"><span className="court-spinner" />Đang kiểm tra lịch trống...</div> : slots.length === 0 ? <div className="court-slots-empty">Sân chưa có lịch hoạt động cho ngày này.</div> : <div className="court-slot-grid">{slots.map((slot) => <button key={slot.start_time} disabled={!slot.available} className={`court-slot ${slot.available ? "is-free" : "is-busy"} ${selectedSlot?.start_time === slot.start_time ? "is-selected" : ""}`} onClick={() => setSelectedSlot(slot)}>{slot.start_time.slice(11, 16)} – {slot.end_time.slice(11, 16)}<small>{selectedSlot?.start_time === slot.start_time ? "Đã chọn" : slot.available ? "Còn trống" : "Đã đặt"}</small></button>)}</div>}
+          {slotLoading ? <div className="court-loading"><span className="court-spinner" />Đang kiểm tra lịch trống...</div> : slots.length === 0 ? <div className="court-slots-empty">Sân chưa có lịch hoạt động cho ngày này.</div> : <div className="court-slot-grid">{slots.map((slot) => <button key={slot.start_time} disabled={!slot.available} className={`court-slot ${slot.available ? "is-free" : "is-busy"} ${selectedSlot?.start_time === slot.start_time ? "is-selected" : ""}`} onClick={() => setSelectedSlot(slot)}>{slot.start_time.slice(11, 16)} – {slot.end_time.slice(11, 16)}{Number.isFinite(slot.amount) && <b className="court-slot-price">{money.format(slot.amount)} ₫</b>}<small>{selectedSlot?.start_time === slot.start_time ? "Đã chọn" : slot.available ? "Còn trống" : "Đã đặt"}</small></button>)}</div>}
+          {selectedSlot?.price_breakdown?.length > 0 && <div className="court-selected-price"><span><ShieldCheck size={15} /> {selectedSlot.pricing_basis === "reference" ? "Giá tham khảo cho lịch đã chọn" : "Giá cho lịch đã chọn"}</span><div>{selectedSlot.price_breakdown.map((item, index) => <p key={`${item.start_time}-${index}`}><span>{String(item.start_time).slice(11, 16)} – {String(item.end_time).slice(11, 16)} · {item.label}</span><b>{money.format(item.amount)} ₫</b></p>)}</div><small>Giá được tính theo từng khoảng giờ của sân và được kiểm tra lại khi xác nhận đặt.</small></div>}
           <button className="court-continue-booking" disabled={!selectedSlot || slotLoading} onClick={() => navigate(`/court-booking?court_id=${selectedCourt.court_id}&date=${date}&start_time=${selectedSlot.start_time.slice(11, 16)}&duration_hours=${durationHours}`)}>
             Xem đầy đủ thông tin và tiến hành đặt sân <ArrowRight size={18} />
           </button>

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/BookingFinance.php';
 
 final class BookingVnpayException extends RuntimeException
 {
@@ -171,6 +172,9 @@ final class BookingVnpay
                     $paymentStatus = $late ? 'needs_review' : 'paid';
                     $update = $pdo->prepare('UPDATE booking_payments SET status = ?, vnp_transaction_no = ?, vnp_response_code = ?, paid_at = NOW() WHERE payment_id = ?');
                     $update->execute([$paymentStatus, $params['vnp_TransactionNo'], $params['vnp_ResponseCode'], (int)$payment['payment_id']]);
+                    BookingFinance::event($pdo, (int)$booking['booking_id'], (int)$payment['payment_id'],
+                        'payment_received', (string)$payment['amount'], 'vnpay', null, 'received:' . $payment['payment_id'],
+                        ['verified' => true, 'gateway' => 'vnpay_sandbox', 'transaction_no' => $params['vnp_TransactionNo'], 'needs_review' => $late]);
                     if ($booking['status'] === 'pending') {
                         $newBookingStatus = $late ? 'expired' : 'confirmed';
                         $updateBooking = $pdo->prepare('UPDATE bookings SET status = ?, expires_at = NULL WHERE booking_id = ?');
@@ -181,6 +185,10 @@ final class BookingVnpay
                     $paymentStatus = 'expired';
                     $update = $pdo->prepare("UPDATE booking_payments SET status = 'expired', vnp_response_code = ? WHERE payment_id = ?");
                     $update->execute([$params['vnp_ResponseCode'], (int)$payment['payment_id']]);
+                    $failed = $pdo->prepare('SELECT event_id FROM booking_finance_events WHERE idempotency_key=?');
+                    $failed->execute(['vnpay-failed:' . $payment['payment_id']]);
+                    if (!$failed->fetchColumn()) BookingFinance::event($pdo, (int)$booking['booking_id'], (int)$payment['payment_id'],
+                        'payment_failed', '0', 'vnpay', null, 'vnpay-failed:' . $payment['payment_id'], ['response_code' => $params['vnp_ResponseCode']]);
                     if ($booking['status'] === 'pending') {
                         $pdo->prepare("UPDATE bookings SET status = 'cancelled', expires_at = NULL WHERE booking_id = ?")->execute([(int)$booking['booking_id']]);
                         $booking['status'] = 'cancelled';

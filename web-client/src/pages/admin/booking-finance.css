@@ -1,0 +1,34 @@
+.sh-admin .sh-booking-finance { border: 1px solid var(--sh-line); border-radius: 18px; padding: 20px; background: var(--sh-paper); color: var(--sh-ink); }
+.sh-finance-title, .sh-finance-title h3, .sh-finance-actions, .sh-finance-alert, .sh-finance-success { display: flex; align-items: center; gap: 9px; }
+.sh-finance-title { justify-content: space-between; margin-bottom: 16px; }
+.sh-finance-title h3, .sh-finance-confirm h4, .sh-finance-refunds h4 { font-size: 14px; font-weight: 750; margin: 0; }
+.sh-booking-finance button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--sh-line); border-radius: 11px; padding: 9px 12px; background: var(--sh-paper-soft); color: var(--sh-ink); font-size: 12px; font-weight: 700; cursor: pointer; }
+.sh-booking-finance button:hover { background: var(--sh-paper-hover); }
+.sh-booking-finance button:disabled { opacity: .5; cursor: not-allowed; }
+.sh-booking-finance button.sh-finance-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.sh-finance-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 0 0 16px; }
+.sh-finance-facts dt, .sh-finance-muted, .sh-finance-history p { font-size: 12px; color: var(--sh-muted); }
+.sh-finance-facts dd { margin: 4px 0 0; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+.sh-finance-policy { display: flex; align-items: flex-start; gap: 10px; padding: 13px; border-radius: 12px; background: var(--sh-primary-soft); margin: 12px 0; font-size: 12px; }
+.sh-finance-policy > svg { flex-shrink: 0; margin-top: 2px; }
+.sh-finance-policy p, .sh-finance-confirm p { margin: 7px 0 0; line-height: 1.65; }
+.sh-finance-demo { display: inline-block; margin-left: 7px; border: 1px solid var(--sh-line); border-radius: 6px; padding: 2px 6px; font-size: 10px; font-weight: 800; color: var(--sh-primary); background: var(--sh-paper-soft); }
+.sh-finance-actions { flex-wrap: wrap; margin-top: 13px; }
+.sh-finance-muted { margin-top: 10px; line-height: 1.65; }
+.sh-finance-confirm { margin-top: 16px; border: 1px solid var(--sh-primary); background: var(--sh-primary-soft); border-radius: 13px; padding: 15px; font-size: 12px; }
+.sh-finance-confirm label { display: block; margin-top: 12px; font-weight: 650; }
+.sh-finance-confirm textarea { width: 100%; margin-top: 6px; padding: 9px; resize: vertical; }
+.sh-finance-confirm label.sh-finance-ack { display: flex; align-items: flex-start; gap: 9px; line-height: 1.6; }
+.sh-finance-ack input { margin-top: 3px; accent-color: #2563eb; }
+.sh-finance-refunds, .sh-finance-history { margin-top: 18px; border-top: 1px solid var(--sh-line); padding-top: 15px; }
+.sh-finance-refunds > div { margin-top: 10px; padding: 12px; border: 1px solid var(--sh-line); border-radius: 10px; font-size: 12px; }
+.sh-finance-refunds small, .sh-finance-history small { display: block; margin-top: 5px; font-size: 11px; color: var(--sh-muted); }
+.sh-finance-refunds p { margin-top: 7px; overflow-wrap: anywhere; }
+.sh-finance-history summary { cursor: pointer; font-size: 12px; font-weight: 700; }
+.sh-finance-history summary svg { display: inline; vertical-align: -3px; margin-right: 5px; }
+.sh-finance-history ol { margin: 12px 0 0; padding: 0 0 0 18px; }
+.sh-finance-history li { padding: 6px 0; font-size: 12px; }
+.sh-finance-history li > span { margin-left: 10px; }
+.sh-finance-alert, .sh-finance-success { align-items: flex-start; border: 1px solid var(--sh-line); padding: 12px; margin-top: 12px; border-radius: 10px; background: var(--sh-primary-soft); font-size: 12px; line-height: 1.6; }
+.sh-finance-alert > svg, .sh-finance-success > svg { flex-shrink: 0; margin-top: 2px; }
+@media (max-width: 480px) { .sh-admin .sh-booking-finance { padding: 14px; } .sh-finance-facts { grid-template-columns: 1fr; gap: 12px; } .sh-finance-actions > button { width: 100%; } }

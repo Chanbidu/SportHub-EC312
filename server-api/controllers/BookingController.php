@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../database/config.php';
 require_once __DIR__ . '/../services/CourtPricing.php';
 require_once __DIR__ . '/../services/BookingVnpay.php';
+require_once __DIR__ . '/../services/BookingFinance.php';
 
 final class BookingController
 {
@@ -66,6 +67,7 @@ final class BookingController
         header('Cache-Control: no-store');
         $methods = BookingVnpay::availability();
         $this->respond(true, 'Thông tin xác nhận đặt sân.', ['csrf_token' => $_SESSION['court_booking_csrf'],
+            'refund_policy' => BookingFinance::policy(),
             'payment_methods' => $methods, 'vnpay_unavailable_reason' => $methods['vnpay'] ? null : 'VNPay Sandbox chưa sẵn sàng. Bạn có thể chọn tiền mặt tại sân.']);
     }
 
@@ -105,6 +107,7 @@ final class BookingController
         }
         try {
             $quote = CourtPricing::quote($this->pdo, $courtId, $start, $duration);
+            $quote['refund_policy'] = BookingFinance::policy();
             $quote['available'] = $this->slotAvailable($courtId, $start, $start->modify("+$duration hours"));
             $quote['payment_methods'] = BookingVnpay::availability();
             $quote['vnpay_unavailable_reason'] = $quote['payment_methods']['vnpay'] ? null : 'VNPay Sandbox chưa sẵn sàng. Bạn có thể chọn tiền mặt tại sân.';
@@ -289,16 +292,18 @@ final class BookingController
             }
             $status = $method === 'cash' ? 'confirmed' : 'pending';
             $expiresAt = $method === 'cash' ? null : (new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->modify('+15 minutes');
-            $insert = $this->pdo->prepare('INSERT INTO bookings (user_id, court_id, start_time, end_time, status, expires_at, customer_name, customer_email, customer_phone, customer_note, quoted_amount, pricing_snapshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            $policy = BookingFinance::policy();
+            $insert = $this->pdo->prepare('INSERT INTO bookings (user_id, court_id, start_time, end_time, status, expires_at, customer_name, customer_email, customer_phone, customer_note, quoted_amount, pricing_snapshot, refund_policy_snapshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
             $insert->execute([$userId, $courtId, $slot->format('Y-m-d H:i:s'), $end->format('Y-m-d H:i:s'), $status, $expiresAt?->format('Y-m-d H:i:s'),
-                $customerName ?: null, $customerEmail ?: null, $customerPhone ?: null, $customerNote ?: null, $amount, json_encode($quote, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]);
+                $customerName ?: null, $customerEmail ?: null, $customerPhone ?: null, $customerNote ?: null, $amount, json_encode($quote, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), json_encode($policy, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]);
             $bookingId = (int)$this->pdo->lastInsertId();
             $code = 'ZS' . date('ymd') . strtoupper(bin2hex(random_bytes(4)));
             $request = $method === 'vnpay' ? BookingVnpay::createRequest($gatewayConfig, $bookingId, (string)$amount, $expiresAt) : null;
-            $payment = $this->pdo->prepare('INSERT INTO booking_payments (booking_id, transfer_code, amount, payment_method, vnp_txn_ref) VALUES (?, ?, ?, ?, ?)');
-            $payment->execute([$bookingId, $code, $amount, $method, $request['reference'] ?? null]);
+            $paymentStatus = $method === 'cash' ? 'unpaid' : 'pending';
+            $payment = $this->pdo->prepare('INSERT INTO booking_payments (booking_id, transfer_code, amount, payment_method, vnp_txn_ref, status) VALUES (?, ?, ?, ?, ?, ?)');
+            $payment->execute([$bookingId, $code, $amount, $method, $request['reference'] ?? null, $paymentStatus]);
             $this->pdo->commit();
-            $response = ['booking_id' => $bookingId, 'status' => $status, 'payment_status' => 'pending', 'payment_method' => $method,
+            $response = ['booking_id' => $bookingId, 'status' => $status, 'payment_status' => $paymentStatus, 'payment_method' => $method, 'refund_policy' => $policy,
                 'duration_hours' => $durationHours, 'amount' => $amount, 'transfer_code' => $code, 'expires_at' => $expiresAt?->format('Y-m-d H:i:s'),
                 'price_breakdown' => $quote['breakdown'], 'pricing_basis' => $quote['pricing_basis']];
             if ($method === 'cash') $this->respond(true, 'Đặt sân thành công. Bạn thanh toán tiền mặt tại sân theo lịch đã xác nhận.', $response, 201);
@@ -318,7 +323,7 @@ final class BookingController
     {
         $userId = $this->requireUser();
         $this->expirePending();
-        $stmt = $this->pdo->prepare("SELECT b.booking_id, b.court_id, c.court_name, c.court_type, c.address_line, b.start_time, b.end_time, b.status, b.expires_at, b.quoted_amount, p.amount, p.transfer_code, p.payment_method, p.status AS payment_status, p.email_status FROM bookings b JOIN courts c ON c.court_id = b.court_id LEFT JOIN booking_payments p ON p.booking_id = b.booking_id WHERE b.user_id = ? ORDER BY b.start_time DESC");
+        $stmt = $this->pdo->prepare("SELECT b.booking_id, b.court_id, c.court_name, c.court_type, c.address_line, c.image_url, b.start_time, b.end_time, b.status, b.expires_at, b.quoted_amount, p.amount, p.transfer_code, p.payment_method, p.status AS payment_status, p.email_status FROM bookings b JOIN courts c ON c.court_id = b.court_id LEFT JOIN booking_payments p ON p.booking_id = b.booking_id WHERE b.user_id = ? ORDER BY b.start_time DESC");
         $stmt->execute([$userId]);
         $this->respond(true, 'Lịch đặt sân của bạn.', $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
@@ -326,12 +331,15 @@ final class BookingController
     public function cancelBooking(): never
     {
         $userId = $this->requireUser();
+        $this->verifyBookingCsrf();
         $bookingId = (int)($GLOBALS['route_params']['identifier'] ?? 0);
-        $stmt = $this->pdo->prepare("UPDATE bookings SET status = 'cancelled' WHERE booking_id = ? AND user_id = ? AND status = 'pending'");
-        $stmt->execute([$bookingId, $userId]);
-        if (!$stmt->rowCount()) $this->respond(false, 'Không tìm thấy booking đang chờ thanh toán hoặc booking không thể hủy.', [], 404);
-        $this->pdo->prepare("UPDATE booking_payments SET status = 'expired' WHERE booking_id = ? AND status = 'pending'")->execute([$bookingId]);
-        $this->respond(true, 'Đã hủy giữ chỗ.', ['booking_id' => $bookingId]);
+        $body = $this->body();
+        $reason = $body['reason'] ?? '';
+        if (!is_string($reason) || mb_strlen($reason) > 1000) $this->respond(false, 'Lý do hủy không hợp lệ.', [], 422);
+        try { $result = BookingFinance::cancel($this->pdo, $bookingId, $userId, false, trim($reason)); }
+        catch (BookingFinanceException $e) { $this->respond(false, $e->getMessage(), [], $e->httpStatus); }
+        catch (Throwable $e) { error_log('Booking cancel: ' . get_class($e)); $this->respond(false, 'Không thể hủy booking.', [], 500); }
+        $this->respond(true, 'Đã hủy booking. Hệ thống chưa thực hiện hoàn tiền; khoản hoàn phải được xử lý riêng theo chính sách.', $result);
     }
 
     public function getBookingPaymentStatus(): never
@@ -486,6 +494,9 @@ final class BookingController
             $update = $this->pdo->prepare('UPDATE booking_payments SET status = ?, sepay_transaction_id = ?, transfer_reference = ?, paid_at = NOW() WHERE payment_id = ? AND status = "pending"');
             $update->execute([$status, $transactionId, (string)($event['referenceCode'] ?? ''), (int)$payment['payment_id']]);
             if (!$update->rowCount()) { $this->pdo->rollBack(); $this->webhookAck(); }
+            BookingFinance::event($this->pdo, (int)$payment['booking_id'], (int)$payment['payment_id'],
+                'payment_received', (string)$payment['amount'], 'bank_transfer', null, 'received:' . $payment['payment_id'],
+                ['verified' => true, 'gateway' => 'sepay', 'transaction_id' => $transactionId, 'needs_review' => $late]);
             if (!$late) $this->pdo->prepare("UPDATE bookings SET status = 'confirmed', expires_at = NULL WHERE booking_id = ? AND status = 'pending'")->execute([(int)$payment['booking_id']]);
             $this->pdo->commit();
         } catch (Throwable $e) {
@@ -541,7 +552,7 @@ final class BookingController
     public function getAdminPayments(): never
     {
         $this->requireAdmin();
-        $stmt = $this->pdo->query('SELECT p.payment_id, p.booking_id, p.transfer_code, p.amount, p.payment_method, p.status, p.sepay_transaction_id, p.transfer_reference, p.vnp_txn_ref, p.vnp_transaction_no, p.vnp_response_code, p.paid_at, p.email_status, p.email_error, p.created_at, b.start_time, b.end_time, c.court_name, u.email FROM booking_payments p JOIN bookings b ON b.booking_id = p.booking_id JOIN courts c ON c.court_id = b.court_id JOIN users u ON u.user_id = b.user_id ORDER BY p.created_at DESC LIMIT 250');
+        $stmt = $this->pdo->query('SELECT p.payment_id, p.booking_id, p.transfer_code, p.amount, p.payment_method, p.status, p.sepay_transaction_id, p.transfer_reference, p.vnp_txn_ref, p.vnp_transaction_no, p.vnp_response_code, p.paid_at, p.collected_by, p.email_status, p.email_error, p.created_at, b.status AS booking_status, b.start_time, b.end_time, c.court_name, u.email FROM booking_payments p JOIN bookings b ON b.booking_id = p.booking_id JOIN courts c ON c.court_id = b.court_id JOIN users u ON u.user_id = b.user_id ORDER BY p.created_at DESC LIMIT 250');
         $this->respond(true, 'Danh sách thanh toán đặt sân.', $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 

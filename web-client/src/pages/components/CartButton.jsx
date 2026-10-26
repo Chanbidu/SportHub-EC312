@@ -3,6 +3,9 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronRight, RefreshCw, ShoppingBag, X } from "lucide-react";
 
 import { useLocation, useNavigate } from "react-router-dom";
+import { COURT_BOOKING_NOTICE_EVENT } from "../courts/court-booking-notice.js";
+import { activeCartBookings, combinedCartCounts, COURT_BOOKINGS_CHANGE_EVENT } from "./cart-bookings.js";
+import CourtBookingCartItems from "./CourtBookingCartItems.jsx";
 
 import "../style/homepage/cart-button.css";
 
@@ -78,6 +81,12 @@ const TEXT = {
     close: "Đóng",
 
     updated: "Giỏ hàng đã cập nhật",
+    bookingConfirmed: "Đặt sân thành công!",
+    bookingPaid: "Đặt sân và thanh toán thành công!",
+    bookings: "lịch sân",
+    viewBookings: "Xem lịch đặt sân",
+    bookingError: "Chưa tải được lịch sân đã đặt.",
+    bookingLoading: "Đang tải lịch sân…",
 
     quantity: "Số lượng",
   },
@@ -106,6 +115,12 @@ const TEXT = {
     close: "Close",
 
     updated: "Cart updated",
+    bookingConfirmed: "Booking confirmed!",
+    bookingPaid: "Booking paid and confirmed!",
+    bookings: "court bookings",
+    viewBookings: "View court bookings",
+    bookingError: "Could not load court bookings.",
+    bookingLoading: "Loading court bookings…",
 
     quantity: "Quantity",
   },
@@ -243,10 +258,37 @@ export default function CartButton({
   const [previewOpen, setPreviewOpen] = useState(false);
 
   const [lastAction, setLastAction] = useState("");
+  const [bookingRows, setBookingRows] = useState([]);
+  const [bookingsLoading, setBookingsLoading] = useState(false);
+  const [bookingsError, setBookingsError] = useState(false);
 
   const containerRef = useRef(null);
 
   const requestIdRef = useRef(0);
+  const bookingRequestRef = useRef(0);
+  const bookingControllerRef = useRef(null);
+  const authGenerationRef = useRef(0);
+  const toastTimerRef = useRef(null);
+
+  const clearSessionData = useCallback(() => {
+    authGenerationRef.current += 1;
+    requestIdRef.current += 1;
+    bookingRequestRef.current += 1;
+    bookingControllerRef.current?.abort();
+    window.clearTimeout(toastTimerRef.current);
+    setCart(null); setItems([]); setBookingRows([]);
+    setLoading(false); setBookingsLoading(false);
+    setLoadingError(false); setBookingsError(false);
+    setPreviewOpen(false); setLastAction("");
+  }, []);
+
+  const showStatus = useCallback((kind, duration = 1700) => {
+    window.clearTimeout(toastTimerRef.current);
+    setLastAction(kind);
+    toastTimerRef.current = window.setTimeout(() => setLastAction(""), duration);
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
 
   /* ==========================================================
      FETCH CART
@@ -255,6 +297,7 @@ export default function CartButton({
   const fetchCart = useCallback(
     async ({ silent = true } = {}) => {
       const requestId = ++requestIdRef.current;
+      const authGeneration = authGenerationRef.current;
 
       if (!silent) {
         setLoading(true);
@@ -263,6 +306,7 @@ export default function CartButton({
       try {
         const response = await fetch(API_URL, {
           method: "GET",
+          cache: "no-store",
 
           credentials: "include",
 
@@ -273,18 +317,16 @@ export default function CartButton({
 
         const data = await response.json().catch(() => null);
 
-        if (requestId !== requestIdRef.current) {
+        if (requestId !== requestIdRef.current || authGeneration !== authGenerationRef.current) {
           return;
         }
 
         if (
-          response.status === 401 ||
+          response.status === 401 || response.status === 403 ||
           (data?.message &&
             String(data.message).toLowerCase().includes("đăng nhập"))
         ) {
-          setCart(null);
-          setItems([]);
-          setLoadingError(false);
+          clearSessionData();
 
           return;
         }
@@ -305,7 +347,7 @@ export default function CartButton({
       } catch (error) {
         console.error("SportHub CartButton:", error);
 
-        if (requestId === requestIdRef.current) {
+        if (requestId === requestIdRef.current && authGeneration === authGenerationRef.current) {
           setLoadingError(true);
         }
       } finally {
@@ -314,8 +356,36 @@ export default function CartButton({
         }
       }
     },
-    [text.error],
+    [text.error, clearSessionData],
   );
+
+  const fetchBookings = useCallback(async () => {
+    const requestId = ++bookingRequestRef.current;
+    const authGeneration = authGenerationRef.current;
+    bookingControllerRef.current?.abort();
+    const controller = new AbortController();
+    bookingControllerRef.current = controller;
+    let timedOut = false;
+    const timer = window.setTimeout(() => { timedOut = true; controller.abort(); }, 15000);
+    setBookingsLoading(true);
+    try {
+      const response = await fetch('/api/bookings/mine', {
+        credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal,
+      });
+      const result = await response.json().catch(() => null);
+      if (requestId !== bookingRequestRef.current || authGeneration !== authGenerationRef.current) return;
+      if (response.status === 401 || response.status === 403) { clearSessionData(); return; }
+      if (!response.ok || result?.success !== true || !Array.isArray(result.data)) throw new Error('booking_list_unavailable');
+      setBookingRows(result.data); setBookingsError(false);
+    } catch {
+      if (requestId === bookingRequestRef.current && authGeneration === authGenerationRef.current && (!controller.signal.aborted || timedOut)) {
+        setBookingRows([]); setBookingsError(true);
+      }
+    } finally {
+      window.clearTimeout(timer);
+      if (requestId === bookingRequestRef.current && authGeneration === authGenerationRef.current) setBookingsLoading(false);
+    }
+  }, [clearSessionData]);
 
   /* ==========================================================
      INITIAL LOAD
@@ -325,11 +395,44 @@ export default function CartButton({
     fetchCart({
       silent: true,
     });
+    fetchBookings();
 
     return () => {
       requestIdRef.current += 1;
+      bookingRequestRef.current += 1;
+      bookingControllerRef.current?.abort();
     };
-  }, [fetchCart]);
+  }, [fetchCart, fetchBookings]);
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'hidden') return;
+      fetchBookings();
+    };
+    const onAuthChange = () => {
+      clearSessionData();
+      fetchCart({ silent: true });
+      fetchBookings();
+    };
+    window.addEventListener('zosan:auth-change', onAuthChange);
+    window.addEventListener(COURT_BOOKINGS_CHANGE_EVENT, refresh);
+    window.addEventListener('zosan:booking-finance-change', refresh);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    const interval = window.setInterval(refresh, 60000);
+    return () => {
+      window.removeEventListener('zosan:auth-change', onAuthChange);
+      window.removeEventListener(COURT_BOOKINGS_CHANGE_EVENT, refresh);
+      window.removeEventListener('zosan:booking-finance-change', refresh);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+      window.clearInterval(interval);
+    };
+  }, [clearSessionData, fetchCart, fetchBookings]);
+
+  useEffect(() => {
+    if (previewOpen) { fetchCart({ silent: true }); fetchBookings(); }
+  }, [previewOpen, fetchCart, fetchBookings]);
 
   /* ==========================================================
      LANGUAGE
@@ -398,11 +501,7 @@ export default function CartButton({
         silent: true,
       });
 
-      setLastAction(text.updated);
-
-      window.setTimeout(() => {
-        setLastAction("");
-      }, 1700);
+      showStatus("cart");
     };
 
     window.addEventListener(CART_EVENT, handleCartChange);
@@ -410,7 +509,20 @@ export default function CartButton({
     return () => {
       window.removeEventListener(CART_EVENT, handleCartChange);
     };
-  }, [fetchCart, text.updated]);
+  }, [fetchCart, showStatus]);
+
+  useEffect(() => {
+    const handleBookingConfirmed = event => {
+      const notice = event?.detail;
+      if (!Number.isSafeInteger(notice?.bookingId) || notice.bookingId < 1) return;
+      if (notice.kind === "booking_confirmed" || notice.kind === "booking_paid") {
+        showStatus(notice.kind, 3500);
+        fetchBookings();
+      }
+    };
+    window.addEventListener(COURT_BOOKING_NOTICE_EVENT, handleBookingConfirmed);
+    return () => window.removeEventListener(COURT_BOOKING_NOTICE_EVENT, handleBookingConfirmed);
+  }, [showStatus, fetchBookings]);
 
   /* ==========================================================
      CLOSE ON OUTSIDE
@@ -463,6 +575,8 @@ export default function CartButton({
   const itemCount = getQuantity(cart, items);
 
   const lineCount = getLineCount(cart, items);
+  const bookings = activeCartBookings(bookingRows);
+  const { bookingCount, totalCount } = combinedCartCounts(itemCount, bookings);
 
   /*
    * Hide preview on cart page.
@@ -472,7 +586,7 @@ export default function CartButton({
    */
   const isCartPage = location.pathname === "/cart";
 
-  const shouldRenderPreview = showPreview && !isCartPage && previewOpen;
+  const shouldRenderPreview = showPreview && (!isCartPage || bookingCount > 0) && previewOpen;
 
   /* ==========================================================
      OPEN / CLOSE
@@ -485,6 +599,7 @@ export default function CartButton({
         items,
         itemCount,
         lineCount,
+        bookings, bookingCount, totalCount,
       });
 
       return;
@@ -530,6 +645,11 @@ export default function CartButton({
     navigate("/products");
   };
 
+  const goToBooking = bookingId => {
+    setPreviewOpen(false);
+    navigate(bookingId ? `/court-bookings?booking_id=${bookingId}` : '/court-bookings');
+  };
+
   /* ==========================================================
      RENDER
   ========================================================== */
@@ -553,7 +673,7 @@ export default function CartButton({
         type="button"
         className={[
           "zosan-cart-button",
-          itemCount > 0 ? "has-items" : "",
+          totalCount > 0 ? "has-items" : "",
           previewOpen ? "is-open" : "",
           loading ? "is-loading" : "",
         ]
@@ -562,6 +682,7 @@ export default function CartButton({
         onClick={handleButtonClick}
         aria-label={`${text.cart}${
           itemCount > 0 ? `, ${itemCount} ${text.items}` : ""
+        }${bookingCount > 0 ? `, ${bookingCount} ${text.bookings}` : ""
         }`}
         aria-expanded={showPreview ? previewOpen : undefined}
         aria-haspopup={showPreview ? "dialog" : undefined}
@@ -579,9 +700,9 @@ export default function CartButton({
           <span className="zosan-cart-button-label">{text.cart}</span>
         )}
 
-        {itemCount > 0 && (
+        {totalCount > 0 && (
           <span className="zosan-cart-button-badge" aria-hidden="true">
-            {itemCount > 99 ? "99+" : itemCount}
+            {totalCount > 99 ? "99+" : totalCount}
           </span>
         )}
       </button>
@@ -598,7 +719,7 @@ export default function CartButton({
         >
           <Check size={13} />
 
-          <span>{lastAction}</span>
+          <span>{lastAction === "booking_confirmed" ? text.bookingConfirmed : lastAction === "booking_paid" ? text.bookingPaid : text.updated}</span>
         </div>
       )}
 
@@ -629,6 +750,7 @@ export default function CartButton({
             </button>
           </div>
 
+          <div className="zosan-cart-preview-content">
           {loadingError ? (
             <div className="zosan-cart-preview-state">
               <RefreshCw size={22} />
@@ -646,7 +768,7 @@ export default function CartButton({
                 {text.refresh}
               </button>
             </div>
-          ) : items.length === 0 ? (
+          ) : items.length === 0 ? (bookingCount === 0 && !bookingsLoading && !bookingsError ? (
             <div className="zosan-cart-preview-empty">
               <ShoppingBag size={27} strokeWidth={1.3} />
 
@@ -658,7 +780,7 @@ export default function CartButton({
                 <ChevronRight size={15} />
               </button>
             </div>
-          ) : (
+          ) : null) : (
             <>
               <div className="zosan-cart-preview-count">
                 <strong>{itemCount}</strong>
@@ -733,19 +855,16 @@ export default function CartButton({
                 </div>
               )}
 
-              <div className="zosan-cart-preview-footer">
-                <button
-                  type="button"
-                  className="zosan-cart-preview-primary"
-                  onClick={goToCart}
-                >
-                  {text.viewCart}
-
-                  <ChevronRight size={15} />
-                </button>
-              </div>
             </>
           )}
+          {bookingsLoading && bookingCount === 0 && <p className="zosan-cart-preview-booking-state" role="status">{text.bookingLoading}</p>}
+          {bookingsError && <div className="zosan-cart-preview-state" role="alert"><p>{text.bookingError}</p><button type="button" onClick={fetchBookings}>{text.refresh}</button></div>}
+          <CourtBookingCartItems bookings={bookings} language={language} onSelect={goToBooking} />
+          </div>
+          {(items.length > 0 || bookingCount > 0) && <div className="zosan-cart-preview-footer">
+            {items.length > 0 && <button type="button" className="zosan-cart-preview-primary" onClick={goToCart}>{text.viewCart}<ChevronRight size={15} /></button>}
+            {bookingCount > 0 && <button type="button" className={items.length > 0 ? 'zosan-cart-preview-secondary' : 'zosan-cart-preview-primary'} onClick={() => goToBooking()}>{text.viewBookings}<ChevronRight size={15} /></button>}
+          </div>}
         </div>
       )}
     </div>

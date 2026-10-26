@@ -1,0 +1,47 @@
+.court-mine-container {
+  --court-checkout-border: var(--theme-border, #e2e8f0);
+  --court-checkout-surface: var(--theme-surface, #fff);
+  --court-checkout-surface-alt: var(--theme-surface-soft, #eef2f8);
+  --court-checkout-text: var(--theme-text, #14243a);
+  --court-checkout-muted: var(--theme-muted, #64748b);
+  --court-checkout-blue: var(--theme-blue, #2563eb);
+  --court-checkout-blue-soft: color-mix(in srgb, var(--court-checkout-blue) 10%, var(--court-checkout-surface));
+  max-width: 1060px;
+}
+.court-mine-container button { font: inherit; cursor: pointer; }
+.court-mine-container button:disabled { opacity: .55; cursor: not-allowed; }
+.court-mine-container .court-checkout-topbar button { display: flex; align-items: center; gap: 7px; padding: 8px 12px; border: 1px solid var(--court-checkout-border); background: var(--court-checkout-surface); color: var(--court-checkout-text); border-radius: 10px; }
+.court-mine-note { display: flex; align-items: flex-start; gap: 10px; padding: 15px 18px; border: 1px solid var(--court-checkout-border); background: var(--court-checkout-surface); border-radius: 14px; color: var(--court-checkout-muted); margin: 0 0 22px; font-size: 13px; line-height: 1.7; }
+.court-mine-note svg { flex-shrink: 0; margin-top: 3px; }
+.court-mine-note p { margin: 0; }
+.court-mine-list { display: grid; gap: 16px; }
+.court-mine-card { padding: 24px; }
+.court-mine-card.is-selected { border-color: var(--court-checkout-blue); scroll-margin-top: 110px; }
+.court-mine-card.is-selected:focus { outline: 2px solid var(--court-checkout-blue); outline-offset: 3px; }
+.court-mine-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.court-mine-card h2 { margin: 5px 0 8px; font-size: 20px; }
+.court-mine-card p, .court-mine-card small { font-size: 12px; color: var(--court-checkout-muted); line-height: 1.7; }
+.court-mine-card small { font-weight: 700; }
+.court-mine-status { padding: 7px 11px; border-radius: 8px; font-size: 11px; font-weight: 750; background: var(--court-checkout-blue-soft); color: var(--court-checkout-blue); white-space: nowrap; }
+.court-mine-status.is-muted { color: var(--court-checkout-muted); background: var(--court-checkout-surface-alt); }
+.court-mine-payment { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 18px; margin: 18px 0; padding-top: 16px; border-top: 1px solid var(--court-checkout-border); font-size: 12px; color: var(--court-checkout-muted); }
+.court-mine-payment strong { font-size: 18px; color: var(--court-checkout-text); }
+.court-mine-payment b { font-size: 12px; }
+.court-mine-detail, .court-mine-cancel, .court-mine-cancel-form button, .court-mine-empty button, .court-mine-empty a { border: 1px solid var(--court-checkout-border); background: var(--court-checkout-surface-alt); border-radius: 10px; padding: 10px 13px; color: var(--court-checkout-text); font-size: 12px; font-weight: 700; }
+.court-mine-finance { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--court-checkout-border); }
+.court-mine-detail-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 20px; margin: 0 0 18px; }
+.court-mine-detail-facts dt { color: var(--court-checkout-muted); font-size: 11px; }
+.court-mine-detail-facts dd { margin: 5px 0 0; color: var(--court-checkout-text); font-size: 13px; font-weight: 650; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.court-mine-detail-address { grid-column: 1 / -1; }
+.court-mine-policy { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border-radius: 12px; background: var(--court-checkout-blue-soft); font-size: 13px; }
+.court-mine-policy > svg { flex-shrink: 0; margin-top: 3px; }
+.court-mine-policy p { margin: 5px 0 0; }
+.court-mine-policy strong > span { margin-left: 5px; font-size: 10px; text-transform: uppercase; color: var(--court-checkout-blue); }
+.court-mine-cancel { margin-top: 14px; }
+.court-mine-cancel-form { margin-top: 16px; padding: 16px; border: 1px solid var(--court-checkout-border); border-radius: 12px; }
+.court-mine-cancel-form label { display: block; font-size: 12px; font-weight: 700; }
+.court-mine-cancel-form textarea { display: block; width: 100%; padding: 10px; margin: 7px 0 12px; color: var(--court-checkout-text); background: var(--court-checkout-surface); border: 1px solid var(--court-checkout-border); border-radius: 9px; resize: vertical; }
+.court-mine-cancel-form > div { display: flex; flex-wrap: wrap; gap: 10px; }
+.court-mine-empty { display: grid; justify-items: center; gap: 14px; padding: 50px 20px; text-align: center; }
+.court-mine-refund { padding: 10px 12px; border: 1px solid var(--court-checkout-border); border-radius: 10px; }
+@media (max-width: 600px) { .court-mine-card { padding: 18px; } .court-mine-card-top { flex-direction: column; gap: 10px; } .court-mine-card h2 { font-size: 18px; } .court-mine-detail-facts { grid-template-columns: 1fr; } }

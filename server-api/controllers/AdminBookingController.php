@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 /**
  * SportHub / ZoSan - quản trị đơn đặt sân.
- * Chỉ sửa tiến độ sử dụng sân; không tự xác nhận thanh toán, không hoàn tiền,
- * không hủy booking đã thanh toán và không thay đổi lịch đã đặt.
+ * Tiến độ sử dụng sân độc lập với thanh toán và sổ hoàn tiền.
  * Router admin/* đã requireAdmin(); controller kiểm tra độc lập lần nữa.
  */
 final class AdminBookingController
@@ -98,13 +97,13 @@ final class AdminBookingController
     private function allowedActions(array $row): array
     {
         $status = $this->displayStatus($row);
-        // Tiền chỉ được xác thực qua SePay/webhook, không qua nút Admin.
-        if (($row['payment_status'] ?? '') !== 'paid') {
-            return [];
-        }
         $now = new DateTimeImmutable('now', $this->tz);
         $start = new DateTimeImmutable((string)$row['start_time'], $this->tz);
         $end = new DateTimeImmutable((string)$row['end_time'], $this->tz);
+        // A customer who never arrives must not be marked paid just to record no-show.
+        if ($status === 'confirmed' && $now >= $end && ($row['payment_method'] ?? '') === 'cash'
+            && in_array($row['payment_status'] ?? '', ['unpaid', 'pending'], true)) return ['no_show'];
+        if (($row['payment_status'] ?? '') !== 'paid') return [];
         if ($status === 'confirmed') {
             if ($now >= $end) return ['no_show'];
             if ($now >= $start->modify('-30 minutes') && $now < $end) return ['checked_in'];
@@ -152,7 +151,7 @@ final class AdminBookingController
     public function index(): never
     {
         $statuses = ['all', 'pending', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show', 'expired'];
-        $payments = ['all', 'pending', 'paid', 'expired', 'needs_review'];
+        $payments = ['all', 'unpaid', 'pending', 'paid', 'expired', 'needs_review'];
         $status = $_GET['status'] ?? 'all';
         $payment = $_GET['payment_status'] ?? 'all';
         if (!is_string($status) || !in_array($status, $statuses, true) ||
@@ -226,7 +225,7 @@ final class AdminBookingController
                 . 'b.status, b.expires_at, b.created_at, b.updated_at, '
                 . 'c.court_name, c.court_type, c.price_per_hour, c.address_line, c.district, c.province, '
                 . 'u.email, u.first_name, u.last_name, u.phone_number, '
-                . 'p.payment_id, p.status AS payment_status, p.amount, p.transfer_code, p.paid_at, '
+                . 'p.payment_id, p.status AS payment_status, p.payment_method, p.collected_by, p.amount, p.transfer_code, p.paid_at, '
                 . 'p.email_status' . $joins . $sqlWhere . ' ORDER BY ' . $sorts[$orderBy]
                 . ' LIMIT :limit OFFSET :offset');
             foreach ($params as $key => $value) {
@@ -271,7 +270,7 @@ final class AdminBookingController
             $stmt = $this->db->prepare('SELECT b.*, c.court_name, c.court_type, c.address_line, '
                 . 'c.district, c.province, c.price_per_hour, c.status AS court_status, '
                 . 'u.email, u.first_name, u.last_name, u.phone_number, '
-                . 'p.payment_id, p.status AS payment_status, p.amount, p.transfer_code, '
+                . 'p.payment_id, p.status AS payment_status, p.payment_method, p.collected_by, p.amount, p.transfer_code, '
                 . 'p.sepay_transaction_id, p.transfer_reference, p.paid_at, p.email_status, p.created_at AS payment_created_at '
                 . 'FROM bookings b JOIN courts c ON c.court_id = b.court_id '
                 . 'JOIN users u ON u.user_id = b.user_id '
@@ -312,8 +311,13 @@ final class AdminBookingController
         }
         try {
             $this->db->beginTransaction();
+            $lookup = $this->db->prepare('SELECT court_id FROM bookings WHERE booking_id=?');
+            $lookup->execute([$id]);
+            $courtId = $lookup->fetchColumn();
+            $courtLock = $this->db->prepare('SELECT court_id FROM courts WHERE court_id=? FOR UPDATE');
+            $courtLock->execute([$courtId === false ? 0 : (int)$courtId]);
             $stmt = $this->db->prepare('SELECT b.booking_id, b.status, b.start_time, b.end_time, '
-                . 'p.status AS payment_status FROM bookings b '
+                . 'p.payment_id, p.payment_method, p.status AS payment_status FROM bookings b '
                 . 'LEFT JOIN booking_payments p ON p.booking_id = b.booking_id '
                 . 'WHERE b.booking_id = :id FOR UPDATE');
             $stmt->execute(['id' => $id]);
@@ -325,10 +329,6 @@ final class AdminBookingController
             if ((string)$row['status'] !== $expected) {
                 $this->db->rollBack();
                 $this->respond(409, false, 'Trạng thái booking đã thay đổi. Hãy tải lại dữ liệu.');
-            }
-            if (($row['payment_status'] ?? null) !== 'paid') {
-                $this->db->rollBack();
-                $this->respond(409, false, 'Chỉ thao tác với booking đã được xác nhận thanh toán qua hệ thống.');
             }
             $allowed = $this->allowedActions($row);
             if (!in_array($next, $allowed, true)) {
@@ -342,6 +342,10 @@ final class AdminBookingController
                 $this->db->rollBack();
                 $this->respond(409, false, 'Trạng thái booking vừa thay đổi.');
             }
+            require_once __DIR__ . '/../services/BookingFinance.php';
+            BookingFinance::event($this->db, $id, isset($row['payment_id']) ? (int)$row['payment_id'] : null,
+                'booking_status_changed', '0', $row['payment_method'] ?? null, (int)$_SESSION['user_id'],
+                'status:' . $id . ':' . $next, ['previous_status' => $expected, 'status' => $next]);
             $this->db->commit();
             $this->respond(200, true, 'Đã cập nhật tiến độ sử dụng sân.', [
                 'booking_id' => $id, 'status' => $next,

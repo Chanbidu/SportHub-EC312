@@ -1,7 +1,8 @@
 import AdminSelect from "../../layout/AdminSelect.jsx";
 import { useAdminLocale, adminMessage } from "../../layout/admin-locale.js";
 import React, { useCallback, useEffect, useState } from 'react';
-import { Search, Plus, Edit3, Trash2, Loader2, RefreshCw, Package, RotateCcw, Layers, SlidersHorizontal, X, Save } from 'lucide-react';
+import { Search, Plus, Edit3, Trash2, Loader2, RefreshCw, Package, RotateCcw, Layers, SlidersHorizontal, X, Save, FileSpreadsheet } from 'lucide-react';
+import ProductImportModal from './ProductImportModal.jsx';
 
 const uiMessage = (vi, en, params) => ({ vi, en, params });
 
@@ -303,7 +304,7 @@ export default function Products() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [accessDenied, setAccessDenied] = useState(false);
-  const [modal, setModal] = useState(null); // 'new' | 'edit' | 'stock' | 'variants'
+  const [modal, setModal] = useState(null); // 'new' | 'edit' | 'stock' | 'variants' | 'import'
   const [detail, setDetail] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -337,7 +338,7 @@ export default function Products() {
   const saved = (savedMessage) => { setNotice(savedMessage); setModal(null); setDetail(null); reload(); };
   const openModal = async (type, productId) => {
     setNotice(''); setError('');
-    if (type === 'new') { setDetail(null); setModal('new'); return; }
+    if (type === 'new' || type === 'import') { setDetail(null); setModal(type); return; }
     setActionBusy(true);
     try { const data = await api(`/admin/products/${productId}`); setDetail(data); setModal(type); }
     catch (err) { setError(err.uiMessage || err.message); }
@@ -364,8 +365,9 @@ export default function Products() {
           <h1 className="text-2xl font-bold text-slate-900">{t("Quản lý sản phẩm", "Product management")}</h1>
           <p className="mt-1 text-sm text-slate-500">{t("Danh sách theo sản phẩm, quản lý biến thể, giá và tồn kho thực tế.", "Manage products, variants, prices and physical inventory.")}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button onClick={reload} title={t("Làm mới", "Refresh")} className={`${buttonClass} border border-slate-300 bg-white hover:bg-slate-50`}><RefreshCw size={16} /> {t("Làm mới", "Refresh")}</button>
+          <button disabled={accessDenied || actionBusy} onClick={() => openModal('import')} className={`${buttonClass} border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100`}><FileSpreadsheet size={18} /> {t("Nhập Excel/CSV", "Import Excel/CSV")}</button>
           <button disabled={accessDenied} onClick={() => openModal('new')} className={`${buttonClass} bg-blue-600 text-white hover:bg-blue-700`}><Plus size={18} /> {t("Thêm sản phẩm", "Add product")}</button>
         </div>
       </div>
@@ -450,6 +452,9 @@ export default function Products() {
       )}
       {modal === 'stock' && detail && <Modal title={t("Điều chỉnh kho — {name}", "Adjust inventory — {name}", { name: detail.product.product_name })} onClose={closeModal} width="max-w-lg"><StockForm product={detail} metadata={metadata} onCancel={closeModal} onSaved={saved} /></Modal>}
       {modal === 'variants' && detail && <Modal title={t("Quản lý biến thể — {name}", "Manage variants — {name}", { name: detail.product.product_name })} onClose={closeModal}><VariantForm product={detail} onCancel={closeModal} onSaved={saved} /></Modal>}
+      {modal === 'import' && <ProductImportModal onClose={closeModal} onImported={result => saved(result.already_imported
+        ? uiMessage("Phiên nhập {count} sản phẩm này đã hoàn tất trước đó. Danh sách đã được cập nhật.", "This import of {count} products was already completed. The list has been refreshed.", { count: result.created_count })
+        : uiMessage("Đã nhập thành công {count} sản phẩm cùng ảnh từ URL.", "Imported {count} products with their image URLs.", { count: result.created_count }))} />}
     </div>
   );
 }

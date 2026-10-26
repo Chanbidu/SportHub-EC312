@@ -1,6 +1,8 @@
 import { useAdminLocale, adminMessage } from "../../layout/admin-locale.js";
 import AdminSelect from "../../layout/AdminSelect.jsx";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import BookingFinancePanel from "./BookingFinancePanel.jsx";
+import { announceFinanceChange } from "./booking-finance.js";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle, ArrowRight, CalendarCheck2, CalendarDays, CheckCircle2,
@@ -12,7 +14,7 @@ import {
 /**
  * SportHub Admin / Bookings
  * Backend: AdminBookingController.php. Thời gian đặt sân: GMT+7.
- * Không chỉnh sửa tiền, không cho xác nhận thanh toán thủ công.
+ * Thanh toán tiền mặt và hoàn tiền được xử lý riêng qua backend tài chính.
  */
 // The page subscribes through useAdminLocale; helpers and async actions read the latest preference.
 const t = adminMessage;
@@ -68,7 +70,8 @@ const STATUS = () => ({
   expired: { title: t("Hết hạn giữ chỗ", "Reservation expired"), cls: "bg-slate-100 text-slate-600 ring-slate-200", dot: "bg-slate-400" },
 });
 const PAYMENT = () => ({
-  pending: { title: t("Chờ chuyển khoản", "Awaiting bank transfer"), cls: "bg-amber-50 text-amber-700" },
+  unpaid: { title: t("Chưa thu tiền", "Unpaid"), cls: "bg-amber-50 text-amber-700" },
+  pending: { title: t("Chờ thanh toán", "Awaiting payment"), cls: "bg-amber-50 text-amber-700" },
   paid: { title: t("Đã thanh toán", "Paid"), cls: "bg-emerald-50 text-emerald-700" },
   expired: { title: t("Hết hạn", "Expired"), cls: "bg-slate-100 text-slate-600" },
   needs_review: { title: t("Cần đối soát", "Needs review"), cls: "bg-rose-50 text-rose-700" },
@@ -76,7 +79,7 @@ const PAYMENT = () => ({
 const ACTIONS = () => ({
   checked_in: { title: t("Check-in khách", "Check in customer"), desc: t("Xác nhận khách đã đến sân", "Confirm the customer has arrived"), color: "bg-[#153a8a] hover:bg-[#102d69] text-white" },
   completed: { title: t("Hoàn thành lượt chơi", "Complete session"), desc: t("Xác nhận khách đã kết thúc thời gian sử dụng sân", "Confirm the customer has finished using the court"), color: "bg-emerald-600 hover:bg-emerald-700 text-white" },
-  no_show: { title: t("Đánh dấu vắng mặt", "Mark as no-show"), desc: t("Khách không đến sân dù lượt đặt đã được thanh toán", "The customer did not arrive for a paid booking"), color: "bg-slate-800 hover:bg-slate-900 text-white" },
+  no_show: { title: t("Đánh dấu vắng mặt", "Mark as no-show"), desc: t("Khách không đến sân. Thao tác này không ghi nhận tiền đã thu hoặc tự hoàn tiền", "The customer did not arrive. This does not record a payment or automatically refund money"), color: "bg-slate-800 hover:bg-slate-900 text-white" },
 });
 const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100";
 const secondaryButton = "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
@@ -121,8 +124,12 @@ function BookingDetails({ bookingId, onClose, onUpdated }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [statusBusy, setBusy] = useState(false);
+  const [financeBusy, setFinanceBusy] = useState(false);
+  const busy = statusBusy || financeBusy;
   const [reload, setReload] = useState(0);
+  const dialogRef = useRef(null);
+  const initialFocus = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -135,12 +142,24 @@ function BookingDetails({ bookingId, onClose, onUpdated }) {
   }, [bookingId, reload]);
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape" && !busy) onClose(); };
+    const onKey = (e) => {
+      if (e.key === "Escape" && !busy) onClose();
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const controls = [...dialogRef.current.querySelectorAll('button:not(:disabled), textarea:not(:disabled), input:not(:disabled), summary, [tabindex="0"]')].filter(element => element.getClientRects().length);
+      if (e.shiftKey && (document.activeElement === controls[0] || document.activeElement === dialogRef.current)) { e.preventDefault(); controls.at(-1)?.focus(); }
+      else if (!e.shiftKey && document.activeElement === controls.at(-1)) { e.preventDefault(); controls[0]?.focus(); }
+    };
     window.addEventListener("keydown", onKey);
     const old = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = old; };
   }, [onClose, busy]);
+
+  useEffect(() => {
+    initialFocus.current = document.activeElement;
+    dialogRef.current?.focus();
+    return () => initialFocus.current?.focus();
+  }, []);
 
   const changeStatus = async (next) => {
     const action = ACTIONS()[next];
@@ -153,6 +172,7 @@ function BookingDetails({ bookingId, onClose, onUpdated }) {
         method: "PATCH", headers: { "X-CSRF-Token": token.csrf_token },
         body: JSON.stringify({ status: next, expected_status: detail.status }),
       });
+      announceFinanceChange();
       setReload((n) => n + 1);
       const statusLabels = {
         checked_in: { vi: "Đã check-in", en: "Checked in" },
@@ -168,7 +188,7 @@ function BookingDetails({ bookingId, onClose, onUpdated }) {
 
   const customer = detail ? [detail.first_name, detail.last_name].filter(Boolean).join(" ").trim() || detail.email : "";
   return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-[3px] sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-    <section role="dialog" aria-modal="true" aria-label={t("Chi tiết booking {id}", "Booking {id} details", { id: bookingId })} className="flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[24px] bg-white shadow-2xl">
+    <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("Chi tiết booking {id}", "Booking {id} details", { id: bookingId })} className="flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[24px] bg-white shadow-2xl">
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-7">
         <div><p className="text-xs font-bold uppercase tracking-[.16em] text-blue-700">{t("Chi tiết đơn đặt sân", "Booking details")}</p><h2 className="mt-1 text-xl font-bold text-slate-900">{t("Lịch đặt #", "Booking #")}{bookingId}</h2></div>
         <button type="button" aria-label={t("Đóng chi tiết", "Close details")} disabled={busy} onClick={onClose} className="rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"><X size={20}/></button>
@@ -196,7 +216,7 @@ function BookingDetails({ bookingId, onClose, onUpdated }) {
             </div>
           </section>
           <section className="rounded-2xl border border-slate-200 p-4 sm:p-5">
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-900"><Wallet size={17} className="text-blue-700"/> {t("Thanh toán (chỉ xem)", "Payment (read-only)")}</h3>
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-900"><Wallet size={17} className="text-blue-700"/> {t("Thông tin thanh toán gốc", "Original payment details")}</h3>
             <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
               <Info label={t("Số tiền", "Amount")}>{money(detail.amount)}</Info><Info label={t("Mã chuyển khoản", "Transfer reference")}>{detail.transfer_code}</Info>
               <Info label={t("Mã giao dịch SePay", "SePay transaction ID")}>{detail.sepay_transaction_id}</Info><Info label={t("Ngày nhận tiền", "Payment received at")}>{displayDateTime(detail.paid_at)}</Info>
@@ -205,7 +225,8 @@ function BookingDetails({ bookingId, onClose, onUpdated }) {
             </div>
             {detail.payment_status === "needs_review" && <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800"><ShieldAlert size={17} className="mt-0.5 shrink-0"/>{t("Giao dịch cần kiểm tra. Không xác nhận thanh toán bằng cách đổi trạng thái booking.", "This transaction needs review. Changing the booking status does not confirm payment.")}</div>}
           </section>
-          <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-xs leading-5 text-blue-900"><ShieldCheck className="mr-1.5 inline" size={16}/> {t("Thao tác tiến độ chỉ được bật với booking đã thanh toán và trong khung giờ hợp lệ. Mọi thay đổi thanh toán/hủy hoàn tiền phải qua quy trình đối soát riêng.", "Progress actions are available only for paid bookings within valid time windows. Payment changes, cancellations and refunds require a separate reconciliation process.")}</div>
+          <BookingFinancePanel bookingId={detail.booking_id} onBusy={setFinanceBusy} onUpdated={() => { setReload(value => value + 1); onUpdated({ vi: "Đã cập nhật giao dịch đặt sân.", en: "Court booking transaction updated." }); }} />
+          <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-xs leading-5 text-blue-900"><ShieldCheck className="mr-1.5 inline" size={16}/> {t("Có thể đánh dấu vắng mặt cho lịch tiền mặt chưa thu sau giờ kết thúc. Hủy lịch không tự thu hoặc hoàn tiền; mỗi khoản thu và hoàn được ghi nhận riêng.", "Unpaid cash bookings can be marked as no-show after the session ends. Cancellation does not collect or refund money; every collection and refund is recorded separately.")}</div>
         </> : <div className="py-10 text-center text-sm text-slate-500">{t("Không có dữ liệu booking.", "No booking data available.")}</div>}
       </div>
       <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-white px-5 py-4 sm:px-7">
@@ -331,7 +352,7 @@ export default function AdminBookings() {
           <button type="button" aria-label={t("Trang tiếp", "Next page")} disabled={loading || page >= (Number(pages.total_pages) || 1)} onClick={() => setPage((p) => p + 1)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-40"><ChevronRight size={17}/></button></div>
       </div>
     </section>
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/80 px-4 py-3 text-xs leading-5 text-blue-900"><span className="flex items-center gap-2"><ShieldCheck size={17}/> {t("Trạng thái thanh toán do webhook xác thực. Trang này không hủy booking đã thu tiền hoặc sửa tiền giao dịch.", "Payment status is verified by webhook. This page cannot cancel paid bookings or change transaction amounts.")}</span><Link to="/admin/booking-payments" className="inline-flex items-center gap-1 font-bold hover:underline">{t("Đối soát thanh toán", "Payment reconciliation")} <ArrowRight size={14}/></Link></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/80 px-4 py-3 text-xs leading-5 text-blue-900"><span className="flex items-center gap-2"><ShieldCheck size={17}/> {t("VNPay được backend xác thực. Tiền mặt chỉ ghi nhận khi Admin xác nhận đã thu. Hoàn Demo không trừ dòng tiền thực tế.", "VNPay is verified by the backend. Cash is recorded only after admin collection confirmation. Demo refunds do not reduce actual cash flow.")}</span><Link to="/admin/booking-payments" className="inline-flex items-center gap-1 font-bold hover:underline">{t("Đối soát thanh toán", "Payment reconciliation")} <ArrowRight size={14}/></Link></div>
     {selectedId != null && <BookingDetails bookingId={selectedId} onClose={() => setSelectedId(null)} onUpdated={onChanged} />}
   </div>;
 }

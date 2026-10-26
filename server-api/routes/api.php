@@ -1088,28 +1088,6 @@ $router->add('POST', 'admin/booking-payments/{identifier}/retry-email', [
 
 
 /* ============================================================
- * 11. IOT
- * ============================================================ */
-
-
-/*
- * POST /api/iot/unlock
- */
-$router->add(
-    'POST',
-    'iot/unlock',
-    [
-        'file' =>
-        'IoTController.php',
-
-        'class' =>
-        'IoTController',
-
-        'method' =>
-        'unlockCourt',
-    ]
-);
-/* ============================================================
  * PROFILE
  * ============================================================ */
 
@@ -1534,6 +1512,14 @@ $router->add('PATCH', 'admin/customers/{identifier}/status', [
     'class' => 'AdminCustomerController',
     'method' => 'updateStatus',
 ]);
+// Booking finance: separate from schedule, product payments and refund liabilities.
+$router->add('GET', 'admin/dashboard/cash-flow', ['file'=>'AdminDashboardController.php','class'=>'AdminDashboardController','method'=>'cashFlow']);
+$router->add('GET', 'bookings/{identifier}/finance', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'showOwn']);
+$router->add('GET', 'admin/bookings/{identifier}/finance', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'show']);
+$router->add('POST', 'admin/bookings/{identifier}/collect-cash', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'collectCash']);
+$router->add('POST', 'admin/bookings/{identifier}/cancel', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'cancel']);
+$router->add('POST', 'admin/bookings/{identifier}/refund', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'refund']);
+
 // ===== ADMIN BOOKINGS =====
 
 $router->add('GET', 'admin/bookings/csrf', [
@@ -1564,6 +1550,11 @@ $router->add('PATCH', 'admin/bookings/{identifier}/status', [
  * ============================================================ */
 
 $router->add('GET', 'admin/products/metadata', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'metadata']);
+$router->add('GET', 'admin/products/import/csrf', ['file' => 'AdminProductImportController.php', 'class' => 'AdminProductImportController', 'method' => 'csrf']);
+$router->add('GET', 'admin/products/import/template', ['file' => 'AdminProductImportController.php', 'class' => 'AdminProductImportController', 'method' => 'template']);
+$router->add('POST', 'admin/products/import/preview', ['file' => 'AdminProductImportController.php', 'class' => 'AdminProductImportController', 'method' => 'preview']);
+$router->add('POST', 'admin/products/import/commit', ['file' => 'AdminProductImportController.php', 'class' => 'AdminProductImportController', 'method' => 'commit']);
+$router->add('POST', 'admin/products/import/discard', ['file' => 'AdminProductImportController.php', 'class' => 'AdminProductImportController', 'method' => 'discard']);
 $router->add('GET', 'admin/products/{identifier}', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'show']);
 $router->add('POST', 'admin/products', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'store']);
 $router->add('PUT', 'admin/products/{identifier}', ['file' => 'AdminProductController.php', 'class' => 'AdminProductController', 'method' => 'update']);

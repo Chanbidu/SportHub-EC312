@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, CalendarDays, CheckCircle2, Clock3, ExternalLink, LocateFixed, MapPin, Search, ShieldCheck, Trophy, X } from "lucide-react";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import CourtSelect from "./CourtSelect.jsx";
-import { COMMON_SPORTS, VIETNAM_REGIONS } from "./vietnamLocations.js";
+import { VIETNAM_REGIONS } from "./vietnamLocations.js";
 import "./courts.css";
 
 const API = "/api";
+const BOOKING_SPORTS = ["Pickleball", "Cầu lông", "Bóng đá"];
 const VIETNAM_TIME_ZONE = "Asia/Ho_Chi_Minh";
 const vietnamDateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: VIETNAM_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
@@ -154,10 +155,6 @@ export default function Courts() {
     return () => clearInterval(timer);
   }, [payment]);
 
-  const sports = useMemo(() => [...new Set([
-    ...COMMON_SPORTS,
-    ...courts.map((court) => court.court_type).filter(Boolean),
-  ])], [courts]);
   const districts = useMemo(() => [...new Set(areas
     .filter((area) => !province || area.province === province)
     .map((area) => area.district)
@@ -208,7 +205,10 @@ export default function Courts() {
             <span className="court-eyebrow"><Trophy size={15} /> SPORT HUB · O2O</span>
             <h1>Tìm sân. Chọn giờ.<br /><span>Sẵn sàng thi đấu.</span></h1>
             <p>Khám phá sân thể thao gần bạn và giữ chỗ chỉ trong vài bước.</p>
-            <div className="court-hero-note"><ShieldCheck size={17} /> Slot được giữ 15 phút trong khi bạn thanh toán</div>
+            <div className="flex flex-wrap gap-3">
+              <div className="court-hero-note"><ShieldCheck size={17} /> Slot được giữ 15 phút trong khi bạn thanh toán</div>
+              <Link to="/court-bookings" className="court-hero-note transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200"><CalendarDays size={17} /> Lịch đặt của tôi <ArrowRight size={15} /></Link>
+            </div>
           </div>
           <div className="court-hero-orb court-hero-orb-one" /><div className="court-hero-orb court-hero-orb-two" />
         </section>
@@ -227,7 +227,7 @@ export default function Courts() {
             </label>
             <label className="court-search-field"><span>Môn thể thao</span>
               <CourtSelect searchable aria-label="Môn thể thao" value={sport} onChange={(event) => setSport(event.target.value)}>
-                <option value="">Tất cả môn</option>{sports.map((item) => <option key={item} value={item}>{item}</option>)}
+                <option value="">Tất cả môn</option>{BOOKING_SPORTS.map((item) => <option key={item} value={item}>{item}</option>)}
               </CourtSelect>
             </label>
             <label className="court-search-field court-search-keyword"><span>Tìm sân</span>

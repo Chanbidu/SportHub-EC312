@@ -25,6 +25,7 @@ import Courts from "./pages/courts/Courts.jsx";
 import OwnerCourts from "./pages/courts/OwnerCourts.jsx";
 import CourtBookingDetails from "./pages/courts/CourtBookingDetails.jsx";
 import CourtBookingPaymentResult from "./pages/courts/CourtBookingPaymentResult.jsx";
+import CourtBookings from "./pages/courts/CourtBookings.jsx";
 
 // Import của Community
 import CommunityFeed from "./pages/community/CommunityFeed.jsx";
@@ -49,6 +50,7 @@ export default function Web() {
       <Route path="/products" element={<Products />} />
       <Route path="/courts" element={<Courts />} />
       <Route path="/court-booking" element={<CourtBookingDetails />} />
+      <Route path="/court-bookings" element={<CourtBookings />} />
       <Route path="/court-booking/payment-result" element={<CourtBookingPaymentResult />} />
       <Route path="/owner/courts" element={<OwnerCourts />} />
       <Route path="/products/:slug" element={<ProductDetail />} />

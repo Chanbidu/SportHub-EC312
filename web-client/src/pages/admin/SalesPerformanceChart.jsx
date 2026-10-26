@@ -88,8 +88,8 @@ export default function SalesPerformanceChart({ performance }) {
     <section className="sh-sales-card xl:col-span-3" aria-labelledby={titleId}>
       <div className="sh-sales-header">
         <div>
-          <h2 id={titleId}><ChartNoAxesCombined size={20} aria-hidden="true" />{t("Hiệu quả bán hàng", "Sales performance")}</h2>
-          <p>{t("Theo dõi doanh thu và khoản hoàn của đơn hàng trên website.", "Track revenue and refunds for website orders.")}</p>
+          <h2 id={titleId}><ChartNoAxesCombined size={20} aria-hidden="true" />{t("Hiệu quả bán hàng sản phẩm", "Product sales performance")}</h2>
+          <p>{t("Theo dõi doanh thu và khoản hoàn / phải hoàn của đơn sản phẩm theo tháng thanh toán gốc.", "Track product revenue and refunded / refundable amounts by the original payment month.")}</p>
           <span className="sh-sales-scope"><Users size={12} aria-hidden="true" />{t("Tất cả khách hàng", "All customers")}</span>
         </div>
         {available && (

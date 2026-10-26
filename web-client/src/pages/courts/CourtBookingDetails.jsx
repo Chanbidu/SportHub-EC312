@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import { courtApi, courtMoney, normalizeCourtQuote, parseCourtSelection, sandboxCourtPaymentUrl } from "./court-checkout.js";
+import { announceCourtBooking } from "./court-booking-notice.js";
 import "./courts.css";
 import "./court-booking-details.css";
 
@@ -106,6 +107,7 @@ export default function CourtBookingDetails() {
       });
       if (activePage.current !== request.page) return;
       setCreated({ key: selectionKey, data: result });
+      announceCourtBooking(result);
       if (result.payment_method === "vnpay") {
         const url = sandboxCourtPaymentUrl(result.payment_url);
         if (!url) throw new Error("Đã ghi nhận yêu cầu nhưng chưa mở được cổng thanh toán. Hãy kiểm tra trạng thái lịch đặt trước khi đặt lại.");
@@ -154,7 +156,7 @@ export default function CourtBookingDetails() {
                     <dl className="court-confirmation-details"><div><dt>Mã đặt sân</dt><dd>#{booking.booking_id}</dd></div><div><dt>Số tiền</dt><dd>{courtMoney(Number(booking.amount))}</dd></div><div><dt>Thanh toán</dt><dd>{cashConfirmed ? "Chưa thu tiền · thanh toán tại sân" : "VNPay Sandbox · chờ xác minh"}</dd></div></dl>
                     {submitError && <p className="court-checkout-error" role="alert">{submitError}</p>}
                     {paymentLink && <a className="court-checkout-primary-link" href={paymentLink}>Tiếp tục tới VNPay <ArrowRight size={16} /></a>}
-                    <Link className="court-checkout-secondary-link" to="/courts">Về danh sách sân</Link>
+                    <Link className="court-checkout-secondary-link" to="/court-bookings">Xem lịch đặt của tôi</Link>
                   </section> : <form onSubmit={submit} className="court-checkout-form">
                     <section className="court-checkout-panel">
                       <div className="court-checkout-panel-title"><span className="court-checkout-section-icon"><UserRound size={19} /></span><div><h2>Thông tin người đặt</h2><p>Để chủ sân liên hệ và chuẩn bị buổi chơi của bạn.</p></div></div>
@@ -172,6 +174,7 @@ export default function CourtBookingDetails() {
                       </fieldset>
                       {!vnpayAvailable && <p id="court-vnpay-unavailable" className="court-payment-unavailable"><Info size={15} />{quote?.vnpay_unavailable_reason || "VNPay Sandbox chưa sẵn sàng. Vui lòng chọn thanh toán tại sân."}</p>}
                       <div className="court-booking-privacy"><ShieldCheck size={17} /><span>{paymentMethod === "cash" ? "Lịch được xác nhận sau khi bạn hoàn tất đặt sân. Số tiền vẫn được ghi nhận là chưa thanh toán." : "Chỉ sử dụng cổng VNPay Sandbox; kết quả được máy chủ xác minh trước khi xác nhận lịch."}</span></div>
+                      {quote?.refund_policy && <div className="court-booking-privacy"><Info size={17} /><span><strong>Chính sách hủy / hoàn · Demo: </strong>Hủy trước ít nhất {quote.refund_policy.full_refund_hours} giờ: 100%; trước ít nhất {quote.refund_policy.partial_refund_hours} giờ: {quote.refund_policy.partial_refund_percent}%; muộn hơn: 0%. Hủy lịch không tự hoàn tiền. Hoàn VNPay chỉ mô phỏng, không chuyển tiền thật.</span></div>}
                       {!quote?.available && <p className="court-checkout-error" role="alert">Khung giờ này không còn trống hoặc không thuộc giờ hoạt động. Hãy quay lại chọn lịch khác.</p>}
                       {submitError && <p className="court-checkout-error" role="alert">{submitError}</p>}
                       <button className="court-submit-booking" type="submit" disabled={!canSubmit}>{submitting ? <><LoaderCircle size={18} className="court-checkout-spin" /> Đang xác nhận...</> : <>{paymentMethod === "cash" ? "Xác nhận đặt sân" : "Tiếp tục tới VNPay Sandbox"}<ArrowRight size={18} /></>}</button>

@@ -38,6 +38,7 @@ function state(int $id): array {
 }
 try {
     $pdo->exec('CREATE TEMPORARY TABLE courts(court_id INT PRIMARY KEY)');
+    $pdo->exec("CREATE TEMPORARY TABLE booking_finance_events(event_id BIGINT PRIMARY KEY AUTO_INCREMENT,booking_id INT,payment_id BIGINT,event_type VARCHAR(40),amount DECIMAL(12,2),payment_method VARCHAR(30),actor_user_id INT NULL,idempotency_key VARCHAR(120) UNIQUE,details JSON,created_at DATETIME)");
     $pdo->exec("CREATE TEMPORARY TABLE bookings(booking_id INT PRIMARY KEY,user_id INT NOT NULL,court_id INT NOT NULL,status VARCHAR(30),start_time DATETIME,end_time DATETIME,expires_at DATETIME NULL,quoted_amount DECIMAL(12,2) NULL)");
     $pdo->exec("CREATE TEMPORARY TABLE booking_payments(payment_id INT PRIMARY KEY,booking_id INT NOT NULL UNIQUE,payment_method VARCHAR(30),vnp_txn_ref VARCHAR(100) UNIQUE,vnp_transaction_no VARCHAR(30) NULL UNIQUE,vnp_response_code VARCHAR(2) NULL,amount DECIMAL(12,2),status VARCHAR(30),paid_at DATETIME NULL)");
     $court = $pdo->prepare('INSERT INTO courts VALUES (?)');
@@ -79,17 +80,20 @@ try {
     same('paid', state(1)['payment_status'], 'Payment is marked paid only after verification');
     same(null, state(1)['expires_at'], 'Paid reservation no longer expires');
     same(true, state(1)['paid_at'] !== null, 'Verified payment gets a timestamp');
+    same(1, (int)$pdo->query("SELECT COUNT(*) FROM booking_finance_events WHERE idempotency_key='received:1'")->fetchColumn(), 'Verified success creates one cash receipt event');
     $afterPaid = state(1);
     $repeated = BookingVnpay::process($pdo, callback(1), null, $now);
     same('02', $repeated['RspCode'], 'Repeated paid callback is acknowledged as processed');
     same(true, $repeated['data']['already_processed'], 'Repeat is identified');
     same($afterPaid, state(1), 'Repeated callback does not rewrite payment');
+    same(1, (int)$pdo->query("SELECT COUNT(*) FROM booking_finance_events WHERE idempotency_key='received:1'")->fetchColumn(), 'Repeated callback does not multiply receipt events');
     same(false, BookingVnpay::process($pdo, callback(1, ['vnp_ResponseCode' => '24', 'vnp_TransactionStatus' => '02', 'vnp_TransactionNo' => '0']), null, $now)['success'], 'Conflicting failure cannot undo paid payment');
     same($afterPaid, state(1), 'Conflicting failure keeps confirmed payment intact');
 
     same('needs_review', BookingVnpay::process($pdo, callback(3), null, $now)['data']['status'], 'Payment after hold expiry is reconciled');
     same('expired', state(3)['booking_status'], 'Late payment does not confirm an expired slot');
     same('needs_review', state(3)['payment_status'], 'Late receipt is retained for reconciliation');
+    same('200000.00', $pdo->query("SELECT amount FROM booking_finance_events WHERE idempotency_key='received:3'")->fetchColumn(), 'Late verified receipt remains actual money received');
     same('needs_review', BookingVnpay::process($pdo, callback(8), null, $now)['data']['status'], 'Occupied slot cannot be double-confirmed');
     same('confirmed', state(9)['booking_status'], 'Other reservation remains confirmed');
     same('needs_review', BookingVnpay::process($pdo, callback(11), null, $now)['data']['status'], 'Already-expired payment still records a genuine late receipt');
@@ -100,6 +104,8 @@ try {
     same('cancelled', state(4)['booking_status'], 'Cancelled payment releases hold');
     same('expired', state(4)['payment_status'], 'Failure is not counted as paid');
     same(null, state(4)['paid_at'], 'Failure has no payment timestamp');
+    same(0, (int)$pdo->query("SELECT COUNT(*) FROM booking_finance_events WHERE booking_id=4 AND event_type='payment_received'")->fetchColumn(), 'Failure has no actual receipt event');
+    same(1, (int)$pdo->query("SELECT COUNT(*) FROM booking_finance_events WHERE booking_id=4 AND event_type='payment_failed'")->fetchColumn(), 'Verified failure is audited separately');
     same(false, BookingVnpay::process($pdo, callback(10, ['vnp_TransactionNo' => '10001']), null, $now)['success'], 'Provider transaction cannot fund two reservations');
     same('pending', state(10)['payment_status'], 'Duplicate transaction leaves second payment unpaid');
     same('99', BookingVnpay::process($pdo, callback(12, ['vnp_ResponseCode' => '01', 'vnp_TransactionStatus' => '01']), null, $now)['RspCode'], 'Unfinished state is not final failure');
@@ -118,6 +124,7 @@ try {
     same(false, BookingVnpay::availability()['vnpay'], 'Nonstandard Sandbox port is rejected before booking');
     echo "PASS {$checks} VNPay booking assertions; MySQL TEMPORARY tables only.\n";
 } finally {
+    $pdo->exec('DROP TEMPORARY TABLE IF EXISTS booking_finance_events');
     $pdo->exec('DROP TEMPORARY TABLE IF EXISTS booking_payments');
     $pdo->exec('DROP TEMPORARY TABLE IF EXISTS bookings');
     $pdo->exec('DROP TEMPORARY TABLE IF EXISTS courts');

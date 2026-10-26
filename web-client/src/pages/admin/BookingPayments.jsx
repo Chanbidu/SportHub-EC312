@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Mail, RefreshCw, Search } from "lucide-react";
+import { Banknote, Mail, RefreshCw, Search } from "lucide-react";
 import { useAdminLocale } from "../../layout/admin-locale.js";
+import BookingFinanceDialog from "./BookingFinanceDialog.jsx";
 
 const API = "/api";
 const PAYMENT_ERRORS = {
@@ -26,6 +27,7 @@ export default function BookingPayments() {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [selectedBooking, setSelectedBooking] = useState(null);
 
   const loadPayments = useCallback(async () => {
     setLoading(true); setError("");
@@ -52,11 +54,11 @@ export default function BookingPayments() {
   };
 
   const filtered = payments.filter((payment) => `${payment.booking_id} ${payment.transfer_code} ${payment.email}`.toLowerCase().includes(query.toLowerCase()));
-  const statusLabel = { paid: t("Đã thanh toán", "Paid"), pending: t("Chờ thanh toán", "Pending payment"), expired: t("Hết hạn", "Expired"), needs_review: t("Cần kiểm tra", "Needs review") };
+  const statusLabel = { unpaid: t("Chưa thu tiền", "Unpaid"), paid: t("Đã thanh toán", "Paid"), pending: t("Chờ thanh toán", "Pending payment"), expired: t("Hết hạn", "Expired"), needs_review: t("Cần kiểm tra", "Needs review") };
 
   return <div className="space-y-5 text-slate-800">
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><p className="text-xs font-bold tracking-[.18em] text-emerald-700">{t("ĐẶT SÂN · ĐỐI SOÁT", "BOOKINGS · RECONCILIATION")}</p><h1 className="mt-2 text-2xl font-bold">{t("Thanh toán đặt sân", "Court booking payments")}</h1><p className="mt-1 text-sm text-slate-500">{t("Giao dịch tự xác nhận từ webhook và trạng thái email biên nhận.", "Webhook-confirmed transactions and receipt email status.")}</p></div>
+      <div><p className="text-xs font-bold tracking-[.18em] text-emerald-700">{t("ĐẶT SÂN · ĐỐI SOÁT", "BOOKINGS · RECONCILIATION")}</p><h1 className="mt-2 text-2xl font-bold">{t("Thanh toán đặt sân", "Court booking payments")}</h1><p className="mt-1 text-sm text-slate-500">{t("Thu tiền mặt tại sân, đối soát VNPay và xử lý khoản hoàn theo chính sách.", "Collect cash at the court, reconcile VNPay and process refunds under the policy.")}</p></div>
       <button type="button" onClick={loadPayments} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={15} className={loading ? "animate-spin" : ""} />{t("Làm mới", "Refresh")}</button>
     </div>
     {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{t(error, PAYMENT_ERRORS[error])}</div>}
@@ -68,13 +70,15 @@ export default function BookingPayments() {
         <tbody className="divide-y divide-slate-100">{filtered.map((payment) => <tr key={payment.payment_id} className="align-top hover:bg-slate-50/70">
           <td className="px-4 py-4"><strong>#{payment.booking_id}</strong><div data-admin-translate="off" className="mt-1 text-xs text-slate-500">{payment.court_name}</div><div className="mt-1 text-[11px] text-slate-400">{dateTime(payment.start_time, locale)}</div></td>
           <td className="px-4 py-4 text-xs">{payment.email}</td>
-          <td className="px-4 py-4 font-bold text-emerald-800">{money.format(Number(payment.amount))}</td>
+          <td className="px-4 py-4"><strong className="text-emerald-800">{money.format(Number(payment.amount))}</strong><div className="mt-1 text-xs text-slate-500">{payment.payment_method === "cash" ? t("Tiền mặt · POS giả lập", "Cash · simulated POS") : payment.payment_method === "vnpay" ? "VNPay Sandbox" : t("Chuyển khoản", "Bank transfer")}</div>{payment.collected_by && <div className="mt-1 text-xs text-slate-500">Admin #{payment.collected_by}</div>}</td>
           <td className="px-4 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${payment.status === "paid" ? "bg-emerald-100 text-emerald-800" : payment.status === "needs_review" ? "bg-amber-100 text-amber-800" : payment.status === "expired" ? "bg-slate-100 text-slate-600" : "bg-blue-50 text-blue-700"}`}>{statusLabel[payment.status] || payment.status}</span><div data-admin-translate="off" className="mt-2 text-[10px] text-slate-500">{payment.transfer_code}</div>{payment.transfer_reference && <div className="mt-1 text-[10px] text-slate-400">{t("Mã tham chiếu:", "Reference:")} {payment.transfer_reference}</div>}</td>
           <td className="px-4 py-4"><span className={`inline-flex items-center gap-1.5 text-xs ${payment.email_status === "sent" ? "text-emerald-700" : payment.email_status === "failed" ? "text-red-700" : "text-slate-500"}`}><Mail size={13} />{payment.email_status === "sent" ? t("Đã gửi", "Sent") : payment.email_status === "failed" ? t("Gửi lỗi", "Failed") : t("Chờ gửi", "Pending")}</span>{payment.email_error && <div className="mt-1 max-w-44 break-words text-[10px] text-red-600">{t(payment.email_error)}</div>}</td>
           <td className="px-4 py-4 text-xs text-slate-500">{dateTime(payment.paid_at || payment.created_at, locale)}</td>
-          <td className="px-4 py-4">{payment.status === "paid" && payment.email_status !== "sent" && <button type="button" disabled={busyId === payment.payment_id} onClick={() => retryEmail(payment.payment_id)} className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"><RefreshCw size={12} className={busyId === payment.payment_id ? "animate-spin" : ""} />{busyId === payment.payment_id ? t("Đang gửi...", "Sending...") : t("Gửi lại email", "Resend email")}</button>}</td>
+          <td className="px-4 py-4"><div className="flex flex-col items-start gap-2"><button type="button" onClick={() => setSelectedBooking(payment.booking_id)} className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 px-2.5 py-1.5 text-[11px] font-bold text-blue-700 hover:bg-blue-50"><Banknote size={13} />{payment.payment_method === "cash" && ["unpaid", "pending"].includes(payment.status) ? t("Thu tiền / kiểm tra", "Collect / review") : t("Chi tiết / hoàn tiền", "Details / refunds")}</button>{payment.status === "paid" && payment.email_status !== "sent" && <button type="button" disabled={busyId === payment.payment_id} onClick={() => retryEmail(payment.payment_id)} className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"><RefreshCw size={12} className={busyId === payment.payment_id ? "animate-spin" : ""} />{busyId === payment.payment_id ? t("Đang gửi...", "Sending...") : t("Gửi lại email", "Resend email")}</button>}</div></td>
         </tr>)}</tbody>
       </table></div>}
     </div>
+    <p className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-xs leading-5 text-blue-800">{t("Đặt sân tiền mặt chưa thu không được tính doanh thu. Hủy lịch không tự hoàn tiền. Khoản hoàn VNPay Demo được lưu riêng và không làm giảm dòng tiền thực thu.", "Uncollected cash bookings do not count as revenue. Cancellation does not automatically refund money. VNPay Demo refunds are stored separately and do not reduce actual cash flow.")}</p>
+    {selectedBooking != null && <BookingFinanceDialog key={selectedBooking} bookingId={selectedBooking} onClose={() => setSelectedBooking(null)} onUpdated={loadPayments} />}
   </div>;
 }

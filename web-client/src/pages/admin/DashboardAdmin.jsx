@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom";
 import { useAdminLocale } from "../../layout/admin-locale.js";
 import SalesPerformanceChart from "./SalesPerformanceChart.jsx";
+import CashFlowChart from "./CashFlowChart.jsx";
 import { normalizeSalesPerformance } from "./dashboard-sales.js";
 import {
   Activity,
@@ -372,7 +373,7 @@ export default function DashboardAdmin() {
             <LayoutDashboard size={15} aria-hidden="true" /> {t("TRUNG TÂM ĐIỀU HÀNH", "OPERATIONS CENTER")}
           </div>
           <h1 className="text-[27px] font-extrabold tracking-tight text-slate-900 sm:text-[32px]">{t("Tổng quan SportHub", "SportHub overview")}</h1>
-          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">{t("Theo dõi hoạt động bán hàng, khách hàng và hàng tồn kho bằng dữ liệu thực tế từ hệ thống.", "Monitor sales, customers and inventory using live platform data.")}</p>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">{t("Theo dõi dòng tiền sản phẩm, đặt sân, khách hàng và hàng tồn kho bằng dữ liệu từ hệ thống.", "Monitor product and court cash flow, customers and inventory using platform data.")}</p>
           <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-400"><Clock3 size={13} aria-hidden="true" /> {t("Cập nhật lần cuối: {time}", "Last updated: {time}", { time: lastUpdated })}</p>
         </div>
         <button
@@ -400,7 +401,7 @@ export default function DashboardAdmin() {
 
       {/* KPIs: meanings are derived from AdminDashboardController.php */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard icon={Wallet} variant="blue" label={t("Doanh thu đã ghi nhận", "Recognized revenue")} value={money(stats.totalRevenueValue)} note={t("Lũy kế từ đơn đã thanh toán, đã giao/hoàn thành; đã trừ tiền hoàn.", "Cumulative paid and delivered/completed orders, less refunds.")} />
+        <MetricCard icon={Wallet} variant="blue" label={t("Doanh thu sản phẩm đã ghi nhận", "Recognized product revenue")} value={money(stats.totalRevenueValue)} note={t("Lũy kế đơn sản phẩm đã thanh toán và giao/hoàn thành, trừ tiền hoàn. Dòng tiền sản phẩm và sân được trình bày ở biểu đồ bên dưới.", "Cumulative paid and delivered/completed product orders, less refunds. Combined product and court cash flow appears in the chart below.")} />
         <MetricCard icon={ShoppingBag} variant="amber" label={t("Đơn chờ xử lý", "Pending orders")} value={integer(stats.newOrders)} note={t("Số đơn hiện có trạng thái chờ xử lý (pending).", "Orders currently awaiting processing (pending).")} />
         <MetricCard icon={Users} variant="purple" label={t("Khách hàng hoạt động", "Active customers")} value={integer(stats.totalCustomers)} note={t("Tài khoản thành viên chưa bị khóa.", "Member accounts that are not suspended.")} />
         <MetricCard icon={Boxes} variant="green" label={t("Tồn kho có thể bán", "Available stock")} value={integer(stats.totalStock)} note={t("Số lượng có thể bán sau khi trừ hàng đã giữ.", "Sellable stock after reserved quantities are deducted.")} href="/admin/products" footer={t("Quản lý tồn kho", "Manage inventory")} />
@@ -414,7 +415,9 @@ export default function DashboardAdmin() {
         <MiniStat icon={AlertTriangle} label={t("Biến thể tồn thấp", "Low-stock variants")} value={integer(stats.lowStockVariants)} danger={hasLowStock} href="/admin/products" />
       </div>
 
-      {/* Charts */}
+      <CashFlowChart refreshToken={dashboard.updatedAt || ""} />
+
+      {/* Legacy product payment cohorts and order fulfillment remain separate from cash flow. */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
         <SalesPerformanceChart performance={dashboard.salesPerformance} />
 
@@ -499,7 +502,7 @@ export default function DashboardAdmin() {
               </Link>
             ))}
           </div>
-          <p className="mt-5 rounded-xl bg-blue-50 px-3 py-2.5 text-[11px] leading-5 text-blue-700">{t("Thống kê đặt sân và kiểm duyệt Community chưa nằm trong API Dashboard hiện tại. Có thể bổ sung sau mà không cần thay đổi các chỉ số đang có.", "Booking and Community moderation statistics are not yet included in the dashboard API. They can be added later while preserving the existing metrics.")}</p>
+          <p className="mt-5 rounded-xl bg-blue-50 px-3 py-2.5 text-[11px] leading-5 text-blue-700">{t("Dòng tiền sân bao gồm khoản thu đã xác nhận và khoản hoàn đã ghi nhận. Mở Thanh toán sân để xác nhận thu tiền mặt hoặc xem lịch sử giao dịch.", "Court cash flow includes confirmed receipts and recorded refund payouts. Open Court payments to confirm cash receipt or review transaction history.")}</p>
         </DashboardCard>
       </div>
       <p className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400"><ShieldAlert size={13} /> {t("Số liệu được truy xuất từ tài khoản Admin đang đăng nhập. Trang này chỉ hiển thị dữ liệu và không tự thay đổi đơn hàng, tồn kho hay giao dịch.", "Metrics are loaded for your signed-in administrator account. This page displays data without changing orders, inventory or transactions.")}</p>

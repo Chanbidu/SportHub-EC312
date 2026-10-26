@@ -98,6 +98,8 @@ final class AdminDashboardController
 
             require_once __DIR__ . '/AdminSalesPerformance.php';
             $salesPerformance = AdminSalesPerformance::load($pdo);
+            require_once __DIR__ . '/../services/AdminCashFlow.php';
+            $cashFlowPerformance = AdminCashFlow::load($pdo);
 
             $this->respond(200, true, 'Lấy dữ liệu Dashboard thành công.', [
                 'stats' => [
@@ -114,12 +116,35 @@ final class AdminDashboardController
                 'orderStatusData' => $statusData,
                 'revenueData' => $revenueData,
                 'salesPerformance' => $salesPerformance,
+                'cashFlowPerformance' => $cashFlowPerformance,
                 'updatedAt' => (new DateTimeImmutable())->format(DATE_ATOM),
                 'revenueRule' => 'Đơn đã thanh toán và đã giao/hoàn thành, trừ số tiền hoàn.',
             ]);
         } catch (Throwable $e) {
             error_log('AdminDashboardController::index ' . $e->getMessage());
             $this->respond(500, false, 'Không thể tải dữ liệu Dashboard.');
+        }
+    }
+
+    /** GET /api/admin/dashboard/cash-flow: actual receipts / payouts, all customers. */
+    public function cashFlow(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        require_once __DIR__ . '/../middleware/auth.php';
+        requireAdmin();
+        require_once __DIR__ . '/../services/AdminCashFlow.php';
+        try {
+            // Validate before opening the DB connection, including array-shaped query inputs.
+            $filters = AdminCashFlow::filters($_GET);
+            $pdo = (new Database())->getConnection();
+            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $this->respond(200, true, 'Báo cáo dòng tiền thanh toán thành công.', AdminCashFlow::load($pdo, $filters));
+        } catch (InvalidArgumentException $error) {
+            $this->respond(422, false, $error->getMessage());
+        } catch (Throwable $error) {
+            error_log('AdminDashboardController::cashFlow ' . $error->getMessage());
+            $this->respond(500, false, 'Không thể tải báo cáo dòng tiền.');
         }
     }
 

@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import { courtApi, courtMoney, courtPaymentOutcome } from "./court-checkout.js";
+import { announceCourtBooking } from "./court-booking-notice.js";
 import "./court-booking-details.css";
 import "./court-booking-result.css";
 
@@ -49,7 +50,10 @@ export default function CourtBookingPaymentResult() {
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 15_000);
     courtApi(`/bookings/vnpay/return${search}`, { signal: controller.signal })
       .then((data) => {
-        if (active && !controller.signal.aborted) setVerification({ key: requestKey, loading: false, report: data, error: "" });
+        if (active && !controller.signal.aborted) {
+          setVerification({ key: requestKey, loading: false, report: data, error: "" });
+          announceCourtBooking(data);
+        }
       })
       .catch((err) => {
         if (active && (!controller.signal.aborted || timedOut)) setVerification({

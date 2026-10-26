@@ -37,7 +37,7 @@ if (($argv[1] ?? '') === '--worker') {
     $pdo->exec('CREATE TEMPORARY TABLE courts(court_id INT PRIMARY KEY,price_per_hour DECIMAL(10,2),status VARCHAR(20),owner_user_id INT)');
     $pdo->exec('CREATE TEMPORARY TABLE court_operating_hours(court_id INT,day_of_week INT,opens_at TIME,closes_at TIME,is_closed TINYINT,UNIQUE(court_id,day_of_week))');
     $pdo->exec('CREATE TEMPORARY TABLE court_pricing_rules(rule_id INT PRIMARY KEY,court_id INT,day_of_week INT,start_time TIME,end_time TIME,price_per_hour INT,label VARCHAR(80),is_active TINYINT,source_type VARCHAR(20),source_url VARCHAR(1000) NULL)');
-    $pdo->exec('CREATE TEMPORARY TABLE bookings(booking_id INT PRIMARY KEY AUTO_INCREMENT,user_id INT,court_id INT,start_time DATETIME,end_time DATETIME,status VARCHAR(30),expires_at DATETIME NULL,customer_name VARCHAR(150),customer_email VARCHAR(255),customer_phone VARCHAR(30),customer_note VARCHAR(1000),quoted_amount DECIMAL(12,2),pricing_snapshot JSON)');
+    $pdo->exec('CREATE TEMPORARY TABLE bookings(booking_id INT PRIMARY KEY AUTO_INCREMENT,user_id INT,court_id INT,start_time DATETIME,end_time DATETIME,status VARCHAR(30),expires_at DATETIME NULL,customer_name VARCHAR(150),customer_email VARCHAR(255),customer_phone VARCHAR(30),customer_note VARCHAR(1000),quoted_amount DECIMAL(12,2),pricing_snapshot JSON,refund_policy_snapshot JSON)');
     $pdo->exec("CREATE TEMPORARY TABLE booking_payments(payment_id INT PRIMARY KEY AUTO_INCREMENT,booking_id INT UNIQUE,transfer_code VARCHAR(40) UNIQUE,amount DECIMAL(12,2),payment_method VARCHAR(30) DEFAULT 'bank_transfer',vnp_txn_ref VARCHAR(100) NULL UNIQUE,status VARCHAR(30) DEFAULT 'pending')");
     $pdo->exec("INSERT INTO courts VALUES(1,200000,'active',101)");
     $pdo->exec("INSERT INTO court_pricing_rules VALUES(1,1,-1,'06:00:00','17:00:00',100000,'Thấp điểm',1,'owner',NULL),(2,1,-1,'17:00:00','22:00:00',200000,'Cao điểm',1,'owner',NULL)");
@@ -73,7 +73,7 @@ if (($argv[1] ?? '') === '--worker') {
     register_shutdown_function(static function () use ($pdo): void {
         $response = json_decode((string)ob_get_clean(), true);
         stream_wrapper_restore('php');
-        $bookings = $pdo->query('SELECT booking_id,user_id,status,expires_at,quoted_amount,pricing_snapshot FROM bookings ORDER BY booking_id')->fetchAll(PDO::FETCH_ASSOC);
+        $bookings = $pdo->query('SELECT booking_id,user_id,status,expires_at,quoted_amount,pricing_snapshot,refund_policy_snapshot FROM bookings ORDER BY booking_id')->fetchAll(PDO::FETCH_ASSOC);
         $payments = $pdo->query('SELECT booking_id,amount,payment_method,status,vnp_txn_ref FROM booking_payments')->fetchAll(PDO::FETCH_ASSOC);
         $hours = $pdo->query('SELECT day_of_week,opens_at,closes_at,is_closed FROM court_operating_hours ORDER BY day_of_week')->fetchAll(PDO::FETCH_ASSOC);
         echo json_encode(['http_status' => http_response_code(), 'response' => $response, 'bookings' => $bookings, 'payments' => $payments, 'hours' => $hours], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
@@ -112,7 +112,7 @@ expectCheckout(201, $cash['http_status'], 'Cash creation returns 201');
 expectCheckout(true, $cash['response']['success'], 'Cash reservation succeeds');
 expectCheckout('confirmed', $cash['response']['data']['status'], 'Cash is booked immediately');
 expectCheckout(null, $cash['response']['data']['expires_at'], 'Cash does not expire after fifteen minutes');
-expectCheckout('pending', $cash['response']['data']['payment_status'], 'Cash has not been collected');
+expectCheckout('unpaid', $cash['response']['data']['payment_status'], 'Cash has not been collected');
 expectCheckout(300000, $cash['response']['data']['amount'], 'Amount includes off-peak plus peak hour');
 expectCheckout(1, count($cash['bookings']), 'Exactly one reservation row is inserted');
 expectCheckout(101, $cash['bookings'][0]['user_id'], 'User ID comes from the session, not request body');
@@ -120,8 +120,10 @@ expectCheckout('confirmed', $cash['bookings'][0]['status'], 'Persisted cash stat
 expectCheckout(null, $cash['bookings'][0]['expires_at'], 'Persisted cash expiry is null');
 expectCheckout('300000.00', $cash['bookings'][0]['quoted_amount'], 'Persisted total is server quoted');
 expectCheckout(2, count(json_decode($cash['bookings'][0]['pricing_snapshot'], true)['breakdown']), 'Price segments are snapshotted');
+expectCheckout(24, json_decode($cash['bookings'][0]['refund_policy_snapshot'], true)['full_refund_hours'], 'Refund policy is snapshotted at reservation');
+expectCheckout(true, $cash['response']['data']['refund_policy']['is_demo_policy'], 'Checkout response identifies course refund policy');
 expectCheckout('cash', $cash['payments'][0]['payment_method'], 'Cash method is stored');
-expectCheckout('pending', $cash['payments'][0]['status'], 'Cash payment stays unpaid');
+expectCheckout('unpaid', $cash['payments'][0]['status'], 'Cash payment stays unpaid');
 
 $vnpay = checkoutWorker('vnpay');
 expectCheckout(201, $vnpay['http_status'], 'VNPay creation returns 201');

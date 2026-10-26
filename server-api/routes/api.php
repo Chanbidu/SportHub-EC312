@@ -1184,6 +1184,9 @@ $router->add(
  * SETTINGS
  * ============================================================ */
 
+$router->add('GET', 'profile/google/link-options', ['file'=>'AccountGoogleController.php','class'=>'AccountGoogleController','method'=>'options']);
+$router->add('POST', 'profile/google/link', ['file'=>'AccountGoogleController.php','class'=>'AccountGoogleController','method'=>'link']);
+
 $router->add(
     'GET',
     'settings',

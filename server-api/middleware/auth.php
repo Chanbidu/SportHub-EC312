@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../database/config.php';
+require_once __DIR__ . '/../services/AccountSession.php';
 
 // A separate name avoids redeclaring auth-controller.php::sendJsonResponse().
 function zosanAuthError(string $message, int $statusCode): never
@@ -68,6 +69,7 @@ function requireAuth(): array
         zosanAuthError('Tài khoản của bạn đã bị khóa.', 403);
     }
     $_SESSION['role'] = $user['role'];
+    AccountSession::track($conn, (int) $user['user_id']);
     return $user;
 }
 

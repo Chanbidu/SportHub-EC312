@@ -14,7 +14,6 @@ import {
   Database,
   Download,
   Eye,
-  Globe2,
   Lock,
   LogOut,
   Monitor,
@@ -33,6 +32,9 @@ import {
 import { getLanguage, setLanguage as setI18nLanguage, t } from "../i18n";
 
 import Header from "./components/header.jsx";
+import AccountSelect from "./components/AccountSelect.jsx";
+import { applyTheme } from "../layout/admin-locale.js";
+import { createSettingsClient, normalizeSettings, normalizeSettingsSessions, normalizeClearedHistory, validSettingsExport, settingsErrorText } from "./settings-client.js";
 import Footer from "./components/footer.jsx";
 import ChatBox from "./components/ChatBox.jsx";
 
@@ -41,8 +43,6 @@ import "./style/settings.css";
 /* =========================================================
    CONSTANTS
    ========================================================= */
-
-const API_BASE = "/api/settings";
 
 const LANGUAGE_KEY = "zosan_language";
 
@@ -141,51 +141,7 @@ function safeT(key, fallback = "") {
   return fallback;
 }
 
-function parseApiResponse(response) {
-  return response.json().catch(() => ({}));
-}
-
-function isBooleanLike(value) {
-  return typeof value === "boolean" || value === true || value === false;
-}
-
-/* =========================================================
-   APPLY THEME
-   ========================================================= */
-
-function applyTheme(theme) {
-  const root = document.documentElement;
-
-  let resolvedTheme = theme;
-
-  if (theme === "system") {
-    const prefersDark = window.matchMedia?.(
-      "(prefers-color-scheme: dark)",
-    )?.matches;
-
-    resolvedTheme = prefersDark ? "dark" : "light";
-  }
-
-  if (resolvedTheme !== "dark" && resolvedTheme !== "light") {
-    resolvedTheme = "light";
-  }
-
-  root.setAttribute("data-theme", resolvedTheme);
-
-  /*
-   * Một số CSS cũ của project có thể đang
-   * dùng class theme-dark/theme-light.
-   * Giữ đồng bộ cả hai cách để tránh UI
-   * bị nhảy theme giữa các trang.
-   */
-  root.classList.toggle("theme-dark", resolvedTheme === "dark");
-
-  root.classList.toggle("theme-light", resolvedTheme === "light");
-}
-
-/* =========================================================
-   SAVE TO LOCAL STORAGE
-   ========================================================= */
+function accountText(vi, en) { return getLanguage() === "en" ? en : vi; }
 
 function saveLocalSetting(key, value) {
   try {
@@ -253,32 +209,8 @@ function SettingRow({
   );
 }
 
-function SelectControl({
-  value,
-  onChange,
-  options,
-  disabled = false,
-  ariaLabel,
-}) {
-  return (
-    <div className="settings-select-wrapper">
-      <select
-        className="settings-select"
-        value={value}
-        disabled={disabled}
-        aria-label={ariaLabel}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-
-      <ChevronDown size={16} className="settings-select-icon" />
-    </div>
-  );
+function SelectControl({ value, onChange, options, disabled = false, ariaLabel }) {
+  return <div className="settings-select-wrapper"><AccountSelect value={value} onChange={event => onChange(event.target.value)} disabled={disabled} aria-label={ariaLabel} className="settings-select">{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</AccountSelect></div>;
 }
 
 function ActionButton({
@@ -319,1098 +251,246 @@ function ActionButton({
    ========================================================= */
 
 export default function Settings() {
-  /* =======================================================
-     LANGUAGE
-     ======================================================= */
-
-  const [language, setLanguage] = useState(readInitialLanguage());
-
-  /* =======================================================
-     ACTIVE SECTION
-     ======================================================= */
-
+  const [language, setLanguage] = useState(readInitialLanguage);
   const [activeSection, setActiveSection] = useState("general");
-
-  /* =======================================================
-     MOBILE SIDEBAR
-     ======================================================= */
-
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-
-  /* =======================================================
-     GENERAL
-     ======================================================= */
-
-  const [theme, setTheme] = useState(() =>
-    readStoredValue(THEME_KEY, "system"),
-  );
-
-  const [reduceMotion, setReduceMotion] = useState(() =>
-    readStoredBoolean(REDUCE_MOTION_KEY, false),
-  );
-
-  /* =======================================================
-     PRIVACY
-     ======================================================= */
-
-  const [profileVisibility, setProfileVisibility] = useState(() =>
-    readStoredValue(PROFILE_VISIBILITY_KEY, "public"),
-  );
-
-  const [activityVisibility, setActivityVisibility] = useState(() =>
-    readStoredValue(ACTIVITY_VISIBILITY_KEY, "friends"),
-  );
-
-  const [contactPermission, setContactPermission] = useState(() =>
-    readStoredValue(CONTACT_PERMISSION_KEY, "everyone"),
-  );
-
-  /* =======================================================
-     SECURITY
-     ======================================================= */
-
+  const [theme, setTheme] = useState(() => readStoredValue(THEME_KEY, "system"));
+  const [reduceMotion, setReduceMotion] = useState(() => readStoredBoolean(REDUCE_MOTION_KEY));
+  const [profileVisibility, setProfileVisibility] = useState("public");
+  const [activityVisibility, setActivityVisibility] = useState("friends");
+  const [contactPermission, setContactPermission] = useState("friends");
   const [sessions, setSessions] = useState([]);
-
   const [isLoadingSessions, setIsLoadingSessions] = useState(false);
-
-  const [isLoggingOutAll, setIsLoggingOutAll] = useState(false);
-
-  /* =======================================================
-     DATA
-     ======================================================= */
-
-  const [isExporting, setIsExporting] = useState(false);
-
-  const [isClearingHistory, setIsClearingHistory] = useState(false);
-
+  const [sessionError, setSessionError] = useState(null);
+  const [isLoadingSettings, setIsLoadingSettings] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [account, setAccount] = useState(null);
+  const [capabilities, setCapabilities] = useState({});
+  const [busyAction, setBusyAction] = useState("");
   const [showDeleteDataModal, setShowDeleteDataModal] = useState(false);
-
   const [deleteDataConfirm, setDeleteDataConfirm] = useState("");
-
-  const [isDeletingData, setIsDeletingData] = useState(false);
-
-  /* =======================================================
-     SAVE STATES
-     ======================================================= */
-
-  const [isSavingGeneral, setIsSavingGeneral] = useState(false);
-
-  const [isSavingPrivacy, setIsSavingPrivacy] = useState(false);
-
-  /* =======================================================
-     PAGE MESSAGE
-     ======================================================= */
-
   const [pageMessage, setPageMessage] = useState(null);
+  const [client] = useState(createSettingsClient);
+  const mounted = useRef(false);
+  const actionLock = useRef(false);
+  const controllers = useRef(new Set());
+  const loadSequence = useRef(0);
+  const sessionSequence = useRef(0);
+  const localRevision = useRef(0);
+  const authEpoch = useRef(0);
+  const resetDialog = useRef(null);
+  const activeSectionMeta = useMemo(() => SECTIONS.find(section => section.id === activeSection), [activeSection]);
+  const isSavingGeneral = busyAction === "general";
+  const isSavingPrivacy = busyAction === "privacy";
+  const isLoggingOutAll = busyAction === "logout";
+  const isExporting = busyAction === "export";
+  const isClearingHistory = busyAction === "history";
+  const isDeletingData = busyAction === "reset";
+  const controlsDisabled = isLoadingSettings || Boolean(loadError) || Boolean(busyAction);
+  const say = (vi, en) => language === "en" ? en : vi;
+  const getSectionLabel = section => safeT(`settings.${section.key}`, section.id);
+  const getSectionDescription = section => safeT(`settings.${section.key}Description`, "");
 
-  /* =======================================================
-     LOAD REF
-     ======================================================= */
-
-  const hasLoadedFromServer = useRef(false);
-
-  /* =======================================================
-     ACTIVE SECTION META
-     ======================================================= */
-
-  const activeSectionMeta = useMemo(
-    () => SECTIONS.find((section) => section.id === activeSection),
-    [activeSection],
-  );
-
-  /* =======================================================
-     TRANSLATED SECTION
-     ======================================================= */
-
-  function getSectionLabel(section) {
-    return safeT(`settings.${section.key}`, section.id);
-  }
-
-  function getSectionDescription(section) {
-    return safeT(`settings.${section.key}Description`, "");
-  }
-
-  /* =======================================================
-     APPLY THEME IMMEDIATELY
-     ======================================================= */
-
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
-
-  /* =======================================================
-     SAVE THEME LOCAL
-     ======================================================= */
-
-  useEffect(() => {
-    saveLocalSetting(THEME_KEY, theme);
-  }, [theme]);
-
-  /* =======================================================
-     REDUCE MOTION
-     ======================================================= */
-
-  useEffect(() => {
-    saveLocalSetting(REDUCE_MOTION_KEY, reduceMotion);
-
-    document.documentElement.classList.toggle("reduce-motion", reduceMotion);
-  }, [reduceMotion]);
-
-  /* =======================================================
-     PRIVACY LOCAL CACHE
-     ======================================================= */
-
-  useEffect(() => {
-    saveLocalSetting(PROFILE_VISIBILITY_KEY, profileVisibility);
-  }, [profileVisibility]);
-
-  useEffect(() => {
-    saveLocalSetting(ACTIVITY_VISIBILITY_KEY, activityVisibility);
-  }, [activityVisibility]);
-
-  useEffect(() => {
-    saveLocalSetting(CONTACT_PERMISSION_KEY, contactPermission);
-  }, [contactPermission]);
-
-  /* =======================================================
-     DOCUMENT TITLE
-     ======================================================= */
-
-  useEffect(() => {
-    document.title = `${safeT("settings.title", "Cài đặt")} - SportHub`;
-  }, [language]);
-
-  /* =======================================================
-     SYSTEM THEME LISTENER
-     ======================================================= */
-
-  useEffect(() => {
-    if (theme !== "system") {
-      return undefined;
+  const request = useCallback(async (path = "", options = {}) => {
+    const controller = new AbortController();
+    controllers.current.add(controller);
+    const timeout = window.setTimeout(() => controller.abort(), path.includes("export") ? 60000 : 30000);
+    try {
+      const epoch = authEpoch.current;
+      const payload = await client.request(path, { ...options, signal: controller.signal });
+      if (epoch !== authEpoch.current) throw new DOMException("Account changed", "AbortError");
+      return payload;
     }
+    finally { window.clearTimeout(timeout); controllers.current.delete(controller); }
+  }, [client]);
 
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-
-    const handleChange = () => {
-      applyTheme("system");
-    };
-
-    media.addEventListener?.("change", handleChange);
-
-    return () => {
-      media.removeEventListener?.("change", handleChange);
-    };
-  }, [theme]);
-
-  /* =======================================================
-     LANGUAGE EVENT
-     ======================================================= */
-
-  useEffect(() => {
-    const handleLanguageChange = (event) => {
-      const next = normalizeLanguage(event?.detail);
-
-      if (next) {
-        setLanguage(next);
-      }
-    };
-
-    window.addEventListener(LANGUAGE_EVENT, handleLanguageChange);
-
-    return () => {
-      window.removeEventListener(LANGUAGE_EVENT, handleLanguageChange);
-    };
+  const applySaved = useCallback((saved, includeGeneral = true, includePrivacy = true) => {
+    const settings = normalizeSettings(saved);
+    if (!settings) throw new Error(accountText("Máy chủ trả về cài đặt không hợp lệ.", "The server returned invalid saved settings."));
+    if (includeGeneral) {
+      setTheme(settings.theme); setLanguage(settings.language); setReduceMotion(settings.reduce_motion);
+      applyTheme(settings.theme); setI18nLanguage(settings.language);
+      saveLocalSetting(REDUCE_MOTION_KEY, settings.reduce_motion);
+      document.documentElement.classList.toggle("reduce-motion", settings.reduce_motion);
+      window.dispatchEvent(new CustomEvent("zosan:preferences-change"));
+    }
+    if (includePrivacy) {
+      setProfileVisibility(settings.profile_visibility); setActivityVisibility(settings.activity_visibility); setContactPermission(settings.contact_permission);
+      saveLocalSetting(PROFILE_VISIBILITY_KEY, settings.profile_visibility);
+      saveLocalSetting(ACTIVITY_VISIBILITY_KEY, settings.activity_visibility);
+      saveLocalSetting(CONTACT_PERMISSION_KEY, settings.contact_permission);
+    }
+    return settings;
   }, []);
-
-  /* =======================================================
-     SYNC LANGUAGE FROM STORAGE
-     ======================================================= */
-
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      const current = readInitialLanguage();
-
-      setLanguage((previous) => (previous === current ? previous : current));
-    }, 700);
-
-    return () => {
-      window.clearInterval(interval);
-    };
-  }, []);
-
-  /* =======================================================
-     LOAD SETTINGS FROM BACKEND
-     ======================================================= */
 
   const loadSettings = useCallback(async () => {
+    const sequence = ++loadSequence.current;
+    const revision = localRevision.current;
+    setIsLoadingSettings(true); setLoadError(null);
     try {
-      const response = await fetch(API_BASE, {
-        method: "GET",
-
-        credentials: "include",
-
-        headers: {
-          Accept: "application/json",
-        },
-      });
-
-      const data = await parseApiResponse(response);
-
-      if (!response.ok || !data?.success) {
-        throw new Error(data?.message || "Không thể tải cài đặt.");
-      }
-
-      /*
-       * Backend:
-       *
-       * data.data.settings
-       */
-
-      const settings = data?.data?.settings;
-
-      if (!settings || typeof settings !== "object") {
-        return;
-      }
-
-      /* -----------------------------------------------
-             THEME
-          ------------------------------------------------ */
-
-      if (
-        settings.theme === "light" ||
-        settings.theme === "dark" ||
-        settings.theme === "system"
-      ) {
-        setTheme(settings.theme);
-
-        saveLocalSetting(THEME_KEY, settings.theme);
-      }
-
-      /* -----------------------------------------------
-             LANGUAGE
-          ------------------------------------------------ */
-
-      const serverLanguage = normalizeLanguage(settings.language);
-
-      if (serverLanguage) {
-        setLanguage(serverLanguage);
-
-        saveLocalSetting(LANGUAGE_KEY, serverLanguage);
-
-        /*
-         * Dùng hệ thống i18n chung.
-         */
-        try {
-          setI18nLanguage(serverLanguage);
-        } catch {
-          // Ignore.
-        }
-      }
-
-      /* -----------------------------------------------
-             REDUCE MOTION
-          ------------------------------------------------ */
-
-      if (isBooleanLike(settings.reduce_motion)) {
-        const next = Boolean(settings.reduce_motion);
-
-        setReduceMotion(next);
-
-        saveLocalSetting(REDUCE_MOTION_KEY, next);
-      }
-
-      /* -----------------------------------------------
-             PRIVACY
-          ------------------------------------------------ */
-
-      if (typeof settings.profile_visibility === "string") {
-        setProfileVisibility(settings.profile_visibility);
-
-        saveLocalSetting(PROFILE_VISIBILITY_KEY, settings.profile_visibility);
-      }
-
-      if (typeof settings.activity_visibility === "string") {
-        setActivityVisibility(settings.activity_visibility);
-
-        saveLocalSetting(ACTIVITY_VISIBILITY_KEY, settings.activity_visibility);
-      }
-
-      if (typeof settings.contact_permission === "string") {
-        setContactPermission(settings.contact_permission);
-
-        saveLocalSetting(CONTACT_PERMISSION_KEY, settings.contact_permission);
-      }
+      const payload = await request();
+      if (!mounted.current || sequence !== loadSequence.current) return;
+      applySaved(payload.data.settings, revision === localRevision.current);
+      setAccount(payload.data.account || null); setCapabilities(payload.data.capabilities || {});
     } catch (error) {
-      console.warn("Load settings error:", error);
-    } finally {
-      hasLoadedFromServer.current = true;
-    }
+      if (mounted.current && sequence === loadSequence.current) { setLoadError(error); setAccount(null); }
+    } finally { if (mounted.current && sequence === loadSequence.current) setIsLoadingSettings(false); }
+  }, [request, applySaved]);
+
+  useEffect(() => {
+    mounted.current = true;
+    const activeControllers = controllers.current;
+    return () => { mounted.current = false; activeControllers.forEach(controller => controller.abort()); };
   }, []);
-
+  useEffect(() => { loadSettings(); }, [loadSettings]);
   useEffect(() => {
-    loadSettings();
-  }, [loadSettings]);
+    const syncLanguage = () => { localRevision.current++; setLanguage(readInitialLanguage()); };
+    const syncTheme = () => { localRevision.current++; setTheme(readStoredValue(THEME_KEY, "system")); };
+    const syncStorage = event => { if (event.key === LANGUAGE_KEY || event.key === null) syncLanguage(); if (event.key === THEME_KEY || event.key === null) syncTheme(); };
+    const authChanged = () => {
+      authEpoch.current++; controllers.current.forEach(controller => controller.abort()); client.reset();
+      ++sessionSequence.current; setSessions([]); setAccount(null); setPageMessage(null); setShowDeleteDataModal(false); loadSettings();
+    };
+    window.addEventListener(LANGUAGE_EVENT, syncLanguage);
+    window.addEventListener("zosan:theme-change", syncTheme);
+    window.addEventListener("storage", syncStorage);
+    window.addEventListener("zosan:auth-change", authChanged);
+    return () => {
+      window.removeEventListener(LANGUAGE_EVENT, syncLanguage); window.removeEventListener("zosan:theme-change", syncTheme);
+      window.removeEventListener("storage", syncStorage); window.removeEventListener("zosan:auth-change", authChanged);
+    };
+  }, [client, loadSettings]);
+  useEffect(() => { document.title = `${safeT("settings.title", "Cài đặt")} - SportHub`; }, [language]);
 
-  /* =======================================================
-     CHANGE LANGUAGE
-     ======================================================= */
-
-  async function handleLanguageChange(nextLanguage) {
-    const normalized = normalizeLanguage(nextLanguage);
-
-    if (!normalized) {
-      return;
-    }
-
-    setLanguage(normalized);
-
-    saveLocalSetting(LANGUAGE_KEY, normalized);
-
-    /*
-     * Cập nhật ngay toàn bộ i18n:
-     * Header, Footer, About, Settings...
-     */
-    try {
-      setI18nLanguage(normalized);
-    } catch (error) {
-      console.warn("Cannot update i18n language:", error);
-    }
-
-    /*
-     * Lưu backend ngay khi người dùng đổi
-     * ngôn ngữ.
-     */
-    try {
-      const response = await fetch(API_BASE, {
-        method: "PATCH",
-
-        credentials: "include",
-
-        headers: {
-          "Content-Type": "application/json",
-
-          Accept: "application/json",
-        },
-
-        body: JSON.stringify({
-          language: normalized,
-        }),
-      });
-
-      const data = await parseApiResponse(response);
-
-      if (!response.ok || !data?.success) {
-        console.warn("Language backend save failed:", data?.message);
-      }
-    } catch (error) {
-      console.warn("Language backend error:", error);
-    }
+  const reportError = error => {
+    if (!mounted.current) return;
+    setPageMessage({ type: "error", text: settingsErrorText(error, getLanguage()) });
+    if ([401, 403].includes(error?.status)) setLoadError(error);
+  };
+  async function perform(action, operation) {
+    if (actionLock.current || isLoadingSettings || loadError) return;
+    actionLock.current = true; setBusyAction(action); setPageMessage(null);
+    const epoch = authEpoch.current;
+    try { await operation(); } catch (error) { if (epoch === authEpoch.current) reportError(error); }
+    finally { actionLock.current = false; if (mounted.current) setBusyAction(""); }
   }
-
-  /* =======================================================
-     CHANGE THEME
-     ======================================================= */
-
-  async function handleThemeChange(nextTheme) {
-    if (!["light", "dark", "system"].includes(nextTheme)) {
-      return;
-    }
-
-    /*
-     * UI đổi ngay.
-     */
-    setTheme(nextTheme);
-
-    saveLocalSetting(THEME_KEY, nextTheme);
-
-    applyTheme(nextTheme);
-
-    /*
-     * Đồng bộ database ngay.
-     *
-     * Điều này rất quan trọng:
-     * khi rời Settings rồi quay lại,
-     * GET /api/settings sẽ lấy lại theme
-     * mới thay vì system.
-     */
-
-    try {
-      const response = await fetch(API_BASE, {
-        method: "PATCH",
-
-        credentials: "include",
-
-        headers: {
-          "Content-Type": "application/json",
-
-          Accept: "application/json",
-        },
-
-        body: JSON.stringify({
-          theme: nextTheme,
-        }),
-      });
-
-      const data = await parseApiResponse(response);
-
-      if (!response.ok || !data?.success) {
-        setPageMessage({
-          type: "error",
-
-          text:
-            data?.message ||
-            safeT("settings.saveError", "Không thể lưu theme lên máy chủ."),
-        });
-
-        return;
+  const savedMessage = () => { if (mounted.current) setPageMessage({ type: "success", text: accountText("Cài đặt đã được lưu vào tài khoản.", "Settings saved to your account.") }); };
+  async function handleLanguageChange(next) {
+    if (!normalizeLanguage(next) || controlsDisabled || actionLock.current) return;
+    await perform("general", async () => {
+      localRevision.current++; setLanguage(next); setI18nLanguage(next);
+      const payload = await request("", { method: "PATCH", body: { language: next } });
+      if (mounted.current) {
+        const saved = normalizeSettings(payload.data.settings); if (!saved) throw new Error(accountText("Cài đặt phản hồi không hợp lệ.", "Invalid saved settings."));
+        setLanguage(saved.language); setI18nLanguage(saved.language); savedMessage();
       }
-
-      setPageMessage({
-        type: "success",
-
-        text: safeT("settings.changesSaved", "Cài đặt đã được lưu."),
-      });
-    } catch (error) {
-      console.warn("Theme backend error:", error);
-
-      /*
-       * Local vẫn đã lưu.
-       */
-      setPageMessage({
-        type: "success",
-
-        text: safeT(
-          "settings.savedOnDevice",
-          "Thay đổi của bạn được lưu trên thiết bị.",
-        ),
-      });
-    }
+    });
   }
-
-  /* =======================================================
-     SAVE GENERAL
-     ======================================================= */
-
+  async function handleThemeChange(next) {
+    if (!["light", "dark", "system"].includes(next) || controlsDisabled || actionLock.current) return;
+    await perform("general", async () => {
+      localRevision.current++; setTheme(next); applyTheme(next);
+      const payload = await request("", { method: "PATCH", body: { theme: next } });
+      if (mounted.current) {
+        const saved = normalizeSettings(payload.data.settings); if (!saved) throw new Error(accountText("Cài đặt phản hồi không hợp lệ.", "Invalid saved settings."));
+        setTheme(saved.theme); applyTheme(saved.theme); savedMessage();
+      }
+    });
+  }
+  const changeReduceMotion = next => {
+    if (controlsDisabled) return;
+    localRevision.current++; setReduceMotion(next); saveLocalSetting(REDUCE_MOTION_KEY, next);
+    document.documentElement.classList.toggle("reduce-motion", next);
+    window.dispatchEvent(new CustomEvent("zosan:preferences-change"));
+  };
   async function saveGeneralSettings() {
-    if (isSavingGeneral) {
-      return;
-    }
-
-    setIsSavingGeneral(true);
-
-    setPageMessage(null);
-
-    try {
-      const response = await fetch(API_BASE, {
-        method: "PUT",
-
-        credentials: "include",
-
-        headers: {
-          "Content-Type": "application/json",
-
-          Accept: "application/json",
-        },
-
-        body: JSON.stringify({
-          theme,
-          language,
-          reduce_motion: reduceMotion,
-        }),
-      });
-
-      const data = await parseApiResponse(response);
-
-      if (!response.ok || !data?.success) {
-        throw new Error(data?.message || "Không thể lưu cài đặt.");
-      }
-
-      /*
-       * Backend trả:
-       * data.data.settings
-       */
-      const settings = data?.data?.settings;
-
-      if (settings?.theme) {
-        setTheme(settings.theme);
-
-        saveLocalSetting(THEME_KEY, settings.theme);
-
-        applyTheme(settings.theme);
-      }
-
-      if (settings?.language) {
-        const normalized = normalizeLanguage(settings.language);
-
-        if (normalized) {
-          setLanguage(normalized);
-
-          saveLocalSetting(LANGUAGE_KEY, normalized);
-
-          try {
-            setI18nLanguage(normalized);
-          } catch {
-            // Ignore.
-          }
-        }
-      }
-
-      setPageMessage({
-        type: "success",
-
-        text:
-          data.message ||
-          safeT("settings.changesSaved", "Cài đặt đã được lưu."),
-      });
-    } catch (error) {
-      setPageMessage({
-        type: "error",
-
-        text:
-          error instanceof Error
-            ? error.message
-            : safeT("settings.saveError", "Không thể lưu cài đặt."),
-      });
-    } finally {
-      setIsSavingGeneral(false);
-    }
+    await perform("general", async () => {
+      const payload = await request("", { method: "PUT", body: { theme, language, reduce_motion: reduceMotion } });
+      if (mounted.current) { applySaved(payload.data.settings, true, false); savedMessage(); }
+    });
   }
-
-  /* =======================================================
-     SAVE PRIVACY
-     ======================================================= */
-
   async function savePrivacySettings() {
-    if (isSavingPrivacy) {
-      return;
-    }
-
-    setIsSavingPrivacy(true);
-
-    setPageMessage(null);
-
-    try {
-      const response = await fetch(API_BASE, {
-        method: "PUT",
-
-        credentials: "include",
-
-        headers: {
-          "Content-Type": "application/json",
-
-          Accept: "application/json",
-        },
-
-        body: JSON.stringify({
-          profile_visibility: profileVisibility,
-
-          activity_visibility: activityVisibility,
-
-          contact_permission: contactPermission,
-        }),
-      });
-
-      const data = await parseApiResponse(response);
-
-      if (!response.ok || !data?.success) {
-        throw new Error(
-          data?.message ||
-            safeT("settings.privacySaveError", "Không thể lưu quyền riêng tư."),
-        );
-      }
-
-      setPageMessage({
-        type: "success",
-
-        text:
-          data.message ||
-          safeT("settings.privacySaved", "Cài đặt quyền riêng tư đã được lưu."),
-      });
-    } catch (error) {
-      setPageMessage({
-        type: "error",
-
-        text:
-          error instanceof Error
-            ? error.message
-            : safeT(
-                "settings.privacySaveError",
-                "Không thể lưu quyền riêng tư.",
-              ),
-      });
-    } finally {
-      setIsSavingPrivacy(false);
-    }
-  }
-
-  /* =======================================================
-     LOAD SESSIONS
-     ======================================================= */
-
-  const loadSessions = useCallback(async () => {
-    setIsLoadingSessions(true);
-
-    try {
-      const response = await fetch(`${API_BASE}/sessions`, {
-        method: "GET",
-
-        credentials: "include",
-
-        headers: {
-          Accept: "application/json",
-        },
-      });
-
-      const data = await parseApiResponse(response);
-
-      if (!response.ok || !data?.success) {
-        throw new Error(data?.message || "Không thể tải phiên đăng nhập.");
-      }
-
-      /*
-       * Controller:
-       *
-       * data.data.sessions
-       */
-      const serverSessions = Array.isArray(data?.data?.sessions)
-        ? data.data.sessions
-        : [];
-
-      setSessions(serverSessions);
-    } catch (error) {
-      console.warn("Load sessions error:", error);
-
-      /*
-       * Fallback.
-       */
-      setSessions([
-        {
-          session_id: "current",
-
-          id: "current",
-
-          device: safeT("settings.currentDevice", "Thiết bị hiện tại"),
-
-          browser: navigator.userAgent,
-
-          location: safeT("settings.active", "Đang hoạt động"),
-
-          current: true,
-
-          is_current: true,
-        },
-      ]);
-    } finally {
-      setIsLoadingSessions(false);
-    }
-  }, [language]);
-
-  /* =======================================================
-     LOAD SESSIONS WHEN SECURITY IS OPEN
-     ======================================================= */
-
-  useEffect(() => {
-    if (activeSection !== "security") {
-      return;
-    }
-
-    loadSessions();
-  }, [activeSection, loadSessions]);
-
-  /* =======================================================
-     LOGOUT ALL
-     ======================================================= */
-
-  async function handleLogoutAll() {
-    if (isLoggingOutAll) {
-      return;
-    }
-
-    setIsLoggingOutAll(true);
-
-    setPageMessage(null);
-
-    try {
-      const response = await fetch(`${API_BASE}/logout-all`, {
-        method: "POST",
-
-        credentials: "include",
-
-        headers: {
-          Accept: "application/json",
-
-          "Content-Type": "application/json",
-        },
-      });
-
-      const data = await parseApiResponse(response);
-
-      if (!response.ok || !data?.success) {
-        throw new Error(
-          data?.message ||
-            safeT(
-              "settings.logoutError",
-              "Không thể đăng xuất tất cả thiết bị.",
-            ),
-        );
-      }
-
-      setPageMessage({
-        type: "success",
-
-        text:
-          data.message ||
-          safeT(
-            "settings.logoutSuccess",
-            "Đã đăng xuất khỏi các thiết bị khác.",
-          ),
-      });
-
-      /*
-       * Nếu backend thực sự destroy session hiện tại,
-       * request tiếp theo có thể trả 401.
-       *
-       * Không cố gọi API thêm trong trường hợp đó.
-       */
-      setSessions([]);
-    } catch (error) {
-      setPageMessage({
-        type: "error",
-
-        text:
-          error instanceof Error
-            ? error.message
-            : safeT(
-                "settings.logoutError",
-                "Không thể đăng xuất tất cả thiết bị.",
-              ),
-      });
-    } finally {
-      setIsLoggingOutAll(false);
-    }
-  }
-
-  /* =======================================================
-     EXPORT DATA
-     ======================================================= */
-
-  async function handleExportData() {
-    if (isExporting) {
-      return;
-    }
-
-    setIsExporting(true);
-
-    setPageMessage(null);
-
-    try {
-      const response = await fetch(`${API_BASE}/data/export`, {
-        method: "POST",
-
-        credentials: "include",
-
-        headers: {
-          Accept: "application/json",
-
-          "Content-Type": "application/json",
-        },
-      });
-
-      const contentType = response.headers.get("content-type") || "";
-
-      if (contentType.includes("application/json")) {
-        const data = await parseApiResponse(response);
-
-        if (!response.ok || !data?.success) {
-          throw new Error(
-            data?.message ||
-              safeT("settings.exportError", "Không thể tạo dữ liệu xuất."),
-          );
-        }
-
-        const exportPayload = data?.data?.export || data?.data || {};
-
-        const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
-          type: "application/json",
-        });
-
-        downloadBlob(blob, "zosan-account-data.json");
-      } else {
-        const blob = await response.blob();
-
-        if (!response.ok) {
-          throw new Error(
-            safeT("settings.exportError", "Không thể tải dữ liệu tài khoản."),
-          );
-        }
-
-        downloadBlob(blob, "zosan-account-data");
-      }
-
-      setPageMessage({
-        type: "success",
-
-        text: safeT(
-          "settings.exportSuccess",
-          "Đã tạo bản sao dữ liệu tài khoản.",
-        ),
-      });
-    } catch (error) {
-      setPageMessage({
-        type: "error",
-
-        text:
-          error instanceof Error
-            ? error.message
-            : safeT("settings.exportError", "Không thể xuất dữ liệu."),
-      });
-    } finally {
-      setIsExporting(false);
-    }
-  }
-
-  function downloadBlob(blob, filename) {
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-
-    link.href = url;
-
-    link.download = filename;
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    link.remove();
-
-    window.setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 1000);
-  }
-
-  /* =======================================================
-     DELETE HISTORY
-     ======================================================= */
-
-  async function handleClearHistory() {
-    if (isClearingHistory) {
-      return;
-    }
-
-    setIsClearingHistory(true);
-
-    setPageMessage(null);
-
-    try {
-      const response = await fetch(`${API_BASE}/data/delete-history`, {
-        method: "POST",
-
-        credentials: "include",
-
-        headers: {
-          Accept: "application/json",
-
-          "Content-Type": "application/json",
-        },
-
-        body: JSON.stringify({
-          type: "all",
-        }),
-      });
-
-      const data = await parseApiResponse(response);
-
-      if (!response.ok || !data?.success) {
-        throw new Error(
-          data?.message ||
-            safeT("settings.historyError", "Không thể xóa lịch sử."),
-        );
-      }
-
-      setPageMessage({
-        type: "success",
-
-        text:
-          data.message || safeT("settings.historySuccess", "Đã xóa lịch sử."),
-      });
-    } catch (error) {
-      setPageMessage({
-        type: "error",
-
-        text:
-          error instanceof Error
-            ? error.message
-            : safeT("settings.historyError", "Không thể xóa lịch sử."),
-      });
-    } finally {
-      setIsClearingHistory(false);
-    }
-  }
-
-  /* =======================================================
-     DELETE USER SETTINGS / RESET
-     ======================================================= */
-
-  async function handleDeleteData() {
-    if (deleteDataConfirm.trim().toUpperCase() !== "DELETE") {
-      return;
-    }
-
-    setIsDeletingData(true);
-
-    setPageMessage(null);
-
-    try {
-      /*
-       * Controller hiện tại của bạn có:
-       *
-       * DELETE /api/settings
-       *
-       * endpoint này xóa toàn bộ preference,
-       * không xóa tài khoản users.
-       *
-       * Vì vậy không gọi /delete-data vì
-       * endpoint đó không nằm trong controller
-       * thực tế bạn đã cung cấp.
-       */
-
-      const response = await fetch(API_BASE, {
-        method: "DELETE",
-
-        credentials: "include",
-
-        headers: {
-          Accept: "application/json",
-        },
-      });
-
-      const data = await parseApiResponse(response);
-
-      if (!response.ok || !data?.success) {
-        throw new Error(
-          data?.message ||
-            safeT("settings.deleteError", "Không thể xóa cài đặt."),
-        );
-      }
-
-      /*
-       * Reset state về mặc định.
-       */
-
-      const defaultTheme = "system";
-
-      const defaultLanguage = "vi";
-
-      const defaultReduceMotion = false;
-
-      const defaultProfileVisibility = "public";
-
-      const defaultActivityVisibility = "friends";
-
-      const defaultContactPermission = "everyone";
-
-      setTheme(defaultTheme);
-
-      setLanguage(defaultLanguage);
-
-      setReduceMotion(defaultReduceMotion);
-
-      setProfileVisibility(defaultProfileVisibility);
-
-      setActivityVisibility(defaultActivityVisibility);
-
-      setContactPermission(defaultContactPermission);
-
-      saveLocalSetting(THEME_KEY, defaultTheme);
-
-      saveLocalSetting(LANGUAGE_KEY, defaultLanguage);
-
-      saveLocalSetting(REDUCE_MOTION_KEY, defaultReduceMotion);
-
-      saveLocalSetting(PROFILE_VISIBILITY_KEY, defaultProfileVisibility);
-
-      saveLocalSetting(ACTIVITY_VISIBILITY_KEY, defaultActivityVisibility);
-
-      saveLocalSetting(CONTACT_PERMISSION_KEY, defaultContactPermission);
-
-      try {
-        setI18nLanguage(defaultLanguage);
-      } catch {
-        // Ignore.
-      }
-
-      applyTheme(defaultTheme);
-
-      setShowDeleteDataModal(false);
-
-      setDeleteDataConfirm("");
-
-      setPageMessage({
-        type: "success",
-
-        text:
-          data.message ||
-          safeT("settings.deleteSuccess", "Đã khôi phục cài đặt về mặc định."),
-      });
-    } catch (error) {
-      setPageMessage({
-        type: "error",
-
-        text:
-          error instanceof Error
-            ? error.message
-            : safeT("settings.deleteError", "Không thể xóa cài đặt."),
-      });
-    } finally {
-      setIsDeletingData(false);
-    }
-  }
-
-  /* =======================================================
-     SECTION CHANGE
-     ======================================================= */
-
-  function handleSectionChange(sectionId) {
-    setActiveSection(sectionId);
-
-    setPageMessage(null);
-
-    setIsMobileSidebarOpen(false);
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
+    await perform("privacy", async () => {
+      const payload = await request("", { method: "PUT", body: { profile_visibility: profileVisibility, activity_visibility: activityVisibility, contact_permission: contactPermission } });
+      if (mounted.current) { applySaved(payload.data.settings, false, true); savedMessage(); }
     });
   }
 
-  /* =======================================================
-     CLOSE MODALS
-     ======================================================= */
-
+  const loadSessions = useCallback(async () => {
+    const sequence = ++sessionSequence.current;
+    setIsLoadingSessions(true); setSessionError(null);
+    try {
+      const payload = await request("/sessions");
+      const normalized = normalizeSettingsSessions(payload.data.sessions);
+      if (!normalized) throw new Error(accountText("Danh sách phiên đăng nhập không hợp lệ.", "The session list could not be read."));
+      if (mounted.current && sequence === sessionSequence.current) setSessions(normalized);
+    } catch (error) {
+      if (mounted.current && sequence === sessionSequence.current) { setSessions([]); setSessionError(error); }
+    } finally { if (mounted.current && sequence === sessionSequence.current) setIsLoadingSessions(false); }
+  }, [request]);
+  useEffect(() => { if (activeSection === "security" && !isLoadingSettings && !loadError) loadSessions(); }, [activeSection, isLoadingSettings, loadError, loadSessions]);
+  async function handleLogoutAll() {
+    if (controlsDisabled || !window.confirm(say("Đăng xuất tất cả thiết bị, bao gồm thiết bị này?", "Log out all devices, including this device?"))) return;
+    await perform("logout", async () => {
+      await request("/logout-all", { method: "POST" });
+      client.reset(); window.dispatchEvent(new CustomEvent("zosan:auth-change", { detail: { user: null } }));
+      window.location.assign("/");
+    });
+  }
+  async function handleExportData() {
+    await perform("export", async () => {
+      const payload = await request("/data/export", { method: "POST" });
+      const exported = payload.data.export;
+      if (!validSettingsExport(exported)) throw new Error(accountText("Bản sao dữ liệu chưa hợp lệ.", "The account export is invalid."));
+      if (!mounted.current) return;
+      downloadBlob(new Blob([JSON.stringify(exported, null, 2)], { type: "application/json" }), "sporthub-account-data.json");
+      setPageMessage({ type: "success", text: accountText("Đã tải bản sao dữ liệu tài khoản.", "Your account data copy has been downloaded.") });
+    });
+  }
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob); const link = document.createElement("a");
+    link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function handleClearHistory() {
+    if (controlsDisabled || !window.confirm(say("Xóa nhật ký hoạt động của tài khoản? Đơn hàng, đặt sân và thanh toán vẫn được giữ.", "Delete your account activity log? Orders, court bookings and payments will be kept."))) return;
+    await perform("history", async () => {
+      const payload = await request("/data/delete-history", { method: "POST", body: { type: "all" } });
+      const count = normalizeClearedHistory(payload.data);
+      if (count === null) throw new Error(accountText("Nhật ký chưa được xác nhận đã xóa. Vui lòng kiểm tra lại.", "The activity log deletion was not confirmed. Please check again."));
+      if (mounted.current) setPageMessage({ type: "success", text: accountText(`Đã xóa ${count} mục nhật ký hoạt động.`, `Deleted ${count} activity log entries.`) });
+    });
+  }
+  async function handleDeleteData() {
+    if (deleteDataConfirm.trim().toUpperCase() !== "DELETE") return;
+    await perform("reset", async () => {
+      const payload = await request("", { method: "DELETE", body: { confirmation: "DELETE" } });
+      if (!mounted.current) return;
+      applySaved(payload.data.settings); setShowDeleteDataModal(false); setDeleteDataConfirm("");
+      setPageMessage({ type: "success", text: accountText("Đã khôi phục cài đặt tài khoản về mặc định.", "Account settings restored to their defaults.") });
+    });
+  }
+  function handleSectionChange(sectionId) {
+    setActiveSection(sectionId); setPageMessage(null); setIsMobileSidebarOpen(false);
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+  }
   useEffect(() => {
-    const handleEscape = (event) => {
-      if (event.key !== "Escape") {
-        return;
-      }
-
-      setIsMobileSidebarOpen(false);
-
-      if (!isDeletingData) {
-        setShowDeleteDataModal(false);
-      }
+    if (!showDeleteDataModal) return undefined;
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    resetDialog.current?.querySelector("input")?.focus();
+    const keyboard = event => {
+      if (event.key === "Escape" && !actionLock.current) { event.preventDefault(); setShowDeleteDataModal(false); setDeleteDataConfirm(""); }
+      if (event.key !== "Tab") return;
+      const controls = [...resetDialog.current.querySelectorAll('button:not(:disabled),input:not(:disabled)')];
+      if (!controls.length) { event.preventDefault(); return; }
+      if (event.shiftKey && document.activeElement === controls[0]) { event.preventDefault(); controls.at(-1).focus(); }
+      else if (!event.shiftKey && document.activeElement === controls.at(-1)) { event.preventDefault(); controls[0].focus(); }
     };
-
-    document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, [isDeletingData]);
-
-  /* =======================================================
-     RENDER GENERAL
-     ======================================================= */
+    document.addEventListener("keydown", keyboard);
+    return () => { document.removeEventListener("keydown", keyboard); document.body.style.overflow = previousOverflow; previousFocus?.focus(); };
+  }, [showDeleteDataModal]);
 
   function renderGeneral() {
     const appearance = safeT("settings.appearance", "Giao diện");
@@ -1447,6 +527,8 @@ export default function Settings() {
               className={`settings-theme-card ${
                 theme === "system" ? "is-selected" : ""
               }`}
+              disabled={controlsDisabled}
+              aria-pressed={theme === "system"}
               onClick={() => handleThemeChange("system")}
             >
               <div className="settings-theme-preview settings-theme-system">
@@ -1480,6 +562,8 @@ export default function Settings() {
               className={`settings-theme-card ${
                 theme === "light" ? "is-selected" : ""
               }`}
+              disabled={controlsDisabled}
+              aria-pressed={theme === "light"}
               onClick={() => handleThemeChange("light")}
             >
               <div className="settings-theme-preview settings-theme-light">
@@ -1511,6 +595,8 @@ export default function Settings() {
               className={`settings-theme-card ${
                 theme === "dark" ? "is-selected" : ""
               }`}
+              disabled={controlsDisabled}
+              aria-pressed={theme === "dark"}
               onClick={() => handleThemeChange("dark")}
             >
               <div className="settings-theme-preview settings-theme-dark">
@@ -1555,6 +641,7 @@ export default function Settings() {
             last
           >
             <SelectControl
+              disabled={controlsDisabled}
               value={language}
               onChange={handleLanguageChange}
               options={[
@@ -1591,7 +678,8 @@ export default function Settings() {
           >
             <ToggleSwitch
               checked={reduceMotion}
-              onChange={setReduceMotion}
+              onChange={changeReduceMotion}
+              disabled={controlsDisabled}
               label={safeT(
                 "settings.reduceMotion",
                 "Giảm hiệu ứng chuyển động",
@@ -1615,7 +703,7 @@ export default function Settings() {
           <ActionButton
             variant="primary"
             onClick={saveGeneralSettings}
-            disabled={isSavingGeneral}
+            disabled={controlsDisabled}
             icon={isSavingGeneral ? RefreshCw : Check}
           >
             {isSavingGeneral
@@ -1668,6 +756,7 @@ export default function Settings() {
             )}
           >
             <SelectControl
+              disabled={controlsDisabled}
               value={profileVisibility}
               onChange={setProfileVisibility}
               options={[
@@ -1696,6 +785,7 @@ export default function Settings() {
             )}
           >
             <SelectControl
+              disabled={controlsDisabled}
               value={activityVisibility}
               onChange={setActivityVisibility}
               options={[
@@ -1728,6 +818,7 @@ export default function Settings() {
             last
           >
             <SelectControl
+              disabled={controlsDisabled}
               value={contactPermission}
               onChange={setContactPermission}
               options={[
@@ -1762,10 +853,7 @@ export default function Settings() {
             </h3>
 
             <p>
-              {safeT(
-                "settings.privacyYourDataDescription",
-                "SportHub chỉ sử dụng các thiết lập này để kiểm soát trải nghiệm hiển thị và kết nối trong hệ thống.",
-              )}
+              {say("Các lựa chọn này được lưu vào tài khoản. Hồ sơ hiện chỉ dành cho chính bạn; SportHub chưa có hồ sơ công khai, danh sách bạn bè hoặc lời mời liên hệ để áp dụng các giới hạn này.", "These choices are saved to your account. Profiles are currently visible only to their owner; SportHub does not yet offer public profiles, a friends list or contact requests to apply these limits to.")}
             </p>
           </div>
         </div>
@@ -1783,7 +871,7 @@ export default function Settings() {
           <ActionButton
             variant="primary"
             onClick={savePrivacySettings}
-            disabled={isSavingPrivacy}
+            disabled={controlsDisabled}
             icon={isSavingPrivacy ? RefreshCw : Check}
           >
             {isSavingPrivacy
@@ -1824,8 +912,9 @@ export default function Settings() {
         {/* SESSIONS */}
 
         <div className="settings-group">
-          <div className="settings-group-title">
-            {safeT("settings.loginSessions", "Phiên đăng nhập")}
+          <div className="settings-session-heading">
+            <div className="settings-group-title">{safeT("settings.loginSessions", "Phiên đăng nhập")}</div>
+            <ActionButton onClick={loadSessions} disabled={controlsDisabled || isLoadingSessions} icon={isLoadingSessions ? RefreshCw : undefined}>{say("Làm mới", "Refresh")}</ActionButton>
           </div>
 
           {isLoadingSessions ? (
@@ -1839,27 +928,29 @@ export default function Settings() {
                 )}
               </span>
             </div>
+          ) : sessionError ? (
+            <div className="settings-inline-status" role="alert"><span>{settingsErrorText(sessionError, language)}</span><ActionButton onClick={loadSessions} disabled={controlsDisabled}>{say("Thử lại", "Retry")}</ActionButton></div>
           ) : sessions.length > 0 ? (
             <div className="settings-session-list">
               {sessions.map((session, index) => {
-                const current = Boolean(session.current ?? session.is_current);
+                const current = session.is_current;
 
                 const key =
                   session.session_id || session.id || `session-${index}`;
 
                 const device =
                   session.device ||
-                  safeT("settings.currentDevice", "Thiết bị hiện tại");
+                  (current ? safeT("settings.currentDevice", "Thiết bị hiện tại") : say("Thiết bị chưa rõ", "Unknown device"));
 
                 const browser =
-                  session.browser || safeT("settings.active", "Đang hoạt động");
+                  session.browser || say("Chưa có thông tin trình duyệt", "Browser information unavailable");
 
                 const location = session.location || session.ip_address || "";
 
                 return (
                   <div className="settings-session-item" key={key}>
                     <div className="settings-session-device">
-                      {String(device).toLowerCase().includes("mobile") ? (
+                      {['mobile', 'tablet'].includes(session.device_type) || String(device).toLowerCase().includes("mobile") ? (
                         <Smartphone size={19} />
                       ) : (
                         <Monitor size={19} />
@@ -1907,23 +998,23 @@ export default function Settings() {
             )}
           >
             <div className="settings-verification-status">
-              <CheckCircle2 size={16} />
-
-              <span>{safeT("settings.activeStatus", "Đang hoạt động")}</span>
+              {account?.is_verified === true || Number(account?.is_verified) === 1 || account?.email_verified === true ? <CheckCircle2 size={16} /> : <CircleHelp size={16} />}
+              <span>{account ? (account.is_verified === true || Number(account.is_verified) === 1 || account.email_verified === true ? say("Email đã xác thực", "Email verified") : say("Email chưa xác thực", "Email not verified")) : say("Chưa có thông tin xác thực", "Verification information unavailable")}</span>
+              {account && <small>{account.has_google ? (account.has_password ? "Google · " + say("Mật khẩu", "Password") : "Google") : account.has_password ? say("Mật khẩu", "Password") : account.auth_provider || "—"}</small>}
             </div>
           </SettingRow>
 
           <SettingRow
             title={safeT("settings.logoutAll", "Đăng xuất tất cả thiết bị")}
             description={safeT(
-              "settings.logoutAllDescription",
-              "Đăng xuất khỏi các phiên đăng nhập khác ngoài thiết bị hiện tại.",
+              "settings.logoutAllDescriptionCurrent",
+              say("Đăng xuất tất cả thiết bị, bao gồm thiết bị hiện tại. Bạn cần đăng nhập lại để tiếp tục.", "Log out all devices, including this device. You will need to sign in again."),
             )}
             last
           >
             <ActionButton
               onClick={handleLogoutAll}
-              disabled={isLoggingOutAll}
+              disabled={controlsDisabled}
               icon={isLoggingOutAll ? RefreshCw : LogOut}
             >
               {isLoggingOutAll
@@ -1993,7 +1084,7 @@ export default function Settings() {
           >
             <ActionButton
               onClick={handleExportData}
-              disabled={isExporting}
+              disabled={controlsDisabled}
               icon={isExporting ? RefreshCw : Download}
             >
               {isExporting
@@ -2005,14 +1096,14 @@ export default function Settings() {
           <SettingRow
             title={safeT("settings.deleteHistory", "Xóa lịch sử")}
             description={safeT(
-              "settings.deleteHistoryDescription",
-              "Xóa những dữ liệu lịch sử có thể được xử lý bởi hệ thống.",
+              "settings.deleteActivityHistoryDescription",
+              say("Xóa nhật ký hoạt động của tài khoản. Đơn hàng, đặt sân và thanh toán vẫn được giữ.", "Delete your account activity log. Orders, bookings and payments are kept."),
             )}
             last
           >
             <ActionButton
               onClick={handleClearHistory}
-              disabled={isClearingHistory}
+              disabled={controlsDisabled || capabilities.delete_history !== true}
               icon={isClearingHistory ? RefreshCw : Trash2}
             >
               {isClearingHistory
@@ -2050,25 +1141,26 @@ export default function Settings() {
             <div>
               <strong>
                 {safeT(
-                  "settings.manageAccountData",
-                  "Quản lý dữ liệu tài khoản",
+                  "settings.resetPreferencesTitle",
+                  say("Khôi phục cài đặt", "Reset settings"),
                 )}
               </strong>
 
               <span>
                 {safeT(
-                  "settings.manageAccountDataDescription",
-                  "Yêu cầu xử lý hoặc xóa dữ liệu theo chính sách của SportHub.",
+                  "settings.resetPreferencesDescription",
+                  say("Đưa giao diện, ngôn ngữ và lựa chọn riêng tư về mặc định. Không xóa tài khoản hoặc giao dịch.", "Restore appearance, language and privacy preferences to their defaults. Your account and transactions are kept."),
                 )}
               </span>
             </div>
 
             <ActionButton
               variant="danger"
-              onClick={() => setShowDeleteDataModal(true)}
+              onClick={() => { setDeleteDataConfirm(""); setShowDeleteDataModal(true); }}
+              disabled={controlsDisabled}
               icon={Trash2}
             >
-              {safeT("settings.manageData", "Quản lý dữ liệu")}
+              {say("Khôi phục cài đặt", "Reset settings")}
             </ActionButton>
           </div>
         </div>
@@ -2267,8 +1359,11 @@ export default function Settings() {
           ================================================ */}
 
           <section className="settings-content-card">
+            {isLoadingSettings && <div className="settings-inline-status" role="status"><RefreshCw size={17} className="settings-spin" />{say("Đang tải cài đặt tài khoản…", "Loading account settings…")}</div>}
+            {loadError && <div className="settings-inline-status is-error" role="alert"><span>{settingsErrorText(loadError, language)}</span><ActionButton onClick={() => { if (loadError.status === 401) window.dispatchEvent(new CustomEvent("zosan:open-auth", { detail: { mode: "login" } })); else loadSettings(); }}>{loadError.status === 401 ? say("Đăng nhập", "Sign in") : say("Thử lại", "Retry")}</ActionButton></div>}
             {pageMessage && (
               <div
+                role={pageMessage.type === "success" ? "status" : "alert"}
                 className={`settings-message ${
                   pageMessage.type === "success" ? "is-success" : "is-error"
                 }`}
@@ -2305,6 +1400,7 @@ export default function Settings() {
         >
           <div
             className="settings-modal"
+            ref={resetDialog}
             role="dialog"
             aria-modal="true"
             aria-labelledby="settings-delete-title"
@@ -2330,7 +1426,7 @@ export default function Settings() {
             </div>
 
             <h2 id="settings-delete-title">
-              {safeT("settings.manageData", "Quản lý dữ liệu")}
+              {say("Khôi phục cài đặt", "Reset settings")}
             </h2>
 
             <p>
@@ -2345,8 +1441,8 @@ export default function Settings() {
 
               <span>
                 {safeT(
-                  "settings.deleteDataWarning",
-                  "Thao tác này trong phiên bản hiện tại chỉ khôi phục các cài đặt tài khoản về mặc định.",
+                  "settings.resetPreferencesWarning",
+                  say("Chỉ cài đặt tài khoản được đưa về mặc định. Hồ sơ, đơn hàng, đặt sân và thanh toán được giữ nguyên.", "Only account preferences are reset. Your profile, orders, bookings and payments are kept."),
                 )}
               </span>
             </div>

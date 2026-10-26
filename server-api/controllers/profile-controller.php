@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__.'/../services/AccountApi.php';
+require_once __DIR__.'/../services/AccountSession.php';
 
 /**
  * ============================================================
@@ -119,33 +121,7 @@ function sendProfileJsonResponse(
 /**
  * Đọc JSON body.
  */
-function getProfileJsonInput(): array
-{
-    $raw =
-        file_get_contents(
-            'php://input'
-        );
-
-    if (
-        $raw === false
-        ||
-        trim($raw) === ''
-    ) {
-        return [];
-    }
-
-    $data =
-        json_decode(
-            $raw,
-            true
-        );
-
-    return is_array($data)
-        ? $data
-        : [];
-}
-
-
+function getProfileJsonInput(): array { return accountJson(); }
 /**
  * Kiểm tra request JSON.
  */
@@ -249,42 +225,7 @@ function getProfileUserById(
  * 6. AUTHENTICATION
  * ============================================================ */
 
-function requireProfileUserId(): int
-{
-    if (
-        empty($_SESSION['user_id'])
-    ) {
-
-        /*
-         * API request.
-         */
-        if (
-            isProfileApiRequest()
-        ) {
-
-            sendProfileJsonResponse(
-                false,
-                'Bạn chưa đăng nhập.',
-                [],
-                401
-            );
-        }
-
-        /*
-         * Legacy page.
-         */
-        header(
-            'Location: /'
-        );
-
-        exit;
-    }
-
-    return (int)
-    $_SESSION['user_id'];
-}
-
-
+function requireProfileUserId(): int { return (int)requireAuth()['user_id']; }
 /* ============================================================
  * 7. SESSION SYNC
  * ============================================================ */
@@ -331,72 +272,17 @@ function syncProfileSession(
  * 8. SAFE USER RESPONSE
  * ============================================================ */
 
-function formatProfileUser(
-    array $user
-): array {
-
-    $fullName =
-        trim(
-            ($user['first_name'] ?? '')
-                . ' ' .
-                ($user['last_name'] ?? '')
-        );
-
-    return [
-        'id' =>
-        (int)
-        $user['user_id'],
-
-        'user_id' =>
-        (int)
-        $user['user_id'],
-
-        'first_name' =>
-        $user['first_name']
-            ?? '',
-
-        'last_name' =>
-        $user['last_name']
-            ?? '',
-
-        'full_name' =>
-        $fullName,
-
-        'email' =>
-        $user['email']
-            ?? '',
-
-        'phone_number' =>
-        $user['phone_number']
-            ?? null,
-
-        'role' =>
-        $user['role']
-            ?? 'member',
-
-        'membership_tier' =>
-        $user['membership_tier']
-            ?? 'Bronze',
-
-        'loyalty_coin' =>
-        isset(
-            $user['loyalty_coin']
-        )
-            ? (int)
-            $user['loyalty_coin']
-            : 0,
-
-        'auth_provider' =>
-        $user['auth_provider']
-            ?? 'local',
-
-        'avatar_url' =>
-        $user['avatar_url']
-            ?? null,
-    ];
+function formatProfileUser(array $user): array
+{
+    return ['id'=>(int)$user['user_id'],'user_id'=>(int)$user['user_id'],'first_name'=>$user['first_name'] ?? '',
+        'last_name'=>$user['last_name'] ?? '','full_name'=>trim(($user['first_name'] ?? '').' '.($user['last_name'] ?? '')),
+        'email'=>$user['email'] ?? '','phone_number'=>$user['phone_number'] ?? null,'role'=>$user['role'] ?? 'member',
+        'membership_tier'=>$user['membership_tier'] ?? 'Bronze','loyalty_coin'=>(int)($user['loyalty_coin'] ?? 0),
+        'auth_provider'=>$user['auth_provider'] ?? 'local','avatar_url'=>$user['avatar_url'] ?? null,'created_at'=>$user['created_at'] ?? null,
+        'has_password'=>!empty($user['password_hash']),'has_google'=>!empty($user['google_id']),
+        'email_verified'=>empty($user['account_activation_hash']),'csrf_token'=>accountCsrfToken(),
+        'avatar_max_bytes'=>AccountService::AVATAR_MAX_BYTES];
 }
-
-
 /* ============================================================
  * 9. GET PROFILE
  *
@@ -405,78 +291,12 @@ function formatProfileUser(
 
 function handleProfileMe(): never
 {
-    $userId =
-        requireProfileUserId();
-
-    try {
-
-        $db =
-            new Database();
-
-        $conn =
-            $db->getConnection();
-
-        $user =
-            getProfileUserById(
-                $conn,
-                $userId
-            );
-
-        if (!$user) {
-
-            destroyProfileSession();
-
-            sendProfileJsonResponse(
-                false,
-                'Tài khoản không còn tồn tại.',
-                [],
-                401
-            );
-        }
-
-        if (
-            !empty($user['is_banned'])
-        ) {
-
-            destroyProfileSession();
-
-            sendProfileJsonResponse(
-                false,
-                'Tài khoản của bạn đã bị khóa.',
-                [],
-                403
-            );
-        }
-
-        syncProfileSession(
-            $user
-        );
-
-        sendProfileJsonResponse(
-            true,
-            'Lấy thông tin hồ sơ thành công.',
-            formatProfileUser(
-                $user
-            ),
-            200
-        );
-    } catch (Throwable $e) {
-
-        error_log(
-            'handleProfileMe: '
-                . $e->getMessage()
-        );
-
-        sendProfileJsonResponse(
-            false,
-            'Không thể tải thông tin hồ sơ.',
-            [],
-            500
-        );
-    }
+    $id=requireProfileUserId();
+    accountRun(function()use($id):array{
+        $service=accountService($id);$user=$service->user();syncProfileSession($user);
+        return formatProfileUser($user)+['default_shipping_address'=>$service->defaultAddress()];
+    },'Lấy thông tin hồ sơ thành công.','Profile loaded.');
 }
-
-
 /* ============================================================
  * 10. UPDATE NAME
  *
@@ -491,168 +311,12 @@ function handleProfileMe(): never
 
 function handleProfileUpdateName(): never
 {
-    $userId =
-        requireProfileUserId();
-
-    $data =
-        isProfileApiRequest()
-        ? getProfileJsonInput()
-        : $_POST;
-
-    $firstName =
-        trim(
-            (string)(
-                $data['first_name']
-                ?? ''
-            )
-        );
-
-    $lastName =
-        trim(
-            (string)(
-                $data['last_name']
-                ?? ''
-            )
-        );
-
-    if (
-        $firstName === ''
-    ) {
-
-        sendProfileUpdateNameError(
-            'Tên không được để trống.',
-            400
-        );
-    }
-
-    if (
-        $lastName === ''
-    ) {
-
-        sendProfileUpdateNameError(
-            'Họ không được để trống.',
-            400
-        );
-    }
-
-    if (
-        mb_strlen(
-            $firstName
-        ) > 100
-    ) {
-
-        sendProfileUpdateNameError(
-            'Tên không được vượt quá 100 ký tự.',
-            400
-        );
-    }
-
-    if (
-        mb_strlen(
-            $lastName
-        ) > 100
-    ) {
-
-        sendProfileUpdateNameError(
-            'Họ không được vượt quá 100 ký tự.',
-            400
-        );
-    }
-
-    try {
-
-        $db =
-            new Database();
-
-        $conn =
-            $db->getConnection();
-
-        $user =
-            getProfileUserById(
-                $conn,
-                $userId
-            );
-
-        if (!$user) {
-
-            sendProfileUpdateNameError(
-                'Tài khoản không tồn tại.',
-                401
-            );
-        }
-
-        $stmt =
-            $conn->prepare(
-                'UPDATE users
-                 SET first_name = :first_name,
-                     last_name = :last_name
-                 WHERE user_id = :user_id'
-            );
-
-        $stmt->execute(
-            [
-                'first_name' =>
-                $firstName,
-
-                'last_name' =>
-                $lastName,
-
-                'user_id' =>
-                $userId,
-            ]
-        );
-
-        $updatedUser =
-            getProfileUserById(
-                $conn,
-                $userId
-            );
-
-        if (!$updatedUser) {
-
-            sendProfileUpdateNameError(
-                'Không thể tải lại thông tin tài khoản.',
-                500
-            );
-        }
-
-        syncProfileSession(
-            $updatedUser
-        );
-
-        if (
-            isProfileApiRequest()
-        ) {
-
-            sendProfileJsonResponse(
-                true,
-                'Cập nhật thông tin cá nhân thành công.',
-                formatProfileUser(
-                    $updatedUser
-                ),
-                200
-            );
-        }
-
-        $_SESSION['changeNameResult'] =
-            'Cập nhật thông tin cá nhân thành công.';
-
-        redirectToPreviousPage();
-    } catch (Throwable $e) {
-
-        error_log(
-            'handleProfileUpdateName: '
-                . $e->getMessage()
-        );
-
-        sendProfileUpdateNameError(
-            'Không thể cập nhật thông tin cá nhân.',
-            500
-        );
-    }
+    $id=requireProfileUserId();requireAccountCsrf();$input=isProfileJsonRequest()?accountJson():array_intersect_key($_POST,array_flip(['first_name','last_name','default_shipping_address']));
+    accountRun(function()use($id,$input):array{
+        $service=accountService($id);$user=$service->updateProfile($input);syncProfileSession($user);
+        return formatProfileUser($user)+['default_shipping_address'=>$service->defaultAddress()];
+    },'Đã lưu thông tin cá nhân.','Profile saved.');
 }
-
-
 /* ============================================================
  * 11. UPDATE NAME ERROR
  * ============================================================ */
@@ -689,229 +353,14 @@ function sendProfileUpdateNameError(
 
 function handleProfileChangePassword(): never
 {
-    $userId =
-        requireProfileUserId();
-
-    $data =
-        isProfileApiRequest()
-        ? getProfileJsonInput()
-        : $_POST;
-
-    $currentPassword =
-        (string)(
-            $data['current_password']
-            ?? ''
-        );
-
-    $newPassword =
-        (string)(
-            $data['new_password']
-            ?? ''
-        );
-
-    $confirmPassword =
-        (string)(
-            $data['confirm_password']
-            ?? ''
-        );
-
-    if (
-        $currentPassword === ''
-    ) {
-
-        sendProfilePasswordError(
-            'Vui lòng nhập mật khẩu hiện tại.',
-            400
-        );
-    }
-
-    if (
-        $newPassword === ''
-    ) {
-
-        sendProfilePasswordError(
-            'Vui lòng nhập mật khẩu mới.',
-            400
-        );
-    }
-
-    if (
-        strlen(
-            $newPassword
-        ) < 8
-    ) {
-
-        sendProfilePasswordError(
-            'Mật khẩu mới phải có ít nhất 8 ký tự.',
-            400
-        );
-    }
-
-    if (
-        strlen(
-            $newPassword
-        ) > 255
-    ) {
-
-        sendProfilePasswordError(
-            'Mật khẩu mới quá dài.',
-            400
-        );
-    }
-
-    if (
-        $confirmPassword === ''
-    ) {
-
-        sendProfilePasswordError(
-            'Vui lòng xác nhận mật khẩu mới.',
-            400
-        );
-    }
-
-    if (
-        !hash_equals(
-            $newPassword,
-            $confirmPassword
-        )
-    ) {
-
-        sendProfilePasswordError(
-            'Mật khẩu xác nhận không khớp.',
-            400
-        );
-    }
-
-    try {
-
-        $db =
-            new Database();
-
-        $conn =
-            $db->getConnection();
-
-        $user =
-            getProfileUserById(
-                $conn,
-                $userId
-            );
-
-        if (!$user) {
-
-            sendProfilePasswordError(
-                'Tài khoản không tồn tại.',
-                401
-            );
-        }
-
-        /*
-         * Google-only account.
-         */
-        if (
-            empty($user['password_hash'])
-        ) {
-
-            sendProfilePasswordError(
-                'Tài khoản hiện tại sử dụng Google và chưa có mật khẩu email.',
-                400
-            );
-        }
-
-        if (
-            !password_verify(
-                $currentPassword,
-                $user['password_hash']
-            )
-        ) {
-
-            sendProfilePasswordError(
-                'Mật khẩu hiện tại không chính xác.',
-                400
-            );
-        }
-
-        /*
-         * Không cho dùng lại mật khẩu cũ.
-         */
-        if (
-            password_verify(
-                $newPassword,
-                $user['password_hash']
-            )
-        ) {
-
-            sendProfilePasswordError(
-                'Mật khẩu mới phải khác mật khẩu hiện tại.',
-                400
-            );
-        }
-
-        $passwordHash =
-            password_hash(
-                $newPassword,
-                PASSWORD_DEFAULT
-            );
-
-        if (
-            $passwordHash === false
-        ) {
-
-            throw new RuntimeException(
-                'Không thể tạo password hash.'
-            );
-        }
-
-        $stmt =
-            $conn->prepare(
-                'UPDATE users
-                 SET password_hash = :password_hash
-                 WHERE user_id = :user_id'
-            );
-
-        $stmt->execute(
-            [
-                'password_hash' =>
-                $passwordHash,
-
-                'user_id' =>
-                $userId,
-            ]
-        );
-
-        if (
-            isProfileApiRequest()
-        ) {
-
-            sendProfileJsonResponse(
-                true,
-                'Đổi mật khẩu thành công.',
-                [],
-                200
-            );
-        }
-
-        $_SESSION['changePassResult'] =
-            'Đổi mật khẩu thành công.';
-
-        $_SESSION['changePassType'] =
-            'success';
-
-        redirectToPreviousPage();
-    } catch (Throwable $e) {
-
-        error_log(
-            'handleProfileChangePassword: '
-                . $e->getMessage()
-        );
-
-        sendProfilePasswordError(
-            'Không thể đổi mật khẩu.',
-            500
-        );
-    }
+    $id=requireProfileUserId();requireAccountCsrf();$input=isProfileJsonRequest()?accountJson():$_POST;
+    accountRun(function()use($id,$input):array{
+        $version=accountService($id)->changePassword($input);$_SESSION['session_version']=(string)$version;
+        session_regenerate_id(true);unset($_SESSION['account_tracking_hash'],$_SESSION['account_tracked_at']);
+        AccountSession::track((new Database())->getConnection(),$id);
+        return ['has_password'=>true,'other_sessions_revoked'=>true];
+    },'Đã đổi mật khẩu và đăng xuất các thiết bị khác.','Password changed. Other devices have been signed out.');
 }
-
-
 /* ============================================================
  * 13. PASSWORD ERROR
  * ============================================================ */
@@ -954,367 +403,28 @@ function sendProfilePasswordError(
 
 function handleProfileAvatar(): never
 {
-    $userId =
-        requireProfileUserId();
-
-    /*
-     * PHP phải nhận được file.
-     */
-    if (
-        !isset(
-            $_FILES['avatar_file']
-        )
-    ) {
-
-        sendProfileAvatarError(
-            'Vui lòng chọn ảnh đại diện.',
-            400
-        );
-    }
-
-    $file =
-        $_FILES['avatar_file'];
-
-    if (
-        !is_array($file)
-    ) {
-
-        sendProfileAvatarError(
-            'Dữ liệu file không hợp lệ.',
-            400
-        );
-    }
-
-    $uploadError =
-        (int)(
-            $file['error']
-            ?? UPLOAD_ERR_NO_FILE
-        );
-
-    if (
-        $uploadError
-        !== UPLOAD_ERR_OK
-    ) {
-
-        sendProfileAvatarError(
-            getProfileUploadErrorMessage(
-                $uploadError
-            ),
-            400
-        );
-    }
-
-    $tmpName =
-        (string)(
-            $file['tmp_name']
-            ?? ''
-        );
-
-    $fileSize =
-        (int)(
-            $file['size']
-            ?? 0
-        );
-
-    if (
-        $tmpName === ''
-        ||
-        !is_uploaded_file(
-            $tmpName
-        )
-    ) {
-
-        sendProfileAvatarError(
-            'File upload không hợp lệ.',
-            400
-        );
-    }
-
-    /*
-     * 5MB.
-     */
-    if (
-        $fileSize <= 0
-        ||
-        $fileSize > (
-            5 * 1024 * 1024
-        )
-    ) {
-
-        sendProfileAvatarError(
-            'Ảnh đại diện phải có dung lượng tối đa 5MB.',
-            400
-        );
-    }
-
-    /*
-     * Kiểm tra ảnh thật.
-     */
-    $imageInfo =
-        @getimagesize(
-            $tmpName
-        );
-
-    if (
-        $imageInfo === false
-    ) {
-
-        sendProfileAvatarError(
-            'File tải lên không phải là ảnh hợp lệ.',
-            400
-        );
-    }
-
-    $mime =
-        (string)(
-            $imageInfo['mime']
-            ?? ''
-        );
-
-    $allowedTypes = [
-        'image/jpeg' =>
-        'jpg',
-
-        'image/png' =>
-        'png',
-
-        'image/webp' =>
-        'webp',
-    ];
-
-    if (
-        !isset(
-            $allowedTypes[$mime]
-        )
-    ) {
-
-        sendProfileAvatarError(
-            'Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.',
-            400
-        );
-    }
-
-    /*
-     * Tên file random.
-     */
-    $filename =
-        'avatar_' .
-        $userId .
-        '_' .
-        bin2hex(
-            random_bytes(12)
-        ) .
-        '.' .
-        $allowedTypes[$mime];
-
-    /*
-     * Directory thật.
-     */
-    $uploadDirectory =
-        __DIR__ .
-        '/../public/uploads/avatars';
-
-    if (
-        !is_dir(
-            $uploadDirectory
-        )
-    ) {
-
-        if (
-            !mkdir(
-                $uploadDirectory,
-                0755,
-                true
-            )
-            &&
-            !is_dir(
-                $uploadDirectory
-            )
-        ) {
-
-            sendProfileAvatarError(
-                'Không thể tạo thư mục lưu ảnh.',
-                500
-            );
-        }
-    }
-
-    /*
-     * Kiểm tra writable.
-     */
-    if (
-        !is_writable(
-            $uploadDirectory
-        )
-    ) {
-
-        sendProfileAvatarError(
-            'Thư mục lưu ảnh không có quyền ghi.',
-            500
-        );
-    }
-
-    $destination =
-        $uploadDirectory .
-        '/' .
-        $filename;
-
-    /*
-     * Lưu file.
-     */
-    if (
-        !move_uploaded_file(
-            $tmpName,
-            $destination
-        )
-    ) {
-
-        sendProfileAvatarError(
-            'Không thể lưu ảnh đại diện.',
-            500
-        );
-    }
-
-    /*
-     * Public URL.
-     */
-    $avatarUrl =
-        '/api/profile/avatar-file?file=' .
-        rawurlencode(
-            $filename
-        );
-
-    try {
-
-        $db =
-            new Database();
-
-        $conn =
-            $db->getConnection();
-
-        $user =
-            getProfileUserById(
-                $conn,
-                $userId
-            );
-
-        if (!$user) {
-
-            @unlink(
-                $destination
-            );
-
-            sendProfileAvatarError(
-                'Tài khoản không tồn tại.',
-                401
-            );
-        }
-
-        $oldAvatar =
-            (string)(
-                $user['avatar_url']
-                ?? ''
-            );
-
-        /*
-         * Update DB.
-         */
-        $stmt =
-            $conn->prepare(
-                'UPDATE users
-                 SET avatar_url = :avatar_url
-                 WHERE user_id = :user_id'
-            );
-
-        $stmt->execute(
-            [
-                'avatar_url' =>
-                $avatarUrl,
-
-                'user_id' =>
-                $userId,
-            ]
-        );
-
-        $updatedUser =
-            getProfileUserById(
-                $conn,
-                $userId
-            );
-
-        if (!$updatedUser) {
-
-            @unlink(
-                $destination
-            );
-
-            sendProfileAvatarError(
-                'Không thể tải lại thông tin tài khoản.',
-                500
-            );
-        }
-
-        /*
-         * Sync session.
-         */
-        syncProfileSession(
-            $updatedUser
-        );
-
-        /*
-         * Xóa file cũ nếu là local avatar
-         * do ZoSan upload.
-         */
-        deleteOldLocalAvatar(
-            $oldAvatar
-        );
-
-        /*
-         * API -> JSON 200.
-         *
-         * Đây là phần quan trọng nhất
-         * với React + Nginx hiện tại.
-         */
-        if (
-            isProfileApiRequest()
-        ) {
-
-            sendProfileJsonResponse(
-                true,
-                'Cập nhật ảnh đại diện thành công.',
-                formatProfileUser(
-                    $updatedUser
-                ),
-                200
-            );
-        }
-
-        /*
-         * Legacy form.
-         */
-        $_SESSION['changeAvatarResult'] =
-            'Cập nhật ảnh đại diện thành công.';
-
-        redirectToPreviousPage();
-    } catch (Throwable $e) {
-
-        @unlink(
-            $destination
-        );
-
-        error_log(
-            'handleProfileAvatar: '
-                . $e->getMessage()
-        );
-
-        sendProfileAvatarError(
-            'Không thể cập nhật ảnh đại diện.',
-            500
-        );
-    }
+    $id=requireProfileUserId();requireAccountCsrf();
+    $file=$_FILES['avatar_file'] ?? null;
+    if(!is_array($file) || !is_int($file['error'] ?? null) || $file['error']!==UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name']))
+        accountRespond(false,'Vui lòng tải lên một ảnh JPG, PNG hoặc WebP hợp lệ.','Upload a valid JPG, PNG or WebP image.',[],422);
+    $size=filesize($file['tmp_name']);
+    if($size===false||$size<1||$size>AccountService::AVATAR_MAX_BYTES)accountRespond(false,'Ảnh đại diện tối đa 1,5 MiB.','The avatar image limit is 1.5 MiB.',[],413);
+    $info=@getimagesize($file['tmp_name']);$mime=(new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    $types=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
+    if(!$info||!isset($types[$mime])||($info['mime'] ?? '')!==$mime||$info[0]<1||$info[1]<1||$info[0]*$info[1]>16000000)
+        accountRespond(false,'Ảnh không hợp lệ hoặc vượt quá 16 triệu điểm ảnh.','The image is invalid or exceeds 16 million pixels.',[],422);
+    accountRun(function()use($id,$file,$types,$mime):array{
+        $service=accountService($id);$service->user();
+        $directory=__DIR__.'/../public/uploads/avatars';
+        if(is_link($directory)||(!is_dir($directory)&&!mkdir($directory,0755,true)&&!is_dir($directory)))throw new RuntimeException('Avatar directory unavailable.');
+        $name='avatar_'.$id.'_'.bin2hex(random_bytes(16)).'.'.$types[$mime];$path=$directory.'/'.$name;
+        if(!move_uploaded_file($file['tmp_name'],$path))throw new RuntimeException('Avatar file could not be saved.');
+        // Keep the new image on an uncertain database outcome; never break a committed avatar.
+        $result=$service->updateAvatar('/api/profile/avatar-file?file='.rawurlencode($name));
+        syncProfileSession($result['user']);deleteOldLocalAvatar($result['old_avatar']);
+        return formatProfileUser($result['user'])+['default_shipping_address'=>$service->defaultAddress()];
+    },'Đã cập nhật ảnh đại diện.','Avatar updated.');
 }
-
-
 /* ============================================================
  * 15. AVATAR ERROR
  * ============================================================ */
@@ -1382,89 +492,17 @@ function getProfileUploadErrorMessage(
  * 17. DELETE OLD AVATAR
  * ============================================================ */
 
-function deleteOldLocalAvatar(
-    string $oldAvatar
-): void {
-
-    if (
-        $oldAvatar === ''
-    ) {
-        return;
-    }
-
-    /*
-     * Không đụng vào:
-     * - Google avatar
-     * - ui-avatars
-     * - URL ngoài
-     */
-    if (
-        !str_starts_with(
-            $oldAvatar,
-            '/uploads/avatars/'
-        )
-    ) {
-        return;
-    }
-
-    $oldPath =
-        parse_url(
-            $oldAvatar,
-            PHP_URL_PATH
-        );
-
-    if (
-        !is_string(
-            $oldPath
-        )
-    ) {
-        return;
-    }
-
-    $filename =
-        basename(
-            $oldPath
-        );
-
-    if (
-        $filename === ''
-        ||
-        $filename === '.'
-        ||
-        $filename === '..'
-    ) {
-        return;
-    }
-
-    /*
-     * Chỉ cho phép filename tương đối an toàn.
-     */
-    if (
-        !preg_match(
-            '/^[a-zA-Z0-9._-]+$/',
-            $filename
-        )
-    ) {
-        return;
-    }
-
-    $path =
-        __DIR__ .
-        '/../public/uploads/avatars/' .
-        $filename;
-
-    if (
-        is_file(
-            $path
-        )
-    ) {
-        @unlink(
-            $path
-        );
-    }
+function deleteOldLocalAvatar(string $oldAvatar): void
+{
+    $file=null;
+    if(str_starts_with($oldAvatar,'/uploads/avatars/'))$file=basename((string)parse_url($oldAvatar,PHP_URL_PATH));
+    elseif(str_starts_with($oldAvatar,'/api/profile/avatar-file?')){parse_str((string)parse_url($oldAvatar,PHP_URL_QUERY),$query);$file=$query['file'] ?? null;}
+    $owner=(int)($_SESSION['user_id'] ?? 0);
+    if(!is_string($file)||!preg_match('/^avatar_'.preg_quote((string)$owner,'/').'_[a-f0-9]+\.(?:jpg|png|webp)$/D',$file))return;
+    $directory=realpath(__DIR__.'/../public/uploads/avatars');
+    if($directory===false)return;$path=$directory.DIRECTORY_SEPARATOR.$file;$resolved=realpath($path);
+    if($resolved!==false&&!is_link($path)&&dirname($resolved)===$directory&&is_file($resolved))@unlink($resolved);
 }
-
-
 /* ============================================================
  * 18. DELETE ACCOUNT
  *
@@ -1474,175 +512,12 @@ function deleteOldLocalAvatar(
 
 function handleProfileDeleteAccount(): never
 {
-    $userId =
-        requireProfileUserId();
-
-    $data =
-        isProfileJsonRequest()
-        ? getProfileJsonInput()
-        : $_POST;
-
-    $password =
-        (string)(
-            $data['password']
-            ??
-            $data['password_confirmation_delete']
-            ??
-            ''
-        );
-
-    if (
-        $password === ''
-    ) {
-
-        sendProfileDeleteError(
-            'Vui lòng nhập mật khẩu để xác nhận.',
-            400
-        );
-    }
-
-    try {
-
-        $db =
-            new Database();
-
-        $conn =
-            $db->getConnection();
-
-        $user =
-            getProfileUserById(
-                $conn,
-                $userId
-            );
-
-        if (!$user) {
-
-            sendProfileDeleteError(
-                'Tài khoản không tồn tại.',
-                401
-            );
-        }
-
-        /*
-         * Google-only account.
-         */
-        if (
-            empty($user['password_hash'])
-        ) {
-
-            sendProfileDeleteError(
-                'Tài khoản Google chưa có mật khẩu để xác nhận xóa.',
-                400
-            );
-        }
-
-        if (
-            !password_verify(
-                $password,
-                $user['password_hash']
-            )
-        ) {
-
-            sendProfileDeleteError(
-                'Mật khẩu xác nhận không chính xác.',
-                400
-            );
-        }
-
-        $oldAvatar =
-            (string)(
-                $user['avatar_url']
-                ?? ''
-            );
-
-        /*
-         * Transaction.
-         */
-        $conn->beginTransaction();
-
-        $stmt =
-            $conn->prepare(
-                'DELETE FROM users
-                 WHERE user_id = :user_id'
-            );
-
-        $stmt->execute(
-            [
-                'user_id' =>
-                $userId,
-            ]
-        );
-
-        if (
-            $stmt->rowCount()
-            !== 1
-        ) {
-
-            $conn->rollBack();
-
-            sendProfileDeleteError(
-                'Không thể xóa tài khoản.',
-                500
-            );
-        }
-
-        $conn->commit();
-
-        /*
-         * Xóa avatar local.
-         */
-        deleteOldLocalAvatar(
-            $oldAvatar
-        );
-
-        /*
-         * Destroy session.
-         */
-        destroyProfileSession();
-
-        if (
-            isProfileApiRequest()
-        ) {
-
-            sendProfileJsonResponse(
-                true,
-                'Tài khoản đã được xóa thành công.',
-                [],
-                200
-            );
-        }
-
-        header(
-            'Location: /'
-        );
-
-        exit;
-    } catch (Throwable $e) {
-
-        if (
-            isset($conn)
-            &&
-            $conn instanceof PDO
-            &&
-            $conn->inTransaction()
-        ) {
-
-            $conn->rollBack();
-        }
-
-        error_log(
-            'handleProfileDeleteAccount: '
-                . $e->getMessage()
-        );
-
-        sendProfileDeleteError(
-            'Không thể xóa tài khoản lúc này.',
-            500
-        );
-    }
+    $id=requireProfileUserId();requireAccountCsrf();$input=isProfileJsonRequest()?accountJson():$_POST;
+    accountRun(function()use($id,$input):array{
+        $old=accountService($id)->closeAccount($input);deleteOldLocalAvatar($old);zosanDestroySession();
+        return ['requires_login'=>true,'financial_records_retained'=>true];
+    },'Đã đóng tài khoản và xóa thông tin hồ sơ. Lịch sử giao dịch được giữ để đối soát.','Account closed and profile details removed. Transaction records are retained for reconciliation.');
 }
-
-
 /* ============================================================
  * 19. DELETE ERROR
  * ============================================================ */
@@ -1778,6 +653,8 @@ function redirectToPreviousPage(): never
  * ============================================================ */
 
 if (
+    realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__
+    &&
     ($_SERVER['REQUEST_METHOD'] ?? 'GET')
     !== 'GET'
     &&
@@ -1913,6 +790,7 @@ function handleProfileAvatarFile(): never
     header(
         'Content-Type: ' . $mimeType
     );
+    header('X-Content-Type-Options: nosniff');
 
     header(
         'Content-Length: ' .

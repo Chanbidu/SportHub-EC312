@@ -7,6 +7,7 @@ import ChatBox from "../components/ChatBox.jsx";
 import "./style/checkout.css";
 
 import PaymentInstructions, { openVnpay } from "./components/PaymentInstructions.jsx";
+import { prefillShippingProfile } from './checkout-profile.js';
 
 const API_BASE = "/api";
 const CART_EVENT = "zosan-cart-change";
@@ -66,22 +67,16 @@ export default function Checkout() {
 
       try {
         // 1. Lấy thông tin user hiện tại (nếu có) để tự điền form
-        const userRes = await fetch(`${API_BASE}/auth/me`, {
+        const userRes = await fetch(`${API_BASE}/profile/me`, {
           credentials: "include",
+          cache: 'no-store',
           headers: { Accept: "application/json" },
         });
         if (userRes.ok) {
           const userData = await userRes.json();
-          if (userData?.data?.user) {
-            const u = userData.data.user;
-            setShippingInfo((prev) => ({
-              ...prev,
-              recipient_name:
-                prev.recipient_name || u.full_name || u.name || "",
-              phone: prev.phone || u.phone || u.phone_number || "",
-              address_line: prev.address_line || u.address || "",
-              province: prev.province || u.province || "",
-            }));
+          if (isMounted && userData?.success && userData?.data) {
+            const user = userData.data.user || userData.data;
+            setShippingInfo(previous => prefillShippingProfile(previous, user));
           }
         }
 

@@ -1746,6 +1746,12 @@ function handleLogout(): never
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
+    // Revoke the tracked row as well as the PHP session, so signed-out devices
+    // disappear immediately from the account's active-device list.
+    if (!empty($_SESSION['user_id']) && isset($_SESSION['session_version'])) {
+        try { AccountSession::revokeCurrent((new Database())->getConnection(), (int) $_SESSION['user_id']); }
+        catch (Throwable $error) { error_log('Logout session tracking: ' . get_class($error)); }
+    }
     zosanDestroySession();
     sendJsonResponse(true, 'Đăng xuất thành công.', [], 200);
 }

@@ -2,6 +2,13 @@
    SportHub Global Theme
    ============================================================ */
 
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+  scroll-behavior: auto !important;
+  animation-duration: .001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+}
+
 :root,
 html[data-theme="light"] {
   --theme-bg: #ffffff;

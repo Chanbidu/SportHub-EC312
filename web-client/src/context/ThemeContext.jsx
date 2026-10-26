@@ -36,6 +36,22 @@ export function ThemeProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    const syncMotion = () => {
+      let reduced = false;
+      try { reduced = localStorage.getItem('zosan_reduce_motion') === 'true'; } catch { /* Storage is optional. */ }
+      document.documentElement.classList.toggle('reduce-motion', reduced);
+    };
+    const storage = event => { if (event.key === 'zosan_reduce_motion' || event.key === null) syncMotion(); };
+    syncMotion();
+    window.addEventListener('zosan:preferences-change', syncMotion);
+    window.addEventListener('storage', storage);
+    return () => {
+      window.removeEventListener('zosan:preferences-change', syncMotion);
+      window.removeEventListener('storage', storage);
+    };
+  }, []);
+
   const setTheme = useCallback((next) => applyTheme(next), []);
   const toggleTheme = useCallback(() => applyTheme(resolveTheme(readTheme()) === "dark" ? "light" : "dark"), []);
 

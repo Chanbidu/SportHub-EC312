@@ -562,6 +562,39 @@
   min-width: 165px;
 }
 
+.settings-select.account-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-right: 13px;
+  min-height: 42px;
+}
+
+.settings-inline-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--settings-border);
+  border-radius: 12px;
+  color: var(--settings-text-muted);
+  background: var(--settings-card);
+  font-size: .82rem;
+  line-height: 1.6;
+}
+
+.settings-inline-status.is-error { color: #c2414a; }
+html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
+.settings-theme-card:disabled { opacity: .62; cursor: not-allowed; }
+.settings-verification-status { flex-wrap: wrap; justify-content: flex-end; }
+.settings-verification-status small { width: 100%; text-align: right; color: var(--settings-text-muted); font-size: .7rem; }
+.settings-session-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.settings-session-heading .settings-group-title { margin-bottom: 0; }
+
 .settings-select {
   width: 100%;
 

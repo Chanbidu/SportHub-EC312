@@ -335,13 +335,19 @@ export default function Checkout() {
     setCouponMessage({ type: "", text: "" });
   };
 
-  // Calculate shipping & totals
-  const deliveryMethods = shippingMethods.filter((m) => m.method_code !== "store_pickup");
-  const pickupMethod = shippingMethods.find((m) => m.method_code === "store_pickup") || null;
+  // Calculate shipping & totals (normalize method_code case to match DB e.g. 'STANDARD' vs 'standard')
+  const normalizeCode = (code) => String(code || "").trim().toLowerCase();
+  const deliveryMethods = shippingMethods.filter(
+    (m) => normalizeCode(m.method_code) !== "store_pickup",
+  );
+  const pickupMethod =
+    shippingMethods.find((m) => normalizeCode(m.method_code) === "store_pickup") || null;
   const activeMethod =
     fulfillmentMode === "pickup"
       ? pickupMethod
-      : deliveryMethods.find((m) => m.method_code === selectedShippingCode) ||
+      : deliveryMethods.find(
+          (m) => normalizeCode(m.method_code) === normalizeCode(selectedShippingCode),
+        ) ||
         deliveryMethods[0] ||
         null;
   const activePickupStore =
@@ -350,9 +356,10 @@ export default function Checkout() {
     null;
 
   const computeMethodFee = (method) => {
-    if (!method || method.method_code === "store_pickup") return 0;
+    const code = normalizeCode(method?.method_code);
+    if (!method || code === "store_pickup") return 0;
     const base = Number(method.base_fee || 0);
-    if (method.method_code === "standard" && subtotal >= freeShippingThreshold) {
+    if (code === "standard" && subtotal >= freeShippingThreshold) {
       return 0;
     }
     return Math.max(0, base);
@@ -834,7 +841,8 @@ export default function Checkout() {
                       <div className="zosan-ship-options">
                         {deliveryMethods.map((m) => {
                           const fee = computeMethodFee(m);
-                          const isSelected = selectedShippingCode === m.method_code;
+                          const isSelected =
+                            normalizeCode(selectedShippingCode) === normalizeCode(m.method_code);
                           return (
                             <label
                               key={m.shipping_method_id || m.method_code}
@@ -846,7 +854,7 @@ export default function Checkout() {
                                   name="shipping_method"
                                   value={m.method_code}
                                   checked={isSelected}
-                                  onChange={() => setSelectedShippingCode(m.method_code)}
+                                  onChange={() => setSelectedShippingCode(normalizeCode(m.method_code))}
                                 />
                                 <div>
                                   <strong>

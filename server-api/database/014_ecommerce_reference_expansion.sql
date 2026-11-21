@@ -21,7 +21,7 @@ SET NAMES utf8mb4;
 
 INSERT INTO categories (category_name, category_slug, description, sort_order, is_active)
 VALUES
-    ('Bóng bàn', 'bong-ban', 'Cốt vợt, mặt vợt, bóng và phụ kiện bóng bàn chính hãng (tham chiếu BongBan.vn).', 7, TRUE),
+    ('Bóng bàn', 'bong-ban', 'Cốt vợt, mặt vợt, bóng và phụ kiện bóng bàn chính hãng.', 7, TRUE),
     ('Cốt vợt bóng bàn', 'cot-vot-bong-ban', 'Cốt vợt bóng bàn Butterfly, DHS, Yasaka chính hãng.', 8, TRUE),
     ('Mặt vợt bóng bàn', 'mat-vot-bong-ban', 'Mặt vợt bóng bàn tấn công, phòng thủ, hỗ trợ dán mặt miễn phí.', 9, TRUE),
     ('Pickleball', 'pickleball', 'Vợt Pickleball carbon, bóng thi đấu và phụ kiện.', 10, TRUE),

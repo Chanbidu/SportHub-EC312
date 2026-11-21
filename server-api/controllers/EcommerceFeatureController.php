@@ -21,6 +21,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../database/config.php';
+require_once __DIR__ . '/../middleware/auth.php';
 
 class EcommerceFeatureController
 {
@@ -60,24 +61,10 @@ class EcommerceFeatureController
         exit;
     }
 
-    private function authUserId(): ?int
-    {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-        if (isset($_SESSION['user_id'])) return (int)$_SESSION['user_id'];
-        if (isset($_SESSION['auth_user_id'])) return (int)$_SESSION['auth_user_id'];
-        if (isset($_SESSION['user']['user_id'])) return (int)$_SESSION['user']['user_id'];
-        return null;
-    }
-
     private function requireUserId(): int
     {
-        $userId = $this->authUserId();
-        if (!$userId) {
-            $this->send(401, false, 'Vui lòng đăng nhập để tiếp tục.');
-        }
-        return $userId;
+        $user = requireAuth();
+        return (int)$user['user_id'];
     }
 
     private function readJson(): array
@@ -650,10 +637,10 @@ class EcommerceFeatureController
 
         try {
             $stmt = $this->pdo->prepare("
-                SELECT return_request_id, order_id, request_type, reason_code, reason_description, status, created_at
+                SELECT return_request_id, order_id, request_type, reason_code, reason_description, status, requested_at, requested_at AS created_at
                 FROM return_requests
                 WHERE order_id = ? AND user_id = ?
-                ORDER BY created_at DESC
+                ORDER BY requested_at DESC
             ");
             $stmt->execute([$orderId, $userId]);
             $this->send(200, true, 'Tải yêu cầu đổi trả thành công.', [

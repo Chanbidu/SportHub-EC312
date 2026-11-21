@@ -6,6 +6,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    watch: {
+      usePolling: true,
+      interval: 600,
+    },
     proxy: {
       '/api': {
         target: 'http://localhost', // Trỏ thẳng sang Backend/Nginx đang chạy ở cổng 80 của Docker

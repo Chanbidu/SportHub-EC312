@@ -63,6 +63,7 @@ services:
 
     volumes:
       - ./server-api:/var/www/html
+      - server_api_vendor:/var/www/html/vendor
 
     depends_on:
       db:
@@ -191,3 +192,6 @@ volumes:
 
   # node_modules chạy bên trong Linux container
   web_node_modules:
+
+  # Composer dependencies stay in a Linux volume, outside the Windows bind mount
+  server_api_vendor:

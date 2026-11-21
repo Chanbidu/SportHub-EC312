@@ -1,0 +1,267 @@
+/* ============================================================
+   ZoSan Product Pro Insights — Spec Gauges, Size Calc, 4-Step Auth
+   ============================================================ */
+
+.zosan-pro-insights {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: #f8fafc;
+}
+
+.zosan-pro-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+.zosan-pro-grid.has-two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.zosan-pro-card {
+  padding: 22px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.zosan-pro-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+  color: #38bdf8;
+}
+
+.zosan-pro-card-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+/* Spec Gauges */
+.zosan-gauge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.zosan-gauge-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.zosan-gauge-top span {
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.zosan-gauge-top small {
+  font-size: 11.5px;
+  color: #7dd3fc;
+  background: rgba(14, 165, 233, 0.14);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.zosan-gauge-top strong {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.zosan-gauge-track {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+
+.zosan-gauge-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8, #34d399);
+}
+
+/* Interactive Shoe Size Calculator */
+.zosan-size-calc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.zosan-size-slider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.zosan-size-slider-row strong {
+  font-size: 16px;
+  color: #38bdf8;
+}
+
+.zosan-size-calc input[type="range"] {
+  width: 100%;
+  accent-color: #0ea5e9;
+  cursor: pointer;
+}
+
+.zosan-size-range-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: -6px;
+}
+
+.zosan-width-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #cbd5e1;
+}
+
+.zosan-width-group span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+
+.zosan-width-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.zosan-width-pills button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.72);
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zosan-width-pills button.is-active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.zosan-size-result {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.zosan-size-box {
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  text-align: center;
+}
+
+.zosan-size-box span {
+  display: block;
+  font-size: 11px;
+  color: #7dd3fc;
+  margin-bottom: 2px;
+}
+
+.zosan-size-box strong {
+  font-size: 18px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.zosan-size-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: #a7f3d0;
+  line-height: 1.45;
+}
+
+/* 4-Step Authentication Pipeline */
+.zosan-auth-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.zosan-auth-step {
+  padding: 15px;
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zosan-auth-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.zosan-auth-step-num {
+  font-size: 12px;
+  font-weight: 900;
+  color: #38bdf8;
+  background: rgba(14, 165, 233, 0.16);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.zosan-auth-step-icon {
+  color: #34d399;
+}
+
+.zosan-auth-step h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.zosan-auth-step p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #94a3b8;
+}
+
+@media (max-width: 960px) {
+  .zosan-pro-grid.has-two,
+  .zosan-auth-steps {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .zosan-pro-grid.has-two,
+  .zosan-auth-steps {
+    grid-template-columns: 1fr;
+  }
+}

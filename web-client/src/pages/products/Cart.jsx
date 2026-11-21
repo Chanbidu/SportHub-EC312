@@ -23,6 +23,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import ChatBox from "../components/ChatBox.jsx";
+import CartUpsellFreeship from "./components/CartUpsellFreeship.jsx";
 
 import "./style/cart.css";
 
@@ -993,6 +994,10 @@ export default function Cart() {
                 </section>
               </aside>
             </div>
+          )}
+
+          {!loading && !error && items.length > 0 && (
+            <CartUpsellFreeship subtotal={selectedSubtotal} />
           )}
         </div>
       </main>

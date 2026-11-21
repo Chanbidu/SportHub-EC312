@@ -31,6 +31,7 @@ import fnbImg from "../assets/fnb.png";
 import pkImg from "../assets/pickleball.png";
 import bannerImg from "../assets/banner-large.png";
 import ChatBox from "./components/ChatBox.jsx";
+import HomeEcommerceShowcase from "./components/HomeEcommerceShowcase.jsx";
 /* ------------------------------------------------------------------ */
 /*  Dữ liệu mẫu — thay bằng dữ liệu thật / API của bạn                 */
 /* ------------------------------------------------------------------ */
@@ -261,7 +262,9 @@ export default function Home() {
             Mua sắm, đặt sân, kết nối và quản lý thông minh.
           </p>
           <div className="action-buttons">
-            <button className="btn-explore">Khám phá ngay →</button>
+            <Link to="/products" className="btn-explore" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+              Khám phá ngay →
+            </Link>
             <button
               className="btn-login-hero"
               onClick={() => setIsModalOpen(true)}
@@ -326,6 +329,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <HomeEcommerceShowcase />
       <section className="home-banner-section">
         <img src={bannerImg} alt="SportHub Banner" className="home-banner-img" />
       </section>

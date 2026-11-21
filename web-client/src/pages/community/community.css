@@ -464,3 +464,79 @@ textarea.sh-write-input {
   padding: 0;
   background: transparent;
 }
+
+
+/* ============================================================
+   COMMUNITY FILTER & COMPACT SEARCH BAR
+   ============================================================ */
+
+.sh-community .community-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.sh-community .community-search-form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(320px, 100%);
+  flex: 0 1 320px;
+}
+
+.sh-community .community-search-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--community-muted);
+  pointer-events: none;
+}
+
+.sh-community .community-search-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 36px 0 38px;
+  border: 1px solid var(--community-border);
+  border-radius: 12px;
+  background: var(--community-card);
+  color: var(--community-text);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sh-community .community-search-input::placeholder {
+  color: var(--community-muted);
+}
+
+.sh-community .community-search-input:focus {
+  outline: none;
+  border-color: var(--community-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--community-accent) 20%, transparent);
+}
+
+.sh-community .community-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.sh-community .community-search-clear {
+  position: absolute;
+  right: 9px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--community-muted) 18%, transparent);
+  color: var(--community-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sh-community .community-search-clear:hover {
+  background: color-mix(in srgb, var(--community-accent) 24%, transparent);
+  color: var(--community-accent);
+}

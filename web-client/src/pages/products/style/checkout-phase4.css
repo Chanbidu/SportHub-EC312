@@ -1,0 +1,360 @@
+/* ============================================================
+   ZoSan Phase 4: Checkout O2O Fulfillment, Address Book, Vouchers
+   ============================================================ */
+
+/* Fulfillment Mode Switcher (Giao tận nơi vs Nhận tại Cụm sân 2H) */
+.zosan-fulfillment-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.zosan-fulfillment-tab {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1.5px solid var(--chk-border, #e2e8f0);
+  background: var(--chk-surface, #ffffff);
+  color: var(--chk-text, #0f172a);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.zosan-fulfillment-tab:hover {
+  border-color: #0284c7;
+}
+
+.zosan-fulfillment-tab.is-active {
+  border-color: #0284c7;
+  background: rgba(14, 165, 233, 0.1);
+  box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.25);
+}
+
+.zosan-fulfillment-tab svg {
+  color: #0284c7;
+  flex-shrink: 0;
+}
+
+.zosan-fulfillment-tab strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.zosan-fulfillment-tab span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--chk-muted, #64748b);
+  margin-top: 2px;
+}
+
+/* Saved Address Book */
+.zosan-saved-addresses {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(14, 165, 233, 0.06);
+  border: 1px solid rgba(14, 165, 233, 0.2);
+}
+
+.zosan-saved-addr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.zosan-saved-addr-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #0284c7;
+}
+
+.zosan-save-addr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(2, 132, 199, 0.4);
+  background: transparent;
+  color: #0284c7;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.zosan-save-addr-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.zosan-addr-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.zosan-addr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--chk-border, #cbd5e1);
+  background: var(--chk-surface, #ffffff);
+  color: var(--chk-text, #0f172a);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.zosan-addr-chip:hover {
+  border-color: #0284c7;
+}
+
+.zosan-addr-chip-del {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  padding: 2px;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.zosan-addr-chip-del:hover {
+  color: #dc2626;
+}
+
+/* O2O Pickup Store Selector */
+.zosan-pickup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.zosan-pickup-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--chk-border, #e2e8f0);
+  background: var(--chk-surface, #ffffff);
+  color: var(--chk-text, #0f172a);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.zosan-pickup-card.is-active {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.08);
+}
+
+.zosan-pickup-card strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.zosan-pickup-card small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--chk-muted, #64748b);
+  margin-top: 2px;
+}
+
+.zosan-pickup-badge {
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #16a34a;
+}
+
+/* Freeship Progress Bar */
+.zosan-freeship-bar {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.09);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  margin-bottom: 14px;
+  font-size: 12.5px;
+}
+
+.zosan-freeship-bar strong {
+  color: #10b981;
+}
+
+.zosan-freeship-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+  margin-top: 7px;
+}
+
+.zosan-freeship-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9, #10b981);
+  transition: width 0.25s ease;
+}
+
+/* Shipping Methods List */
+.zosan-ship-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.zosan-ship-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--chk-border, #e2e8f0);
+  background: var(--chk-surface, #ffffff);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.zosan-ship-option.is-active {
+  border-color: #0284c7;
+  background: rgba(14, 165, 233, 0.08);
+}
+
+.zosan-ship-option-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.zosan-ship-option-left strong {
+  display: block;
+  font-size: 13.5px;
+}
+
+.zosan-ship-option-left small {
+  display: block;
+  font-size: 12px;
+  color: var(--chk-muted, #64748b);
+  margin-top: 2px;
+}
+
+.zosan-ship-fee {
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #0284c7;
+}
+
+.zosan-ship-fee.is-free {
+  color: #16a34a;
+}
+
+/* Available Voucher Picker inside Checkout */
+.zosan-voucher-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.zosan-voucher-pick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px dashed rgba(2, 132, 199, 0.4);
+  background: rgba(14, 165, 233, 0.05);
+}
+
+.zosan-voucher-pick-row.is-ineligible {
+  opacity: 0.65;
+  border-style: solid;
+  border-color: var(--chk-border, #e2e8f0);
+}
+
+.zosan-voucher-pick-info strong {
+  display: block;
+  font-size: 12.5px;
+  color: #0284c7;
+}
+
+.zosan-voucher-pick-info small {
+  display: block;
+  font-size: 11px;
+  color: var(--chk-muted, #64748b);
+}
+
+.zosan-voucher-pick-btn {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: none;
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.zosan-voucher-pick-btn:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+/* VAT Invoice Toggle */
+.zosan-vat-box {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--chk-border, #e2e8f0);
+}
+
+.zosan-vat-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zosan-vat-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.zosan-vat-fields input {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--chk-border, #cbd5e1);
+  background: transparent;
+  color: inherit;
+  font-size: 12.5px;
+}
+
+@media (max-width: 680px) {
+  .zosan-fulfillment-tabs,
+  .zosan-pickup-grid,
+  .zosan-vat-fields {
+    grid-template-columns: 1fr;
+  }
+}

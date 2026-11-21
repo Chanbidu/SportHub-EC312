@@ -11,13 +11,17 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Eye,
   Filter,
   Heart,
   RefreshCw,
+  Scale,
   Search,
   ShoppingBag,
   SlidersHorizontal,
+  Sparkles,
   Star,
+  Store,
   X,
 } from "lucide-react";
 
@@ -26,6 +30,17 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import ChatBox from "../components/ChatBox.jsx";
+import ProductCompareBar from "./components/ProductCompareBar.jsx";
+import GearFinderModal from "./components/GearFinderModal.jsx";
+import ProductQuickViewModal from "./components/ProductQuickViewModal.jsx";
+import {
+  BrandSpotlightStrip,
+  RecentlyViewedStrip,
+} from "./components/ProductsTopBrandsAndRecent.jsx";
+import {
+  getSelectedStore,
+  STORE_EVENT,
+} from "../components/HeaderCommerceTools.jsx";
 
 import "./style/products.css";
 
@@ -181,9 +196,13 @@ const TEXT = {
 
 const CATEGORY_OPTIONS = [
   { value: "", vi: "Tất cả sản phẩm", en: "All products" },
-  { value: "giay-the-thao", vi: "Giày thể thao", en: "Sports shoes" },
   { value: "vot-cau-long", vi: "Vợt cầu lông", en: "Badminton rackets" },
   { value: "giay-cau-long", vi: "Giày cầu lông", en: "Badminton shoes" },
+  { value: "bong-ban", vi: "Bóng bàn", en: "Table tennis" },
+  { value: "cot-vot-bong-ban", vi: "Cốt vợt bóng bàn", en: "Table tennis blades" },
+  { value: "mat-vot-bong-ban", vi: "Mặt vợt bóng bàn", en: "Table tennis rubbers" },
+  { value: "pickleball", vi: "Pickleball", en: "Pickleball" },
+  { value: "giay-the-thao", vi: "Giày thể thao", en: "Sports shoes" },
   {
     value: "phu-kien-the-thao",
     vi: "Phụ kiện thể thao",
@@ -195,14 +214,31 @@ const CATEGORY_OPTIONS = [
 
 const BRAND_OPTIONS = [
   { value: "", vi: "Tất cả thương hiệu", en: "All brands" },
-  { value: "adidas", vi: "Adidas", en: "Adidas" },
-  { value: "nike", vi: "Nike", en: "Nike" },
   { value: "yonex", vi: "Yonex", en: "Yonex" },
   { value: "victor", vi: "Victor", en: "Victor" },
   { value: "li-ning", vi: "Li-Ning", en: "Li-Ning" },
+  { value: "butterfly", vi: "Butterfly", en: "Butterfly" },
+  { value: "dhs", vi: "DHS", en: "DHS" },
+  { value: "joola", vi: "Joola", en: "Joola" },
+  { value: "selkirk", vi: "Selkirk", en: "Selkirk" },
+  { value: "adidas", vi: "Adidas", en: "Adidas" },
+  { value: "nike", vi: "Nike", en: "Nike" },
   { value: "asics", vi: "ASICS", en: "ASICS" },
   { value: "mizuno", vi: "Mizuno", en: "Mizuno" },
 ];
+
+const QUICK_PRICE_RANGES = [
+  { label: "Dưới 500k", min: "", max: "500000" },
+  { label: "500k – 1tr", min: "500000", max: "1000000" },
+  { label: "1tr – 2tr", min: "1000000", max: "2000000" },
+  { label: "2tr – 4tr", min: "2000000", max: "4000000" },
+  { label: "Trên 4tr", min: "4000000", max: "" },
+];
+
+const PARENT_CHILD_CATEGORIES = {
+  "bong-ban": ["bong-ban", "cot-vot-bong-ban", "mat-vot-bong-ban"],
+  "cau-long": ["cau-long", "vot-cau-long", "giay-cau-long"],
+};
 
 const SORT_OPTIONS = [
   { value: "newest", vi: "Mới nhất", en: "Newest" },
@@ -561,7 +597,17 @@ function dedupeProducts(items) {
    PRODUCT CARD
    ============================================================ */
 
-function ProductCard({ product, language, favorite, onFavorite, onOpen }) {
+function ProductCard({
+  product,
+  language,
+  favorite,
+  onFavorite,
+  onOpen,
+  compared,
+  onToggleCompare,
+  onQuickView,
+  selectedStoreName,
+}) {
   const text = TEXT[language];
 
   const images = useMemo(() => getProductImages(product), [product]);
@@ -686,6 +732,36 @@ function ProductCard({ product, language, favorite, onFavorite, onOpen }) {
           <Heart size={18} fill={favorite ? "currentColor" : "none"} />
         </button>
 
+        <div className="zosan-card-action-dock">
+          {typeof onToggleCompare === "function" && (
+            <button
+              type="button"
+              className={`zosan-card-compare-btn ${compared ? "is-selected" : ""}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleCompare(product);
+              }}
+              aria-pressed={compared}
+            >
+              {compared ? <Check size={12} /> : <Scale size={12} />}
+              <span>{compared ? "Đang so sánh" : "So sánh"}</span>
+            </button>
+          )}
+          {typeof onQuickView === "function" && (
+            <button
+              type="button"
+              className="zosan-card-qv-btn"
+              onClick={(event) => {
+                event.stopPropagation();
+                onQuickView(product);
+              }}
+            >
+              <Eye size={12} />
+              <span>Xem nhanh</span>
+            </button>
+          )}
+        </div>
+
         {images.length > 1 && (
           <>
             <button
@@ -726,6 +802,13 @@ function ProductCard({ product, language, favorite, onFavorite, onOpen }) {
         {brand && <div className="zosan-product-brand">{brand}</div>}
 
         <h3 className="zosan-product-name">{name}</h3>
+
+        {available && selectedStoreName && (
+          <div className="zosan-card-store-pill">
+            <Store size={11} />
+            <span>Có sẵn 2H • {selectedStoreName}</span>
+          </div>
+        )}
 
         {description && (
           <p className="zosan-product-description">{description}</p>
@@ -832,6 +915,97 @@ export default function Products() {
   const minPrice = searchParams.get("min_price") || "";
   const maxPrice = searchParams.get("max_price") || "";
   const sort = searchParams.get("sort") || "newest";
+  const onSale = searchParams.get("on_sale") === "1";
+  const inStockOnly = searchParams.get("in_stock") === "1";
+  const minRating = Number(searchParams.get("min_rating")) || 0;
+
+  const [compareItems, setCompareItems] = useState([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [finderOpen, setFinderOpen] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [selectedStore, setSelectedStore] = useState(getSelectedStore);
+  const [dynamicCategories, setDynamicCategories] = useState(null);
+  const [dynamicBrands, setDynamicBrands] = useState(null);
+
+  useEffect(() => {
+    const onStoreChange = (e) => {
+      setSelectedStore(e?.detail || getSelectedStore());
+    };
+    window.addEventListener(STORE_EVENT, onStoreChange);
+    return () => window.removeEventListener(STORE_EVENT, onStoreChange);
+  }, []);
+
+  const shortStoreName = String(selectedStore?.location_name || "Cụm sân Q.1")
+    .replace("ZoSan Flagship & ", "")
+    .replace("ZoSan Store & ", "");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/products/filters", { headers: { Accept: "application/json" } })
+      .then((res) => res.json())
+      .then((payload) => {
+        if (!active || !payload?.success || !payload?.data) return;
+        const cats = Array.isArray(payload.data.categories) ? payload.data.categories : [];
+        const brs = Array.isArray(payload.data.brands) ? payload.data.brands : [];
+        if (cats.length > 0) {
+          setDynamicCategories([
+            { value: "", vi: "Tất cả sản phẩm", en: "All products" },
+            ...cats.map((c) => ({
+              value: c.category_slug,
+              vi: `${c.category_name}${Number(c.product_count) > 0 ? ` (${c.product_count})` : ""}`,
+              en: `${c.category_name}${Number(c.product_count) > 0 ? ` (${c.product_count})` : ""}`,
+            })),
+          ]);
+        }
+        if (brs.length > 0) {
+          setDynamicBrands([
+            { value: "", vi: "Tất cả thương hiệu", en: "All brands" },
+            ...brs.map((b) => ({
+              value: b.brand_slug,
+              vi: `${b.brand_name}${Number(b.product_count) > 0 ? ` (${b.product_count})` : ""}`,
+              en: `${b.brand_name}${Number(b.product_count) > 0 ? ` (${b.product_count})` : ""}`,
+            })),
+          ]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const categoryOptions = dynamicCategories || CATEGORY_OPTIONS;
+  const brandOptions = dynamicBrands || BRAND_OPTIONS;
+
+  const toggleCompareProduct = useCallback((product) => {
+    const slug = getProductSlug(product);
+    if (!slug) return;
+    setCompareItems((prev) => {
+      if (prev.some((it) => it.slug === slug)) {
+        return prev.filter((it) => it.slug !== slug);
+      }
+      if (prev.length >= 3) {
+        return [...prev.slice(1), buildCompareSnapshot(product, slug)];
+      }
+      return [...prev, buildCompareSnapshot(product, slug)];
+    });
+  }, []);
+
+  function buildCompareSnapshot(product, slug) {
+    const imgs = getProductImages(product);
+    return {
+      slug,
+      name: getProductName(product, language),
+      image: imgs[0]?.url || "",
+      price: getPrice(product),
+      compareAtPrice: Number(product?.compare_at_price || 0),
+      brand: getBrandName(product),
+      category: getCategoryName(product),
+      rating: getRating(product),
+      inStock: isAvailable(product),
+      description: getProductDescription(product, language),
+    };
+  }
 
   const [searchInput, setSearchInput] = useState(searchQuery);
 
@@ -1123,6 +1297,7 @@ export default function Products() {
 
     if (category) {
       const selected = category.trim().toLowerCase();
+      const allowedSlugs = PARENT_CHILD_CATEGORIES[selected] || [selected];
 
       list = list.filter((product) => {
         const categorySlug = getCategorySlug(product)
@@ -1134,6 +1309,7 @@ export default function Products() {
           .toLowerCase();
 
         return (
+          allowedSlugs.includes(categorySlug) ||
           categorySlug === selected ||
           categoryName === selected
         );
@@ -1183,6 +1359,22 @@ export default function Products() {
       }
     }
 
+    if (onSale) {
+      list = list.filter((product) => {
+        const p = getPrice(product);
+        const cmp = Number(product?.compare_at_price || 0);
+        return Boolean(product?.is_on_sale) || (cmp > p && p > 0);
+      });
+    }
+
+    if (inStockOnly) {
+      list = list.filter((product) => isAvailable(product));
+    }
+
+    if (minRating > 0) {
+      list = list.filter((product) => getRating(product) >= minRating);
+    }
+
     /* ---------------- SORT ---------------- */
 
     const sorted = [...list];
@@ -1227,6 +1419,9 @@ export default function Products() {
     brand,
     minPrice,
     maxPrice,
+    onSale,
+    inStockOnly,
+    minRating,
     sort,
     language,
   ]);
@@ -1667,13 +1862,16 @@ export default function Products() {
     brand,
     minPrice,
     maxPrice,
+    onSale ? "1" : "",
+    inStockOnly ? "1" : "",
+    minRating > 0 ? String(minRating) : "",
   ].filter(Boolean).length;
 
-  const selectedCategory = CATEGORY_OPTIONS.find(
+  const selectedCategory = categoryOptions.find(
     (item) => item.value === category,
   );
 
-  const selectedBrand = BRAND_OPTIONS.find((item) => item.value === brand);
+  const selectedBrand = brandOptions.find((item) => item.value === brand);
 
   const selectedSort =
     SORT_OPTIONS.find((item) => item.value === sort) || SORT_OPTIONS[0];
@@ -1891,7 +2089,7 @@ export default function Products() {
                   <h3>{text.category}</h3>
 
                   <div className="zosan-filter-category-list">
-                    {CATEGORY_OPTIONS.map((option) => {
+                    {categoryOptions.map((option) => {
                       const active = category === option.value;
 
                       return (
@@ -1914,7 +2112,7 @@ export default function Products() {
                   <h3>{text.brand}</h3>
 
                   <div className="zosan-filter-category-list">
-                    {BRAND_OPTIONS.map((option) => {
+                    {brandOptions.map((option) => {
                       const active = brand === option.value;
 
                       return (
@@ -2014,6 +2212,81 @@ export default function Products() {
                   CONTENT
               ================================================= */}
               <div className="zosan-products-content">
+                <BrandSpotlightStrip
+                  activeBrand={brand}
+                  onSelectBrand={handleBrand}
+                />
+
+                {/* QUICK PRICE & ATTRIBUTE FILTERS (ShopVNB / FPT Shop style) */}
+                <div className="zosan-quick-filters-strip" aria-label="Lọc nhanh">
+                  <span className="zosan-quick-filter-label">Mức giá:</span>
+                  {QUICK_PRICE_RANGES.map((range) => {
+                    const isActive =
+                      minPrice === range.min && maxPrice === range.max;
+                    return (
+                      <button
+                        key={range.label}
+                        type="button"
+                        className={`zosan-quick-chip ${isActive ? "is-active" : ""}`}
+                        onClick={() =>
+                          updateFilters({
+                            min_price: isActive ? "" : range.min,
+                            max_price: isActive ? "" : range.max,
+                            page: 1,
+                          })
+                        }
+                      >
+                        {range.label}
+                      </button>
+                    );
+                  })}
+
+                  <span className="zosan-quick-filter-label" style={{ marginLeft: 8 }}>
+                    Tiêu chí:
+                  </span>
+                  <button
+                    type="button"
+                    className={`zosan-quick-chip ${onSale ? "is-active" : ""}`}
+                    onClick={() =>
+                      updateFilters({ on_sale: onSale ? "" : "1", page: 1 })
+                    }
+                  >
+                    Đang giảm giá
+                  </button>
+                  <button
+                    type="button"
+                    className={`zosan-quick-chip ${inStockOnly ? "is-active" : ""}`}
+                    onClick={() =>
+                      updateFilters({
+                        in_stock: inStockOnly ? "" : "1",
+                        page: 1,
+                      })
+                    }
+                  >
+                    Còn hàng
+                  </button>
+                  <button
+                    type="button"
+                    className={`zosan-quick-chip ${minRating >= 4 ? "is-active" : ""}`}
+                    onClick={() =>
+                      updateFilters({
+                        min_rating: minRating >= 4 ? "" : "4",
+                        page: 1,
+                      })
+                    }
+                  >
+                    4★ trở lên
+                  </button>
+
+                  <button
+                    type="button"
+                    className="zosan-quick-finder-pill"
+                    onClick={() => setFinderOpen(true)}
+                  >
+                    <Sparkles size={14} /> Gợi ý sản phẩm phù hợp trong 30s với trợ lý AI
+                  </button>
+                </div>
+
                 {!loading && visibleProducts.length > 0 && (
                   <div className="zosan-products-content-header">
                     <span>
@@ -2107,6 +2380,12 @@ export default function Products() {
                           language={language}
                           favorite={isFavorite(product)}
                           onFavorite={toggleFavorite}
+                          compared={compareItems.some(
+                            (it) => it.slug === getProductSlug(product),
+                          )}
+                          onToggleCompare={toggleCompareProduct}
+                          onQuickView={(selected) => setQuickViewProduct(selected)}
+                          selectedStoreName={shortStoreName}
                           onOpen={(selectedProduct) => {
                             const productSlug = getProductSlug(selectedProduct);
 
@@ -2341,6 +2620,45 @@ export default function Products() {
           </div>
         </div>
       )}
+
+      <div className="zosan-products-container" style={{ paddingBottom: 32 }}>
+        <RecentlyViewedStrip />
+      </div>
+
+      <GearFinderModal open={finderOpen} onClose={() => setFinderOpen(false)} />
+
+      <ProductQuickViewModal
+        product={quickViewProduct}
+        image={quickViewProduct ? getProductImages(quickViewProduct)[0]?.url : ""}
+        price={quickViewProduct ? getPrice(quickViewProduct) : 0}
+        compareAtPrice={Number(quickViewProduct?.compare_at_price || 0)}
+        brand={quickViewProduct ? getBrandName(quickViewProduct) : ""}
+        category={quickViewProduct ? getCategoryName(quickViewProduct) : ""}
+        rating={quickViewProduct ? getRating(quickViewProduct) : 4.8}
+        inStock={quickViewProduct ? isAvailable(quickViewProduct) : true}
+        selectedStoreName={selectedStore?.location_name}
+        compared={
+          quickViewProduct
+            ? compareItems.some((it) => it.slug === getProductSlug(quickViewProduct))
+            : false
+        }
+        onToggleCompare={toggleCompareProduct}
+        onClose={() => setQuickViewProduct(null)}
+      />
+
+      <ProductCompareBar
+        items={compareItems}
+        isOpen={compareOpen}
+        onOpenModal={() => setCompareOpen(true)}
+        onCloseModal={() => setCompareOpen(false)}
+        onRemove={(slug) =>
+          setCompareItems((prev) => prev.filter((it) => it.slug !== slug))
+        }
+        onClear={() => {
+          setCompareItems([]);
+          setCompareOpen(false);
+        }}
+      />
 
       <Footer />
       <ChatBox />

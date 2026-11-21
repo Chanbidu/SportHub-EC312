@@ -1,0 +1,599 @@
+/* ============================================================
+   ZoSan Conversion Suite — Cart Upsell, Bundles, 0% Installment,
+   Multi-Store Aggregator, Brand Strip & Recently Viewed
+   ============================================================ */
+
+.zosan-cart-upsell-wrap,
+.zosan-conv-suite {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 22px;
+  color: #f8fafc;
+}
+
+.zosan-cs-card {
+  padding: 20px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.86);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #f8fafc;
+}
+
+.zosan-cs-head-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #38bdf8;
+  font-size: 14px;
+}
+
+.zosan-cs-head-inline strong,
+.zosan-cs-head-inline h3 {
+  color: #f8fafc;
+}
+
+/* Cart Freeship Bar */
+.zosan-cs-freeship {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(15, 23, 42, 0.92));
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.zosan-cs-freeship-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  color: #e2e8f0;
+}
+
+.zosan-cs-freeship-row svg {
+  color: #34d399;
+  flex-shrink: 0;
+}
+
+.zosan-cs-freeship-row strong {
+  color: #34d399;
+}
+
+.zosan-cs-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.zosan-cs-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9, #34d399);
+  transition: width 0.25s ease;
+}
+
+/* Cart Voucher Chips */
+.zosan-cs-voucher-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.zosan-cs-voucher-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px dashed rgba(56, 189, 248, 0.5);
+  background: rgba(14, 165, 233, 0.12);
+  color: #e0f2fe;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.zosan-cs-voucher-chip.is-copied {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+
+/* Cart Upsell Addon Grid */
+.zosan-cs-addon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.zosan-cs-addon-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+  text-decoration: none;
+  color: #f8fafc;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.zosan-cs-addon-card:hover {
+  transform: translateY(-3px);
+  border-color: #38bdf8;
+}
+
+.zosan-cs-addon-thumb {
+  aspect-ratio: 4 / 3;
+  background: rgba(15, 23, 42, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #64748b;
+}
+
+.zosan-cs-addon-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 8px;
+}
+
+.zosan-cs-addon-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.zosan-cs-addon-body h4 {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.zosan-cs-addon-body strong {
+  font-size: 14px;
+  color: #fb7185;
+  margin-top: auto;
+}
+
+.zosan-cs-addon-body span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #38bdf8;
+}
+
+/* Product Detail Bundle */
+.zosan-cs-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.zosan-cs-section-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.zosan-cs-bundle-total {
+  text-align: right;
+  font-size: 13px;
+}
+
+.zosan-cs-bundle-total strong {
+  font-size: 18px;
+  color: #fb7185;
+}
+
+.zosan-cs-bundle-total small {
+  display: block;
+  color: #34d399;
+  font-weight: 700;
+}
+
+.zosan-cs-bundle-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.zosan-cs-bundle-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.zosan-cs-bundle-item.is-selected {
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.14);
+}
+
+.zosan-cs-bundle-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid #38bdf8;
+  background: transparent;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.zosan-cs-bundle-item.is-selected .zosan-cs-bundle-check {
+  background: #0284c7;
+}
+
+.zosan-cs-bundle-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.9);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #64748b;
+}
+
+.zosan-cs-bundle-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+}
+
+.zosan-cs-bundle-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.zosan-cs-bundle-info a {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+
+.zosan-cs-bundle-prices {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.zosan-cs-bundle-prices strong {
+  font-size: 13.5px;
+  color: #fb7185;
+}
+
+.zosan-cs-bundle-prices del {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.zosan-cs-bundle-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #ffffff;
+}
+
+/* 0% Installment & Multi-Store Aggregator */
+.zosan-cs-two-col {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+.zosan-cs-two-col.has-two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.zosan-cs-inst-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.zosan-cs-inst-controls label {
+  display: block;
+  font-size: 12px;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+.zosan-cs-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.zosan-cs-pill-group button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.72);
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.zosan-cs-pill-group button.is-active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.zosan-cs-inst-result {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.zosan-cs-inst-result span {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+  margin-bottom: 3px;
+}
+
+.zosan-cs-inst-result strong {
+  font-size: 14px;
+  color: #f8fafc;
+}
+
+.zosan-cs-inst-result strong.is-highlight {
+  color: #38bdf8;
+}
+
+.zosan-cs-inst-result strong.is-free {
+  color: #34d399;
+}
+
+/* Multi-Store Aggregator List */
+.zosan-cs-store-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.zosan-cs-store-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.zosan-cs-store-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.zosan-cs-store-left svg {
+  color: #38bdf8;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.zosan-cs-store-left strong {
+  display: block;
+  font-size: 13px;
+}
+
+.zosan-cs-store-left small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.zosan-cs-store-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.zosan-cs-store-right strong {
+  display: block;
+  font-size: 13.5px;
+  color: #fb7185;
+}
+
+.zosan-cs-store-right span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #34d399;
+}
+
+/* Brand Spotlight Strip on /products */
+.zosan-brand-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.zosan-brand-strip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.zosan-brand-strip-scroll {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.zosan-brand-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.72);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.zosan-brand-pill:hover,
+.zosan-brand-pill.is-active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+/* Recently Viewed Strip */
+.zosan-recent-section {
+  margin-top: 32px;
+  padding: 20px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: #f8fafc;
+}
+
+.zosan-recent-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+}
+
+.zosan-recent-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+  text-decoration: none;
+  color: #f8fafc;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.zosan-recent-card:hover {
+  transform: translateY(-3px);
+  border-color: #38bdf8;
+}
+
+.zosan-recent-thumb {
+  aspect-ratio: 1 / 1;
+  background: rgba(15, 23, 42, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #64748b;
+}
+
+.zosan-recent-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 8px;
+}
+
+.zosan-recent-info {
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.zosan-recent-info span {
+  font-size: 10px;
+  font-weight: 700;
+  color: #38bdf8;
+  text-transform: uppercase;
+}
+
+.zosan-recent-info h4 {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.zosan-recent-info strong {
+  font-size: 13px;
+  color: #fb7185;
+  margin-top: 3px;
+}
+
+@media (max-width: 1024px) {
+  .zosan-cs-addon-grid,
+  .zosan-recent-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .zosan-cs-bundle-grid,
+  .zosan-cs-two-col.has-two {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .zosan-cs-addon-grid,
+  .zosan-recent-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .zosan-cs-inst-result {
+    grid-template-columns: 1fr;
+  }
+}

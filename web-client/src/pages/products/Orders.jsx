@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { AlertCircle, ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CreditCard, MapPin, Package, RefreshCw, ShieldCheck, ShoppingBag, X, XCircle } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CreditCard, MapPin, Package, RefreshCw, RotateCcw, ShieldCheck, ShoppingBag, X, XCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Header from '../components/header.jsx';
 import Footer from '../components/footer.jsx';
 import ChatBox from '../components/ChatBox.jsx';
 import PaymentInstructions from './components/PaymentInstructions.jsx';
+import OrderTrackingTimeline from './components/OrderTrackingTimeline.jsx';
+import ReturnRequestModal from './components/ReturnRequestModal.jsx';
 import { formatOrderDate, formatOrderMoney, getOrderActions, getOrderPaymentStatus, getOrderStatus, orderMessage, useOrderLocale } from './orders-ui.js';
 import './style/orders.css';
 
@@ -26,13 +28,15 @@ function StatePanel({ icon: Icon = Package, title, children, action, error = fal
   </div>;
 }
 
-function OrderCard({ order, expanded, detail, detailLoading, detailError, cancelling, actionsDisabled, onToggle, onRetry, onCancel, onPay }) {
+function OrderCard({ order, expanded, detail, detailLoading, detailError, cancelling, actionsDisabled, onToggle, onRetry, onCancel, onPay, onRequestReturn }) {
   const { locale, t } = useOrderLocale();
   const detailsId = useId();
   const current = detail || order;
   const status = getOrderStatus(current.status, t);
   const payment = getOrderPaymentStatus(current.payment_status, t);
   const { canPay, canCancel } = getOrderActions(current);
+  const canReturn = ['shipping', 'delivered', 'completed'].includes(String(current.status || '').toLowerCase());
+  const returnRequests = Array.isArray(detail?.return_requests) ? detail.return_requests : [];
   const items = Array.isArray(detail?.items) ? detail.items : [];
   const address = [detail?.shipping_address_line, detail?.shipping_ward, detail?.shipping_district, detail?.shipping_province].filter(Boolean).join(', ');
   const method = { cod: t('Thanh toán khi nhận hàng', 'Cash on delivery'), vnpay: 'VNPAY', vietqr: 'VietQR', qr: 'VietQR', bank_transfer: t('Chuyển khoản', 'Bank transfer') }[current.payment_method] || current.payment_method;
@@ -58,6 +62,7 @@ function OrderCard({ order, expanded, detail, detailLoading, detailError, cancel
       {expanded && (detailLoading ? <div className="orders-detail-loading" role="status"><RefreshCw size={19} className="orders-spinning" aria-hidden="true" />{t('Đang tải chi tiết đơn hàng...', 'Loading order details...')}</div>
         : detailError ? <div className="orders-detail-error" role="alert"><AlertCircle size={20} aria-hidden="true" /><div><strong>{t('Chưa tải được chi tiết', 'Could not load order details')}</strong><p>{orderMessage(detailError, t)}</p></div><button type="button" className="orders-button is-secondary" onClick={onRetry}>{t('Thử lại', 'Try again')}</button></div>
           : detail ? <>
+            <OrderTrackingTimeline order={detail} />
             <div className="orders-detail-title"><ShoppingBag size={17} aria-hidden="true" /><h3>{t('Sản phẩm đã mua', 'Your items')}</h3><span>{items.length}</span></div>
             <div className="orders-items">{items.length ? items.map((item, index) => <div className="orders-item" key={item.order_item_id ?? index}>
               <OrderThumbnail item={item} />
@@ -76,8 +81,19 @@ function OrderCard({ order, expanded, detail, detailLoading, detailError, cancel
                 <div className="orders-summary-total"><span>{t('Tổng thanh toán', 'Order total')}</span><strong>{formatOrderMoney(detail.total_amount ?? order.total_amount, locale)}</strong></div>
               </section>
             </div>
-            {(canPay || canCancel) && <div className="orders-actions">
+            {returnRequests.length > 0 && (
+              <div className="zosan-return-pills">
+                {returnRequests.map((rr) => (
+                  <span key={rr.return_request_id} className="zosan-return-pill">
+                    <RotateCcw size={13} />
+                    {rr.request_type === 'exchange' ? 'Đổi hàng' : rr.request_type === 'refund' ? 'Hoàn tiền' : 'Trả hàng'} · {rr.status || 'pending'}
+                  </span>
+                ))}
+              </div>
+            )}
+            {(canPay || canCancel || canReturn) && <div className="orders-actions">
               {canCancel && <button type="button" className="orders-button is-danger" disabled={actionsDisabled} onClick={onCancel}>{cancelling ? <RefreshCw size={16} className="orders-spinning" aria-hidden="true" /> : <XCircle size={16} aria-hidden="true" />}{cancelling ? t('Đang hủy...', 'Cancelling...') : t('Hủy đơn hàng', 'Cancel order')}</button>}
+              {canReturn && <button type="button" className="orders-button is-secondary" disabled={actionsDisabled} onClick={() => onRequestReturn(current)}><RotateCcw size={16} aria-hidden="true" />{t('Đổi trả / Bảo hành', 'Return / Warranty')}</button>}
               {canPay && <button type="button" className="orders-button is-primary" disabled={actionsDisabled} onClick={() => onPay(current)}><CreditCard size={16} aria-hidden="true" />{t('Thanh toán đơn hàng', 'Pay for order')}</button>}
             </div>}
           </> : null)}
@@ -136,6 +152,7 @@ export default function Orders() {
   const [cancellingId, setCancellingId] = useState(null);
   const [actionMessage, setActionMessage] = useState(null);
   const [qrModalOrder, setQrModalOrder] = useState(null);
+  const [returnModalOrder, setReturnModalOrder] = useState(null);
   const listRequest = useRef(null);
   const detailRequests = useRef(new Map());
   const actionLock = useRef(false);
@@ -230,11 +247,22 @@ export default function Orders() {
           : authRequired ? <StatePanel icon={ShieldCheck} title={t('Đăng nhập để xem đơn hàng', 'Sign in to view your orders')} action={<Link className="orders-button is-primary" to="/">{t('Về trang chủ đăng nhập', 'Go home to sign in')}<ArrowRight size={16} /></Link>}>{t('Đăng nhập tài khoản SportHub để xem lịch sử mua sắm và quản lý đơn hàng của bạn.', 'Sign in to your SportHub account to view your purchases and manage orders.')}</StatePanel>
             : error ? <StatePanel icon={AlertCircle} error title={t('Chưa tải được đơn hàng', 'Unable to load orders')} action={<button type="button" className="orders-button is-primary" onClick={refreshOrders}><RefreshCw size={16} />{t('Thử lại', 'Try again')}</button>}>{orderMessage(error, t)}</StatePanel>
               : orders.length === 0 ? <StatePanel icon={ShoppingBag} title={statusFilter ? t('Không có đơn hàng phù hợp', 'No matching orders') : t('Bạn chưa có đơn hàng nào', 'Your first order starts here')} action={statusFilter ? <button type="button" className="orders-button is-secondary" onClick={() => { setStatusFilter(''); setPage(1); }}>{t('Xóa bộ lọc', 'Clear filter')}</button> : <Link className="orders-button is-primary" to="/products">{t('Khám phá sản phẩm', 'Explore products')}<ArrowRight size={16} /></Link>}>{statusFilter ? t('Thử chọn trạng thái khác để xem các đơn hàng của bạn.', 'Choose another status to find your orders.') : t('Khám phá sản phẩm thể thao và tìm món đồ phù hợp cho buổi tập tiếp theo.', 'Discover sports gear for your next training session.')}</StatePanel>
-                : <><div className="orders-list">{orders.map(order => <OrderCard key={order.order_id} order={order} expanded={expandedOrderId === order.order_id} detail={orderDetails[order.order_id]} detailLoading={detailLoading[order.order_id]} detailError={detailErrors[order.order_id]} cancelling={cancellingId === order.order_id} actionsDisabled={cancellingId !== null} onToggle={() => { const expand = expandedOrderId !== order.order_id; setExpandedOrderId(expand ? order.order_id : null); if (expand && !orderDetails[order.order_id]) loadDetail(order.order_id); }} onRetry={() => loadDetail(order.order_id)} onCancel={() => handleCancelOrder(orderDetails[order.order_id] || order)} onPay={setQrModalOrder} />)}</div>
+                : <><div className="orders-list">{orders.map(order => <OrderCard key={order.order_id} order={order} expanded={expandedOrderId === order.order_id} detail={orderDetails[order.order_id]} detailLoading={detailLoading[order.order_id]} detailError={detailErrors[order.order_id]} cancelling={cancellingId === order.order_id} actionsDisabled={cancellingId !== null} onToggle={() => { const expand = expandedOrderId !== order.order_id; setExpandedOrderId(expand ? order.order_id : null); if (expand && !orderDetails[order.order_id]) loadDetail(order.order_id); }} onRetry={() => loadDetail(order.order_id)} onCancel={() => handleCancelOrder(orderDetails[order.order_id] || order)} onPay={setQrModalOrder} onRequestReturn={setReturnModalOrder} />)}</div>
                   <div className="orders-pagination"><span>{t('Hiển thị {from}–{to} trong {total} đơn hàng', 'Showing {from}–{to} of {total} orders', { from: (page - 1) * PAGE_SIZE + 1, to: Math.min(page * PAGE_SIZE, pagination.total), total: pagination.total })}</span><div><button type="button" className="orders-icon-button" disabled={page <= 1 || cancellingId !== null} onClick={() => { setPage(current => current - 1); invalidateDetails(); }} aria-label={t('Trang trước', 'Previous page')}><ChevronLeft size={18} /></button><span>{page} / {pagination.total_pages}</span><button type="button" className="orders-icon-button" disabled={page >= pagination.total_pages || cancellingId !== null} onClick={() => { setPage(current => current + 1); invalidateDetails(); }} aria-label={t('Trang sau', 'Next page')}><ChevronRight size={18} /></button></div></div></>}
         <p className="orders-footer-note"><ShieldCheck size={15} aria-hidden="true" />{t('Trạng thái thanh toán được cập nhật khi giao dịch được xác nhận.', 'Payment status updates when your transaction is confirmed.')}</p>
       </div>
       {qrModalOrder && <PaymentModal order={qrModalOrder} onClose={closePayment} fallbackFocusRef={headingRef} />}
+      {returnModalOrder && (
+        <ReturnRequestModal
+          order={returnModalOrder}
+          onClose={() => setReturnModalOrder(null)}
+          onSubmitted={() => {
+            if (returnModalOrder?.order_id) {
+              loadDetail(returnModalOrder.order_id);
+            }
+          }}
+        />
+      )}
     </main>
     <Footer /><ChatBox />
   </>;

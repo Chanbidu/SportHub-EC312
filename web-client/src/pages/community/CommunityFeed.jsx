@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Heart, MessageCircle, ArrowRight, Loader2 } from 'lucide-react';
+import { Heart, MessageCircle, ArrowRight, Loader2, Search, X } from 'lucide-react';
 
 import Header from '../components/header.jsx';
 
@@ -81,7 +81,7 @@ function PostCard({ post }) {
   );
 }
 
-function FeedResults({ categoryId }) {
+function FeedResults({ categoryId, searchQuery, onResetFilters }) {
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
@@ -103,6 +103,10 @@ function FeedResults({ categoryId }) {
 
       if (categoryId) {
         query.set('category_id', categoryId);
+      }
+
+      if (searchQuery) {
+        query.set('q', searchQuery);
       }
 
       try {
@@ -143,13 +147,18 @@ function FeedResults({ categoryId }) {
     loadPosts();
 
     return () => controller.abort();
-  }, [categoryId, page, attempt]);
+  }, [categoryId, searchQuery, page, attempt]);
 
   return (
     <section aria-label="Danh sách bài viết" aria-busy={loading}>
       {pagination && (
         <p className="community-muted mb-4 text-sm" aria-live="polite">
           Đang hiển thị {posts.length} / {pagination.total} bài viết
+          {searchQuery ? (
+            <>
+              {' '}cho từ khóa <strong className="community-title">“{searchQuery}”</strong>
+            </>
+          ) : null}
         </p>
       )}
 
@@ -179,10 +188,21 @@ function FeedResults({ categoryId }) {
 
       {!loading && !error && posts.length === 0 && (
         <div className="community-card py-12 text-center">
-          <h2 className="text-xl font-bold">Chưa có bài viết</h2>
+          <h2 className="text-xl font-bold">Không tìm thấy bài viết phù hợp</h2>
           <p className="community-muted mt-2">
-            Danh mục này chưa có bài viết được duyệt.
+            {searchQuery
+              ? `Chưa có bài viết nào khớp với từ khóa “${searchQuery}”.`
+              : 'Danh mục này chưa có bài viết được duyệt.'}
           </p>
+          {(searchQuery || categoryId) && onResetFilters && (
+            <button
+              type="button"
+              className="community-button mt-4"
+              onClick={onResetFilters}
+            >
+              Xem tất cả bài viết
+            </button>
+          )}
         </div>
       )}
 
@@ -219,10 +239,30 @@ export default function CommunityFeed() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const categoryId = searchParams.get('category_id') || '';
+  const searchQuery = (searchParams.get('q') || '').trim();
 
+  const [searchInput, setSearchInput] = useState(searchQuery);
   const [categories, setCategories] = useState([]);
   const [categoryError, setCategoryError] = useState('');
   const [categoryAttempt, setCategoryAttempt] = useState(0);
+
+  useEffect(() => {
+    setSearchInput(searchQuery);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === searchQuery) return undefined;
+
+    const timer = window.setTimeout(() => {
+      const next = {};
+      if (categoryId) next.category_id = categoryId;
+      if (trimmed) next.q = trimmed;
+      setSearchParams(next, { replace: true });
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [searchInput, searchQuery, categoryId, setSearchParams]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -246,7 +286,31 @@ export default function CommunityFeed() {
   }, [categoryAttempt]);
 
   function selectCategory(id) {
-    setSearchParams(id ? { category_id: String(id) } : {});
+    const next = {};
+    if (id) next.category_id = String(id);
+    if (searchQuery) next.q = searchQuery;
+    setSearchParams(next);
+  }
+
+  function handleSearchSubmit(event) {
+    event.preventDefault();
+    const trimmed = searchInput.trim();
+    const next = {};
+    if (categoryId) next.category_id = categoryId;
+    if (trimmed) next.q = trimmed;
+    setSearchParams(next);
+  }
+
+  function clearSearch() {
+    setSearchInput('');
+    const next = {};
+    if (categoryId) next.category_id = categoryId;
+    setSearchParams(next);
+  }
+
+  function resetAllFilters() {
+    setSearchInput('');
+    setSearchParams({});
   }
 
   return (
@@ -288,31 +352,65 @@ export default function CommunityFeed() {
   </Link>
 </div>
           <div className="my-7">
-            <div
-              className="flex flex-wrap gap-2"
-              role="group"
-              aria-label="Lọc theo danh mục"
-            >
-              <button
-                type="button"
-                className="community-chip"
-                aria-pressed={categoryId === ''}
-                onClick={() => selectCategory('')}
+            <div className="community-filter-bar">
+              <div
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label="Lọc theo danh mục"
               >
-                Tất cả
-              </button>
-
-              {categories.map((category) => (
                 <button
-                  key={category.id}
                   type="button"
                   className="community-chip"
-                  aria-pressed={categoryId === String(category.id)}
-                  onClick={() => selectCategory(category.id)}
+                  aria-pressed={categoryId === ''}
+                  onClick={() => selectCategory('')}
                 >
-                  {category.name}
+                  Tất cả
                 </button>
-              ))}
+
+                {categories.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    className="community-chip"
+                    aria-pressed={categoryId === String(category.id)}
+                    onClick={() => selectCategory(category.id)}
+                  >
+                    {category.name}
+                  </button>
+                ))}
+              </div>
+
+              <form
+                className="community-search-form"
+                role="search"
+                aria-label="Tìm kiếm bài viết cộng đồng"
+                onSubmit={handleSearchSubmit}
+              >
+                <Search
+                  size={16}
+                  className="community-search-icon"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  className="community-search-input"
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder="Tìm bài viết theo từ khóa, chủ đề..."
+                  aria-label="Tìm bài viết theo từ khóa, chủ đề"
+                  maxLength={120}
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    className="community-search-clear"
+                    onClick={clearSearch}
+                    aria-label="Xóa từ khóa tìm kiếm"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </form>
             </div>
 
             {categoryError && (
@@ -329,10 +427,12 @@ export default function CommunityFeed() {
             )}
           </div>
 
-          {/* Đổi danh mục sẽ tạo lại danh sách từ trang 1. */}
+          {/* Đổi danh mục hoặc từ khóa sẽ tạo lại danh sách từ trang 1. */}
           <FeedResults
-            key={categoryId || 'all'}
+            key={`${categoryId || 'all'}::${searchQuery}`}
             categoryId={categoryId}
+            searchQuery={searchQuery}
+            onResetFilters={resetAllFilters}
           />
         </div>
       </main>

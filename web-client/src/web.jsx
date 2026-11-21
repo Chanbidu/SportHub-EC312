@@ -19,6 +19,7 @@ import ProductDetail from "./pages/products/ProductDetail.jsx";
 import Cart from "./pages/products/Cart.jsx";
 import Checkout from "./pages/products/Checkout.jsx";
 import Orders from "./pages/products/Orders.jsx";
+import OrderTracking from "./pages/products/OrderTracking.jsx";
 import PaymentResult from "./pages/products/PaymentResult.jsx";
 import Chatbox from "./pages/components/ChatBox.jsx";
 import Courts from "./pages/courts/Courts.jsx";
@@ -57,6 +58,7 @@ export default function Web() {
       <Route path="/cart" element={<Cart />} />
       <Route path="/checkout" element={<Checkout />} />
       <Route path="/orders" element={<Orders />} />
+      <Route path="/order-tracking" element={<OrderTracking />} />
       <Route path="/payment-result" element={<PaymentResult />} />
       <Route path="/chat" element={<Chatbox />} />
 

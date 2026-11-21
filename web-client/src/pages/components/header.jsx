@@ -7,6 +7,12 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import UserDropdown from "./userDropdown.jsx";
 import CartButton from "./CartButton.jsx";
 import LoginModal from "./loginModal.jsx";
+import {
+  HeaderLiveSearch,
+  HeaderMegaMenu,
+  HeaderStoreSelector,
+  HeaderTrackOrderButton,
+} from "./HeaderCommerceTools.jsx";
 
 import { getLanguage, setLanguage, t } from "../../i18n";
 
@@ -234,6 +240,26 @@ export default function Header() {
      ========================================================== */
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMegaOpen, setIsMegaOpen] = useState(false);
+  const megaCloseTimerRef = useRef(null);
+
+  const openMegaMenu = useCallback(() => {
+    if (megaCloseTimerRef.current) {
+      window.clearTimeout(megaCloseTimerRef.current);
+      megaCloseTimerRef.current = null;
+    }
+    setIsMegaOpen(true);
+  }, []);
+
+  const scheduleCloseMegaMenu = useCallback(() => {
+    if (megaCloseTimerRef.current) {
+      window.clearTimeout(megaCloseTimerRef.current);
+    }
+    megaCloseTimerRef.current = window.setTimeout(() => {
+      setIsMegaOpen(false);
+      megaCloseTimerRef.current = null;
+    }, 180);
+  }, []);
 
   /* ==========================================================
      USER
@@ -832,26 +858,65 @@ export default function Header() {
               aria-hidden="true"
             />
 
-            {visibleNavItems.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.end === true}
-                className={({ isActive }) =>
-                  ["zosan-nav-link", isActive ? "is-active" : ""]
-                    .filter(Boolean)
-                    .join(" ")
-                }
-                onMouseEnter={(event) => moveIndicator(event.currentTarget)}
-                onFocus={(event) => moveIndicator(event.currentTarget)}
-                onMouseLeave={updateIndicator}
-                onBlur={updateIndicator}
-              >
-                <span className="zosan-nav-link-text">
-                  {getNavigationLabel(item, language)}
-                </span>
-              </NavLink>
-            ))}
+            {visibleNavItems.map((item) => {
+              const isProductsNav = item.path === "/products";
+              if (isProductsNav) {
+                return (
+                  <div
+                    key={item.path}
+                    className="zosan-nav-item-wrap"
+                    onMouseEnter={openMegaMenu}
+                    onMouseLeave={scheduleCloseMegaMenu}
+                  >
+                    <NavLink
+                      to={item.path}
+                      end={item.end === true}
+                      className={({ isActive }) =>
+                        ["zosan-nav-link", isActive ? "is-active" : ""]
+                          .filter(Boolean)
+                          .join(" ")
+                      }
+                      onMouseEnter={(event) => moveIndicator(event.currentTarget)}
+                      onFocus={(event) => {
+                        moveIndicator(event.currentTarget);
+                        openMegaMenu();
+                      }}
+                      onMouseLeave={updateIndicator}
+                      onBlur={updateIndicator}
+                      onClick={() => setIsMegaOpen(false)}
+                    >
+                      <span className="zosan-nav-link-text">
+                        {getNavigationLabel(item, language)}
+                      </span>
+                    </NavLink>
+                    <HeaderMegaMenu
+                      open={isMegaOpen}
+                      onClose={() => setIsMegaOpen(false)}
+                    />
+                  </div>
+                );
+              }
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  end={item.end === true}
+                  className={({ isActive }) =>
+                    ["zosan-nav-link", isActive ? "is-active" : ""]
+                      .filter(Boolean)
+                      .join(" ")
+                  }
+                  onMouseEnter={(event) => moveIndicator(event.currentTarget)}
+                  onFocus={(event) => moveIndicator(event.currentTarget)}
+                  onMouseLeave={updateIndicator}
+                  onBlur={updateIndicator}
+                >
+                  <span className="zosan-nav-link-text">
+                    {getNavigationLabel(item, language)}
+                  </span>
+                </NavLink>
+              );
+            })}
           </nav>
 
           {/* ================================================
@@ -859,6 +924,10 @@ export default function Header() {
           ================================================= */}
 
           <div className="zosan-header-actions">
+            <HeaderStoreSelector />
+            <HeaderLiveSearch language={language} />
+            <HeaderTrackOrderButton language={language} />
+
             {/* LANGUAGE */}
 
             <button

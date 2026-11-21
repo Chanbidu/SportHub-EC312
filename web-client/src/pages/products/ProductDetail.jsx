@@ -24,6 +24,11 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import ChatBox from "../components/ChatBox.jsx";
+import ProductO2OExtras from "./components/ProductO2OExtras.jsx";
+import ProductConversionSuite from "./components/ProductConversionSuite.jsx";
+import ProductProInsights from "./components/ProductProInsights.jsx";
+import ProductReviewsSection from "./components/ProductReviewsSection.jsx";
+import { recordRecentlyViewed } from "./components/ProductsTopBrandsAndRecent.jsx";
 import "./style/productDetail.css";
 
 /* ============================================================
@@ -1243,7 +1248,10 @@ export default function ProductDetail() {
 
   useEffect(() => {
     document.title = productName ? `${productName} - SportHub` : "SportHub";
-  }, [productName]);
+    if (product) {
+      recordRecentlyViewed(product);
+    }
+  }, [productName, product]);
 
   /* ==========================================================
      RENDER LOADING
@@ -1775,6 +1783,8 @@ export default function ProductDetail() {
                 </button>
               </div>
 
+              <ProductO2OExtras product={product} />
+
               {/* =================================================
                   BENEFITS
               ================================================= */}
@@ -1978,6 +1988,15 @@ export default function ProductDetail() {
                 </a>
               </div>
             )}
+
+            <ProductConversionSuite
+              product={product}
+              currentPrice={selectedVariant?.price ?? product?.base_price ?? 0}
+            />
+
+            <ProductProInsights product={product} />
+
+            <ProductReviewsSection productSlug={product?.product_slug || slug} />
           </section>
         </div>
       </main>

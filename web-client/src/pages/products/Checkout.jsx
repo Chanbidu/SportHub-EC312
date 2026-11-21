@@ -1,16 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, ArrowLeft, Check, CreditCard, Package, RefreshCw, ShieldCheck, ShoppingBag, Truck, Tag, ChevronRight } from "lucide-react";
+import { AlertCircle, ArrowLeft, BookmarkPlus, Check, CreditCard, FileText, MapPin, Package, RefreshCw, ShieldCheck, ShoppingBag, Store, Tag, Trash2, Truck, ChevronRight } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import ChatBox from "../components/ChatBox.jsx";
 import "./style/checkout.css";
+import "./style/checkout-phase4.css";
 
 import PaymentInstructions, { openVnpay } from "./components/PaymentInstructions.jsx";
 import { prefillShippingProfile } from './checkout-profile.js';
+import { getSelectedStore } from "../components/HeaderCommerceTools.jsx";
 
 const API_BASE = "/api";
 const CART_EVENT = "zosan-cart-change";
+const SERVICE_STORAGE_KEY = "zosan_checkout_service_note";
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -56,6 +59,81 @@ export default function Checkout() {
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponValidating, setCouponValidating] = useState(false);
   const [couponMessage, setCouponMessage] = useState({ type: "", text: "" });
+  const [availableCoupons, setAvailableCoupons] = useState([]);
+
+  // Phase 4: O2O Fulfillment, Shipping Methods, Saved Addresses & VAT
+  const [fulfillmentMode, setFulfillmentMode] = useState("delivery"); // 'delivery' | 'pickup'
+  const [shippingMethods, setShippingMethods] = useState([]);
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState(1000000);
+  const [selectedShippingCode, setSelectedShippingCode] = useState("standard");
+  const [pickupLocations, setPickupLocations] = useState([]);
+  const [selectedPickupId, setSelectedPickupId] = useState(() => {
+    const st = getSelectedStore();
+    return st?.location_id || null;
+  });
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [needVat, setNeedVat] = useState(false);
+  const [vatInfo, setVatInfo] = useState({ company: "", taxCode: "", email: "" });
+
+  // Load shipping methods, available vouchers, saved addresses & O2O service note
+  useEffect(() => {
+    let active = true;
+
+    try {
+      const savedService = localStorage.getItem(SERVICE_STORAGE_KEY);
+      if (savedService) {
+        setShippingInfo((prev) =>
+          prev.notes ? prev : { ...prev, notes: savedService },
+        );
+      }
+    } catch {
+      // ignore
+    }
+
+    fetch(`${API_BASE}/shipping-methods`, { credentials: "include", headers: { Accept: "application/json" } })
+      .then((r) => r.json())
+      .then((payload) => {
+        if (!active || !payload?.success || !payload?.data) return;
+        const methods = Array.isArray(payload.data.shipping_methods) ? payload.data.shipping_methods : [];
+        const locs = Array.isArray(payload.data.pickup_locations)
+          ? payload.data.pickup_locations.filter((l) => l.address)
+          : [];
+        setShippingMethods(methods);
+        if (payload.data.free_shipping_threshold) {
+          setFreeShippingThreshold(Number(payload.data.free_shipping_threshold));
+        }
+        if (locs.length > 0) {
+          setPickupLocations(locs);
+          setSelectedPickupId((cur) =>
+            locs.some((l) => l.location_id === cur) ? cur : locs[0].location_id,
+          );
+        }
+      })
+      .catch(() => {});
+
+    fetch(`${API_BASE}/coupons/available`, { credentials: "include", headers: { Accept: "application/json" } })
+      .then((r) => r.json())
+      .then((payload) => {
+        if (active && payload?.success && Array.isArray(payload?.data?.coupons)) {
+          setAvailableCoupons(payload.data.coupons);
+        }
+      })
+      .catch(() => {});
+
+    fetch(`${API_BASE}/addresses`, { credentials: "include", headers: { Accept: "application/json" } })
+      .then((r) => r.json())
+      .then((payload) => {
+        if (active && payload?.success && Array.isArray(payload?.data?.addresses)) {
+          setSavedAddresses(payload.data.addresses);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Load user profile & cart
   useEffect(() => {
@@ -146,11 +224,11 @@ export default function Checkout() {
     setShippingInfo((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Validate & apply coupon
-  const handleApplyCoupon = async (e) => {
-    e.preventDefault();
-    if (!couponInput.trim()) return;
-
+  // Validate & apply coupon (supports explicit code from 1-click Voucher Picker)
+  const applyCouponCode = async (rawCode) => {
+    const code = String(rawCode ?? couponInput).trim().toUpperCase();
+    if (!code) return;
+    setCouponInput(code);
     setCouponValidating(true);
     setCouponMessage({ type: "", text: "" });
 
@@ -163,7 +241,7 @@ export default function Checkout() {
           Accept: "application/json",
         },
         body: JSON.stringify({
-          coupon_code: couponInput.trim(),
+          coupon_code: code,
           subtotal: subtotal,
         }),
       });
@@ -192,18 +270,101 @@ export default function Checkout() {
     }
   };
 
+  const handleApplyCoupon = async (e) => {
+    e.preventDefault();
+    await applyCouponCode(couponInput);
+  };
+
+  const handleSaveCurrentAddress = async () => {
+    if (
+      !shippingInfo.recipient_name.trim() ||
+      !shippingInfo.phone.trim() ||
+      !shippingInfo.address_line.trim() ||
+      !shippingInfo.province.trim()
+    ) {
+      setError("Vui lòng điền đủ Họ tên, SĐT, Địa chỉ và Tỉnh/Thành trước khi lưu vào sổ địa chỉ.");
+      return;
+    }
+    setSavingAddress(true);
+    try {
+      const res = await fetch(`${API_BASE}/addresses`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          recipient_name: shippingInfo.recipient_name.trim(),
+          phone_number: shippingInfo.phone.trim(),
+          address_line: shippingInfo.address_line.trim(),
+          ward: shippingInfo.ward.trim(),
+          district: shippingInfo.district.trim(),
+          province: shippingInfo.province.trim(),
+          address_label: "Địa chỉ giao hàng",
+        }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (res.ok && payload?.success) {
+        const listRes = await fetch(`${API_BASE}/addresses`, { credentials: "include", headers: { Accept: "application/json" } });
+        const listData = await listRes.json().catch(() => null);
+        if (listData?.success && Array.isArray(listData?.data?.addresses)) {
+          setSavedAddresses(listData.data.addresses);
+        }
+      }
+    } catch {
+      // ignore
+    } finally {
+      setSavingAddress(false);
+    }
+  };
+
+  const handleDeleteAddress = async (addressId, e) => {
+    e.stopPropagation();
+    try {
+      await fetch(`${API_BASE}/addresses/${addressId}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      setSavedAddresses((prev) => prev.filter((a) => a.address_id !== addressId));
+    } catch {
+      // ignore
+    }
+  };
+
   const handleRemoveCoupon = () => {
     setAppliedCoupon(null);
     setCouponInput("");
     setCouponMessage({ type: "", text: "" });
   };
 
-  // Calculate totals
+  // Calculate shipping & totals
+  const deliveryMethods = shippingMethods.filter((m) => m.method_code !== "store_pickup");
+  const pickupMethod = shippingMethods.find((m) => m.method_code === "store_pickup") || null;
+  const activeMethod =
+    fulfillmentMode === "pickup"
+      ? pickupMethod
+      : deliveryMethods.find((m) => m.method_code === selectedShippingCode) ||
+        deliveryMethods[0] ||
+        null;
+  const activePickupStore =
+    pickupLocations.find((l) => l.location_id === selectedPickupId) ||
+    pickupLocations[0] ||
+    null;
+
+  const computeMethodFee = (method) => {
+    if (!method || method.method_code === "store_pickup") return 0;
+    const base = Number(method.base_fee || 0);
+    if (method.method_code === "standard" && subtotal >= freeShippingThreshold) {
+      return 0;
+    }
+    return Math.max(0, base);
+  };
+
   const discountAmount = appliedCoupon
     ? Number(appliedCoupon.discount_amount)
     : 0;
-  const shippingFee = 0; // Free shipping default
+  const shippingFee = computeMethodFee(activeMethod);
   const totalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
+  const freeshipRemaining = Math.max(0, freeShippingThreshold - subtotal);
+  const freeshipPercent = Math.min(100, Math.round((subtotal / Math.max(1, freeShippingThreshold)) * 100));
 
   // Submit Order
   const handleSubmitOrder = async (e) => {
@@ -212,14 +373,16 @@ export default function Checkout() {
     setError("");
 
     // Validate inputs
+    const isPickup = fulfillmentMode === "pickup";
     if (
       !shippingInfo.recipient_name.trim() ||
       !shippingInfo.phone.trim() ||
-      !shippingInfo.address_line.trim() ||
-      !shippingInfo.province.trim()
+      (!isPickup && (!shippingInfo.address_line.trim() || !shippingInfo.province.trim()))
     ) {
       setError(
-        "Vui lòng điền đầy đủ họ tên, số điện thoại, địa chỉ và tỉnh/thành phố.",
+        isPickup
+          ? "Vui lòng điền họ tên và số điện thoại người đến nhận hàng tại cửa hàng."
+          : "Vui lòng điền đầy đủ họ tên, số điện thoại, địa chỉ và tỉnh/thành phố.",
       );
       return;
     }
@@ -236,20 +399,42 @@ export default function Checkout() {
             .filter((id) => Number.isInteger(id) && id > 0)
         : cartItems.map(item => Number(item.cart_item_id || item.id));
 
+      const noteParts = [];
+      if (shippingInfo.notes.trim()) noteParts.push(shippingInfo.notes.trim());
+      if (isPickup && activePickupStore) {
+        noteParts.push(`[O2O Nhận tại sân 2H] ${activePickupStore.location_name}`);
+      }
+      if (needVat && (vatInfo.company.trim() || vatInfo.taxCode.trim())) {
+        noteParts.push(
+          `[Xuất VAT] ${vatInfo.company.trim()} | MST: ${vatInfo.taxCode.trim()} | Email: ${vatInfo.email.trim()}`,
+        );
+      }
+
+      const resolvedAddressLine = isPickup
+        ? `Nhận tại: ${activePickupStore?.location_name || "Cửa hàng SportHub"} (${activePickupStore?.address || ""})`
+        : shippingInfo.address_line.trim();
+      const resolvedProvince = isPickup
+        ? (activePickupStore?.address?.includes("Hà Nội") ? "Hà Nội" : "TP. Hồ Chí Minh")
+        : shippingInfo.province.trim();
+
       const orderPayload = {
         cart_item_ids: cartItemIds,
 
         shipping_recipient_name: shippingInfo.recipient_name.trim(),
         shipping_phone: shippingInfo.phone.trim(),
-        shipping_address_line: shippingInfo.address_line.trim(),
-        shipping_ward: shippingInfo.ward.trim(),
-        shipping_district: shippingInfo.district.trim(),
-        shipping_province: shippingInfo.province.trim(),
+        shipping_address_line: resolvedAddressLine,
+        shipping_ward: isPickup ? "" : shippingInfo.ward.trim(),
+        shipping_district: isPickup ? "" : shippingInfo.district.trim(),
+        shipping_province: resolvedProvince,
+
+        shipping_method_id: activeMethod?.shipping_method_id || null,
+        shipping_method_code: isPickup ? "store_pickup" : selectedShippingCode,
+        pickup_location_name: isPickup ? (activePickupStore?.location_name || "") : "",
 
         payment_method: paymentMethod,
 
         coupon_code: appliedCoupon?.coupon_code || null,
-        notes: shippingInfo.notes.trim() || null,
+        notes: noteParts.join(" | ") || null,
       };
 
       // Reuse a key for the same payload; DB cart locks also prevent duplicate
@@ -278,8 +463,9 @@ export default function Checkout() {
 
       const createdOrder = data.data;
 
-      // Thông báo cập nhật giỏ hàng trên toàn app
+      // Thông báo cập nhật giỏ hàng trên toàn app & dọn ghi chú kỹ thuật đã dùng
       window.dispatchEvent(new CustomEvent(CART_EVENT));
+      try { localStorage.removeItem(SERVICE_STORAGE_KEY); } catch {}
 
       setSuccessOrder({ ...createdOrder, status: 'pending', payment_status: createdOrder.payment_status || 'unpaid' });
       checkoutRequest.current = null;
@@ -303,11 +489,24 @@ export default function Checkout() {
           <div className="success-icon"><Check size={42} /></div>
           <span className="zosan-checkout-eyebrow">ĐƠN HÀNG ĐÃ ĐƯỢC TẠO</span>
           <h1>Cảm ơn bạn đã đặt hàng!</h1>
-          <p className="order-number-banner">Mã đơn hàng: <strong>{successOrder.order_number}</strong></p>
+          <p className="order-number-banner">
+            Mã đơn hàng: <strong>{successOrder.order_number}</strong>
+            {successOrder.tracking_number && (
+              <> · Mã vận đơn: <strong>{successOrder.tracking_number}</strong></>
+            )}
+          </p>
           <div className="order-summary-box">
             <div className="summary-row"><span>Tổng tiền</span><strong>{new Intl.NumberFormat('vi-VN').format(successOrder.total_amount)}đ</strong></div>
+            <div className="summary-row"><span>Phí vận chuyển</span><strong>{Number(successOrder.shipping_fee) > 0 ? `${new Intl.NumberFormat('vi-VN').format(successOrder.shipping_fee)}đ` : 'Miễn phí'}</strong></div>
             <div className="summary-row"><span>Người nhận</span><strong>{shippingInfo.recipient_name} · {shippingInfo.phone}</strong></div>
-            <div className="summary-row"><span>Địa chỉ</span><strong>{shippingInfo.address_line}, {shippingInfo.province}</strong></div>
+            <div className="summary-row">
+              <span>{fulfillmentMode === "pickup" ? "Điểm nhận O2O" : "Địa chỉ giao hàng"}</span>
+              <strong>
+                {fulfillmentMode === "pickup"
+                  ? `${activePickupStore?.location_name || "Cửa hàng SportHub"} (${activePickupStore?.address || ""})`
+                  : `${shippingInfo.address_line}, ${shippingInfo.province}`}
+              </strong>
+            </div>
           </div>
           <PaymentInstructions order={successOrder} initialError={paymentError} />
           <div className="success-actions"><Link to="/orders" className="zosan-btn-primary">Xem đơn hàng</Link><Link to="/products" className="zosan-btn-secondary">Tiếp tục mua sắm</Link></div>
@@ -358,13 +557,130 @@ export default function Checkout() {
             >
               {/* Cột trái: Thông tin nhận hàng & Phương thức thanh toán */}
               <div className="checkout-main-column">
-                {/* 1. Thông tin giao hàng */}
+                {/* 1. Hình thức giao nhận O2O & Thông tin người nhận */}
                 <div className="zosan-checkout-card">
                   <div className="card-header">
                     <Truck size={20} className="card-icon" />
-                    <h2>1. Thông tin người nhận &amp; Địa chỉ giao hàng</h2>
+                    <h2>1. Hình thức giao nhận O2O &amp; Thông tin người nhận</h2>
                   </div>
                   <div className="card-body">
+                    {/* O2O Fulfillment Mode Switcher */}
+                    <div className="zosan-fulfillment-tabs" role="tablist">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={fulfillmentMode === "delivery"}
+                        className={`zosan-fulfillment-tab ${fulfillmentMode === "delivery" ? "is-active" : ""}`}
+                        onClick={() => setFulfillmentMode("delivery")}
+                      >
+                        <Truck size={20} />
+                        <div>
+                          <strong>Giao hàng tận nơi</strong>
+                          <span>Tiêu chuẩn / Nhanh 24H / Hỏa tốc 2H</span>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={fulfillmentMode === "pickup"}
+                        className={`zosan-fulfillment-tab ${fulfillmentMode === "pickup" ? "is-active" : ""}`}
+                        onClick={() => setFulfillmentMode("pickup")}
+                      >
+                        <Store size={20} />
+                        <div>
+                          <strong>Nhận tại Cụm sân / Store (0đ)</strong>
+                          <span>Click &amp; Collect • Giữ hàng sau 30p – 2H</span>
+                        </div>
+                      </button>
+                    </div>
+
+                    {/* O2O Pickup Store Grid */}
+                    {fulfillmentMode === "pickup" && (
+                      <div className="zosan-pickup-grid">
+                        {pickupLocations.map((loc) => {
+                          const active = loc.location_id === activePickupStore?.location_id;
+                          return (
+                            <button
+                              key={loc.location_id}
+                              type="button"
+                              className={`zosan-pickup-card ${active ? "is-active" : ""}`}
+                              onClick={() => setSelectedPickupId(loc.location_id)}
+                            >
+                              <MapPin size={16} style={{ color: active ? "#16a34a" : "#0284c7", flexShrink: 0, marginTop: 2 }} />
+                              <div>
+                                <strong>{loc.location_name}</strong>
+                                {loc.address && <small>{loc.address}</small>}
+                                <span className="zosan-pickup-badge">
+                                  ✓ Miễn phí 0đ • Sẵn sàng nhận sau 2H
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Saved Address Book (Delivery Mode) */}
+                    {fulfillmentMode === "delivery" && (
+                      <div className="zosan-saved-addresses">
+                        <div className="zosan-saved-addr-head">
+                          <span>
+                            <MapPin size={14} /> Sổ địa chỉ đã lưu ({savedAddresses.length})
+                          </span>
+                          <button
+                            type="button"
+                            className="zosan-save-addr-btn"
+                            disabled={savingAddress}
+                            onClick={handleSaveCurrentAddress}
+                          >
+                            <BookmarkPlus size={13} />
+                            {savingAddress ? "Đang lưu..." : "Lưu địa chỉ đang nhập"}
+                          </button>
+                        </div>
+
+                        {savedAddresses.length > 0 ? (
+                          <div className="zosan-addr-chip-list">
+                            {savedAddresses.map((addr) => (
+                              <div
+                                key={addr.address_id}
+                                role="button"
+                                tabIndex={0}
+                                className="zosan-addr-chip"
+                                onClick={() =>
+                                  setShippingInfo((prev) => ({
+                                    ...prev,
+                                    recipient_name: addr.recipient_name || prev.recipient_name,
+                                    phone: addr.phone_number || prev.phone,
+                                    address_line: addr.address_line || "",
+                                    ward: addr.ward || "",
+                                    district: addr.district || "",
+                                    province: addr.province || "",
+                                  }))
+                                }
+                              >
+                                <span>
+                                  <strong>{addr.recipient_name}</strong> · {addr.address_line}, {addr.province}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="zosan-addr-chip-del"
+                                  onClick={(e) => handleDeleteAddress(addr.address_id, e)}
+                                  aria-label="Xóa địa chỉ"
+                                >
+                                  <Trash2 size={12} />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <small style={{ color: "var(--chk-muted, #64748b)", fontSize: 12 }}>
+                            Điền địa chỉ bên dưới và bấm &ldquo;Lưu địa chỉ đang nhập&rdquo; để dùng nhanh cho các đơn sau.
+                          </small>
+                        )}
+                      </div>
+                    )}
+
                     <div className="form-grid">
                       <div className="form-group full-width">
                         <label>Họ và tên người nhận *</label>
@@ -390,71 +706,173 @@ export default function Checkout() {
                         />
                       </div>
 
-                      <div className="form-group">
-                        <label>Tỉnh / Thành phố *</label>
-                        <input
-                          type="text"
-                          name="province"
-                          value={shippingInfo.province}
-                          onChange={handleInputChange}
-                          placeholder="Ví dụ: TP. Hồ Chí Minh"
-                          required
-                        />
-                      </div>
+                      {fulfillmentMode === "delivery" && (
+                        <>
+                          <div className="form-group">
+                            <label>Tỉnh / Thành phố *</label>
+                            <input
+                              type="text"
+                              name="province"
+                              value={shippingInfo.province}
+                              onChange={handleInputChange}
+                              placeholder="Ví dụ: TP. Hồ Chí Minh"
+                              required
+                            />
+                          </div>
 
-                      <div className="form-group">
-                        <label>Quận / Huyện</label>
-                        <input
-                          type="text"
-                          name="district"
-                          value={shippingInfo.district}
-                          onChange={handleInputChange}
-                          placeholder="Ví dụ: Quận 1"
-                        />
-                      </div>
+                          <div className="form-group">
+                            <label>Quận / Huyện</label>
+                            <input
+                              type="text"
+                              name="district"
+                              value={shippingInfo.district}
+                              onChange={handleInputChange}
+                              placeholder="Ví dụ: Quận 1"
+                            />
+                          </div>
 
-                      <div className="form-group">
-                        <label>Phường / Xã</label>
-                        <input
-                          type="text"
-                          name="ward"
-                          value={shippingInfo.ward}
-                          onChange={handleInputChange}
-                          placeholder="Ví dụ: Phường Bến Nghé"
-                        />
-                      </div>
+                          <div className="form-group">
+                            <label>Phường / Xã</label>
+                            <input
+                              type="text"
+                              name="ward"
+                              value={shippingInfo.ward}
+                              onChange={handleInputChange}
+                              placeholder="Ví dụ: Phường Bến Nghé"
+                            />
+                          </div>
+
+                          <div className="form-group full-width">
+                            <label>Địa chỉ chi tiết (Số nhà, tên đường) *</label>
+                            <input
+                              type="text"
+                              name="address_line"
+                              value={shippingInfo.address_line}
+                              onChange={handleInputChange}
+                              placeholder="Ví dụ: 123 Lê Lợi, Tòa nhà Bitexco"
+                              required
+                            />
+                          </div>
+                        </>
+                      )}
 
                       <div className="form-group full-width">
-                        <label>Địa chỉ chi tiết (Số nhà, tên đường) *</label>
-                        <input
-                          type="text"
-                          name="address_line"
-                          value={shippingInfo.address_line}
-                          onChange={handleInputChange}
-                          placeholder="Ví dụ: 123 Lê Lợi, Tòa nhà Bitexco"
-                          required
-                        />
-                      </div>
-
-                      <div className="form-group full-width">
-                        <label>Ghi chú đơn hàng (Tùy chọn)</label>
+                        <label>Ghi chú đơn hàng / Yêu cầu đan vợt, dán mặt vợt (Tùy chọn)</label>
                         <textarea
                           name="notes"
                           rows={2}
                           value={shippingInfo.notes}
                           onChange={handleInputChange}
-                          placeholder="Giao vào giờ hành chính, gọi trước khi giao..."
+                          placeholder="Ví dụ: Đan cước 10.5kg, giao giờ hành chính, gọi trước khi giao..."
                         />
                       </div>
+                    </div>
+
+                    {/* VAT Invoice Option */}
+                    <div className="zosan-vat-box">
+                      <label className="zosan-vat-toggle">
+                        <input
+                          type="checkbox"
+                          checked={needVat}
+                          onChange={(e) => setNeedVat(e.target.checked)}
+                        />
+                        <FileText size={15} />
+                        <span>Yêu cầu xuất hóa đơn VAT công ty</span>
+                      </label>
+                      {needVat && (
+                        <div className="zosan-vat-fields">
+                          <input
+                            type="text"
+                            placeholder="Tên công ty / Đơn vị"
+                            value={vatInfo.company}
+                            onChange={(e) => setVatInfo((p) => ({ ...p, company: e.target.value }))}
+                          />
+                          <input
+                            type="text"
+                            placeholder="Mã số thuế (MST)"
+                            value={vatInfo.taxCode}
+                            onChange={(e) => setVatInfo((p) => ({ ...p, taxCode: e.target.value }))}
+                          />
+                          <input
+                            type="email"
+                            placeholder="Email nhận hóa đơn điện tử"
+                            style={{ gridColumn: "1 / -1" }}
+                            value={vatInfo.email}
+                            onChange={(e) => setVatInfo((p) => ({ ...p, email: e.target.value }))}
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                {/* 2. Phương thức thanh toán */}
+                {/* 1B. Gói vận chuyển (khi chọn Giao tận nơi) */}
+                {fulfillmentMode === "delivery" && deliveryMethods.length > 0 && (
+                  <div className="zosan-checkout-card">
+                    <div className="card-header">
+                      <Package size={20} className="card-icon" />
+                      <h2>2. Chọn gói vận chuyển</h2>
+                    </div>
+                    <div className="card-body">
+                      <div className="zosan-freeship-bar">
+                        {freeshipRemaining > 0 ? (
+                          <span>
+                            Mua thêm <strong>{new Intl.NumberFormat("vi-VN").format(freeshipRemaining)}đ</strong> để được{" "}
+                            <strong>Miễn phí vận chuyển Tiêu chuẩn</strong> (áp dụng đơn từ{" "}
+                            {new Intl.NumberFormat("vi-VN").format(freeShippingThreshold)}đ).
+                          </span>
+                        ) : (
+                          <span>
+                            🎉 Đơn hàng của bạn đã đạt <strong>Miễn phí vận chuyển Tiêu chuẩn toàn quốc!</strong>
+                          </span>
+                        )}
+                        <div className="zosan-freeship-track">
+                          <div className="zosan-freeship-fill" style={{ width: `${freeshipPercent}%` }} />
+                        </div>
+                      </div>
+
+                      <div className="zosan-ship-options">
+                        {deliveryMethods.map((m) => {
+                          const fee = computeMethodFee(m);
+                          const isSelected = selectedShippingCode === m.method_code;
+                          return (
+                            <label
+                              key={m.shipping_method_id || m.method_code}
+                              className={`zosan-ship-option ${isSelected ? "is-active" : ""}`}
+                            >
+                              <div className="zosan-ship-option-left">
+                                <input
+                                  type="radio"
+                                  name="shipping_method"
+                                  value={m.method_code}
+                                  checked={isSelected}
+                                  onChange={() => setSelectedShippingCode(m.method_code)}
+                                />
+                                <div>
+                                  <strong>
+                                    {m.method_name} {m.provider_name ? `(${m.provider_name})` : ""}
+                                  </strong>
+                                  <small>{m.description}</small>
+                                </div>
+                              </div>
+                              <span className={`zosan-ship-fee ${fee === 0 ? "is-free" : ""}`}>
+                                {fee === 0
+                                  ? "Miễn phí"
+                                  : `${new Intl.NumberFormat("vi-VN").format(fee)}đ`}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Phương thức thanh toán */}
                 <div className="zosan-checkout-card">
                   <div className="card-header">
                     <CreditCard size={20} className="card-icon" />
-                    <h2>2. Phương thức thanh toán</h2>
+                    <h2>{fulfillmentMode === "delivery" ? "3" : "2"}. Phương thức thanh toán</h2>
                   </div>
                   <div className="card-body">
                     <div className="payment-options">
@@ -633,20 +1051,41 @@ export default function Checkout() {
                     )}
 
                     {!appliedCoupon && (
-                      <div className="quick-coupons">
-                        <span>Gợi ý mã:</span>
-                        {["ZOSAN10", "GIAM50K", "CHAOMUNG"].map((c) => (
-                          <button
-                            type="button"
-                            key={c}
-                            className="quick-coupon-tag"
-                            onClick={() => {
-                              setCouponInput(c);
-                            }}
-                          >
-                            {c}
-                          </button>
-                        ))}
+                      <div className="zosan-voucher-picker">
+                        {(availableCoupons.length > 0
+                          ? availableCoupons
+                          : [
+                              { code: "ZOSAN10", coupon_name: "Giảm 10% (tối đa 200k)", minimum_order_amount: 500000 },
+                              { code: "GIAM50K", coupon_name: "Giảm thẳng 50.000đ", minimum_order_amount: 400000 },
+                              { code: "CHAOMUNG", coupon_name: "Ưu đãi 15% thành viên mới", minimum_order_amount: 300000 },
+                            ]
+                        ).slice(0, 4).map((c) => {
+                          const minOrder = Number(c.minimum_order_amount || 0);
+                          const eligible = subtotal >= minOrder;
+                          return (
+                            <div
+                              key={c.code}
+                              className={`zosan-voucher-pick-row ${!eligible ? "is-ineligible" : ""}`}
+                            >
+                              <div className="zosan-voucher-pick-info">
+                                <strong>{c.code}</strong>
+                                <small>
+                                  {c.coupon_name}
+                                  {!eligible &&
+                                    ` · Mua thêm ${new Intl.NumberFormat("vi-VN").format(minOrder - subtotal)}đ`}
+                                </small>
+                              </div>
+                              <button
+                                type="button"
+                                className="zosan-voucher-pick-btn"
+                                disabled={!eligible || couponValidating}
+                                onClick={() => applyCouponCode(c.code)}
+                              >
+                                {eligible ? "Áp dụng" : "Chưa đủ"}
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
 
@@ -680,8 +1119,15 @@ export default function Checkout() {
                     )}
 
                     <div className="price-row">
-                      <span>Phí vận chuyển</span>
-                      <span>Miễn phí</span>
+                      <span>
+                        Phí vận chuyển
+                        {fulfillmentMode === "pickup" ? " (Nhận tại cụm sân)" : ""}
+                      </span>
+                      <span>
+                        {shippingFee > 0
+                          ? `${new Intl.NumberFormat("vi-VN").format(shippingFee)}đ`
+                          : "Miễn phí"}
+                      </span>
                     </div>
 
                     <div className="price-divider" />

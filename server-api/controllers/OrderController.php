@@ -466,6 +466,39 @@ function placeOrder(): void {
         }
 
         $shippingFee = 0.0;
+        $selectedShippingMethod = null;
+        $shippingMethodCode = strtolower(trim((string)($data['shipping_method_code'] ?? '')));
+        $shippingMethodId = isset($data['shipping_method_id']) ? (int)$data['shipping_method_id'] : 0;
+
+        if ($shippingMethodId > 0 || $shippingMethodCode !== '') {
+            if ($shippingMethodId > 0) {
+                $stmtShip = $pdo->prepare('SELECT * FROM shipping_methods WHERE shipping_method_id = ? AND is_active = 1 LIMIT 1');
+                $stmtShip->execute([$shippingMethodId]);
+            } else {
+                $stmtShip = $pdo->prepare('SELECT * FROM shipping_methods WHERE method_code = ? AND is_active = 1 LIMIT 1');
+                $stmtShip->execute([$shippingMethodCode]);
+            }
+            $selectedShippingMethod = $stmtShip->fetch(PDO::FETCH_ASSOC) ?: null;
+        }
+
+        if ($selectedShippingMethod) {
+            $code = strtolower((string)($selectedShippingMethod['method_code'] ?? 'standard'));
+            $baseFee = (float)($selectedShippingMethod['base_fee'] ?? 0);
+            if ($code === 'store_pickup') {
+                $shippingFee = 0.0;
+            } elseif ($code === 'standard' && $subtotal >= 1000000.0) {
+                $shippingFee = 0.0;
+            } else {
+                $shippingFee = max(0.0, $baseFee);
+            }
+        } elseif ($shippingMethodCode !== '' && $shippingMethodCode !== 'store_pickup') {
+            $fallbackFees = [
+                'standard'    => $subtotal >= 1000000.0 ? 0.0 : 30000.0,
+                'express_24h' => 45000.0,
+                'instant_2h'  => 65000.0,
+            ];
+            $shippingFee = $fallbackFees[$shippingMethodCode] ?? 0.0;
+        }
 
         $totalAmount = max(
             0.0,
@@ -896,11 +929,54 @@ function placeOrder(): void {
         }
 
         /* ====================================================
+           16B. CREATE SHIPMENT & INITIAL TRACKING EVENT
+           ==================================================== */
+        $trackingNumber = null;
+        try {
+            $shipMethodRow = $selectedShippingMethod;
+            if (!$shipMethodRow) {
+                $fallbackMethodStmt = $pdo->query("SELECT * FROM shipping_methods WHERE is_active = 1 ORDER BY shipping_method_id ASC LIMIT 1");
+                $shipMethodRow = $fallbackMethodStmt ? ($fallbackMethodStmt->fetch(PDO::FETCH_ASSOC) ?: null) : null;
+            }
+            if ($shipMethodRow && !empty($shipMethodRow['shipping_method_id'])) {
+                $trackingNumber = 'ZSN-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+                $carrierName = (string)($shipMethodRow['provider_name'] ?: $shipMethodRow['method_name'] ?: 'ZoSan Logistics');
+                $stmtCreateShip = $pdo->prepare("
+                    INSERT INTO shipments (order_id, shipping_method_id, tracking_number, carrier_name, shipping_fee, status)
+                    VALUES (?, ?, ?, ?, ?, 'pending')
+                ");
+                $stmtCreateShip->execute([
+                    $orderId,
+                    (int)$shipMethodRow['shipping_method_id'],
+                    $trackingNumber,
+                    $carrierName,
+                    $shippingFee,
+                ]);
+                $shipmentId = (int)$pdo->lastInsertId();
+
+                $isPickup = strtolower((string)($shipMethodRow['method_code'] ?? '')) === 'store_pickup';
+                $initDesc = $isPickup
+                    ? 'Đơn hàng Click & Collect đã được tiếp nhận — đang chuẩn bị sẵn tại cửa hàng/cụm sân.'
+                    : 'Đơn hàng đã được tiếp nhận — đang chờ xác nhận & đóng gói.';
+                $initLocation = trim((string)($data['pickup_location_name'] ?? '')) ?: 'Trung tâm phân phối ZoSan';
+
+                $stmtInitEvent = $pdo->prepare("
+                    INSERT INTO shipment_tracking_events (shipment_id, status, description, location, event_time)
+                    VALUES (?, 'pending', ?, ?, NOW())
+                ");
+                $stmtInitEvent->execute([$shipmentId, $initDesc, $initLocation]);
+            }
+        } catch (Throwable $shipErr) {
+            error_log('[ZoSan placeOrder shipment] ' . $shipErr->getMessage());
+        }
+
+        /* ====================================================
            17. COMMIT
            ==================================================== */
 
         $responseData = [
             'order_id' => $orderId, 'order_number' => $orderNumber,
+            'tracking_number' => $trackingNumber,
             'subtotal_amount' => $subtotal, 'discount_amount' => $discountAmount,
             'shipping_fee' => $shippingFee, 'total_amount' => $totalAmount,
             'payment_method' => $paymentMethod, 'items' => $orderItemsData,
@@ -916,6 +992,7 @@ function placeOrder(): void {
             [
                 'order_id' => $orderId,
                 'order_number' => $orderNumber,
+                'tracking_number' => $trackingNumber,
                 'subtotal_amount' => $subtotal,
                 'discount_amount' => $discountAmount,
                 'shipping_fee' => $shippingFee,
@@ -1039,6 +1116,48 @@ function getOrderDetail(?int $orderId = null): void {
         $items = $stmtItems->fetchAll(PDO::FETCH_ASSOC);
         
         $order['items'] = $items;
+
+        // Lấy thông tin vận đơn & lịch sử giao nhận (nếu có)
+        $order['shipment'] = null;
+        $order['tracking_events'] = [];
+        $order['return_requests'] = [];
+        try {
+            $stmtShip = $pdo->prepare("
+                SELECT
+                    s.shipment_id, s.tracking_number, s.carrier_name,
+                    s.shipping_fee, s.status, s.shipped_at, s.delivered_at,
+                    sm.method_code, sm.method_name, sm.estimated_days_min, sm.estimated_days_max
+                FROM shipments s
+                LEFT JOIN shipping_methods sm ON sm.shipping_method_id = s.shipping_method_id
+                WHERE s.order_id = ?
+                ORDER BY s.shipment_id DESC
+                LIMIT 1
+            ");
+            $stmtShip->execute([$resolvedId]);
+            $ship = $stmtShip->fetch(PDO::FETCH_ASSOC) ?: null;
+            if ($ship) {
+                $order['shipment'] = $ship;
+                $stmtEv = $pdo->prepare("
+                    SELECT tracking_event_id, status, description, location, event_time
+                    FROM shipment_tracking_events
+                    WHERE shipment_id = ?
+                    ORDER BY event_time DESC, tracking_event_id DESC
+                ");
+                $stmtEv->execute([(int)$ship['shipment_id']]);
+                $order['tracking_events'] = $stmtEv->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            $stmtRet = $pdo->prepare("
+                SELECT return_request_id, request_type, reason_code, reason_description, status, created_at
+                FROM return_requests
+                WHERE order_id = ? AND user_id = ?
+                ORDER BY created_at DESC
+            ");
+            $stmtRet->execute([$resolvedId, $userId]);
+            $order['return_requests'] = $stmtRet->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $extraErr) {
+            error_log('[ZoSan getOrderDetail extra] ' . $extraErr->getMessage());
+        }
         
         jsonResponse(true, 'Lấy chi tiết đơn hàng thành công', $order);
         

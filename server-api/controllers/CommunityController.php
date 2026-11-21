@@ -97,7 +97,7 @@ class CommunityController
         }
     }
 
-    // GET /api/community/posts?page=1&limit=10&category_id=1
+    // GET /api/community/posts?page=1&limit=10&category_id=1&q=...
     public function index(): void
     {
         $page = $this->queryInt('page', 1, 1000000);
@@ -106,6 +106,12 @@ class CommunityController
         $categoryId = isset($_GET['category_id'])
             ? $this->queryInt('category_id', 1, PHP_INT_MAX)
             : null;
+
+        $rawSearch = $_GET['q'] ?? $_GET['search'] ?? '';
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
+        if (mb_strlen($search, 'UTF-8') > 120) {
+            $search = mb_substr($search, 0, 120, 'UTF-8');
+        }
 
         $offset = ($page - 1) * $limit;
 
@@ -116,10 +122,15 @@ class CommunityController
             $where .= ' AND p.category_id = :category_id';
         }
 
+        if ($search !== '') {
+            $where .= ' AND (p.title LIKE :search_title OR p.excerpt LIKE :search_excerpt OR p.content LIKE :search_content OR c.name LIKE :search_cat)';
+        }
+
         try {
             $countStmt = $this->db->prepare(
                 "SELECT COUNT(*)
                  FROM posts p
+                 JOIN post_categories c ON c.id = p.category_id
                  WHERE {$where}"
             );
 
@@ -129,6 +140,14 @@ class CommunityController
                     $categoryId,
                     PDO::PARAM_INT
                 );
+            }
+
+            if ($search !== '') {
+                $like = '%' . $search . '%';
+                $countStmt->bindValue(':search_title', $like, PDO::PARAM_STR);
+                $countStmt->bindValue(':search_excerpt', $like, PDO::PARAM_STR);
+                $countStmt->bindValue(':search_content', $like, PDO::PARAM_STR);
+                $countStmt->bindValue(':search_cat', $like, PDO::PARAM_STR);
             }
 
             $countStmt->execute();
@@ -183,6 +202,14 @@ class CommunityController
                     $categoryId,
                     PDO::PARAM_INT
                 );
+            }
+
+            if ($search !== '') {
+                $like = '%' . $search . '%';
+                $stmt->bindValue(':search_title', $like, PDO::PARAM_STR);
+                $stmt->bindValue(':search_excerpt', $like, PDO::PARAM_STR);
+                $stmt->bindValue(':search_content', $like, PDO::PARAM_STR);
+                $stmt->bindValue(':search_cat', $like, PDO::PARAM_STR);
             }
 
             $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);

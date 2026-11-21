@@ -1,0 +1,715 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * ZoSan - E-Commerce Reference Features Controller
+ *
+ * Cung cấp các API bổ trợ bán hàng O2O (tham chiếu 1:1 từ ShopVNB,
+ * BongBan.vn, Decathlon, FPT Shop, Tmall/JD, Dewu/Poizon):
+ *  - GET  /api/products/filters               (Danh mục & thương hiệu động + điểm O2O)
+ *  - GET  /api/products/{identifier}/reviews  (Danh sách & thống kê đánh giá SP)
+ *  - POST /api/products/{identifier}/reviews  (Gửi đánh giá sản phẩm)
+ *  - GET  /api/shipping-methods               (Gói vận chuyển & điểm Click & Collect O2O)
+ *  - GET  /api/coupons/available              (Kho Voucher đang hoạt động)
+ *  - GET  /api/addresses                      (Sổ địa chỉ giao hàng của user)
+ *  - POST /api/addresses                      (Thêm địa chỉ giao hàng)
+ *  - DELETE /api/addresses/{identifier}       (Xóa địa chỉ giao hàng)
+ *  - GET  /api/orders/track                   (Tra cứu đơn hàng nhanh bằng Mã đơn + SĐT)
+ *  - GET  /api/orders/{identifier}/return-requests (Danh sách yêu cầu đổi trả/bảo hành)
+ *  - POST /api/orders/{identifier}/return-request  (Tạo yêu cầu đổi trả/bảo hành)
+ */
+
+require_once __DIR__ . '/../database/config.php';
+
+class EcommerceFeatureController
+{
+    public const FREE_SHIPPING_THRESHOLD = 1000000.0;
+
+    private PDO $pdo;
+
+    public function __construct()
+    {
+        try {
+            if (class_exists('Database')) {
+                $db = new Database();
+                $this->pdo = $db->getConnection();
+                return;
+            }
+            global $pdo;
+            if ($pdo instanceof PDO) {
+                $this->pdo = $pdo;
+                return;
+            }
+        } catch (Throwable $e) {
+            error_log('[ZoSan EcommerceFeatureController::__construct] ' . $e->getMessage());
+        }
+        $this->send(500, false, 'Không thể kết nối cơ sở dữ liệu.');
+    }
+
+    private function send(int $statusCode, bool $success, string $message, mixed $data = null): void
+    {
+        http_response_code($statusCode);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode([
+            'success' => $success,
+            'message' => $message,
+            'data'    => $data,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
+    private function authUserId(): ?int
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+        if (isset($_SESSION['user_id'])) return (int)$_SESSION['user_id'];
+        if (isset($_SESSION['auth_user_id'])) return (int)$_SESSION['auth_user_id'];
+        if (isset($_SESSION['user']['user_id'])) return (int)$_SESSION['user']['user_id'];
+        return null;
+    }
+
+    private function requireUserId(): int
+    {
+        $userId = $this->authUserId();
+        if (!$userId) {
+            $this->send(401, false, 'Vui lòng đăng nhập để tiếp tục.');
+        }
+        return $userId;
+    }
+
+    private function readJson(): array
+    {
+        $raw = file_get_contents('php://input');
+        $decoded = json_decode($raw ?: '', true);
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    private function resolveProductId(string $identifier): ?int
+    {
+        $identifier = trim($identifier);
+        if ($identifier === '') {
+            return null;
+        }
+        if (ctype_digit($identifier)) {
+            $stmt = $this->pdo->prepare('SELECT product_id FROM products WHERE product_id = ? LIMIT 1');
+            $stmt->execute([(int)$identifier]);
+            $id = $stmt->fetchColumn();
+            if ($id) return (int)$id;
+        }
+        $stmt = $this->pdo->prepare('SELECT product_id FROM products WHERE product_slug = ? LIMIT 1');
+        $stmt->execute([$identifier]);
+        $id = $stmt->fetchColumn();
+        return $id ? (int)$id : null;
+    }
+
+    /* ============================================================
+       1. DYNAMIC PRODUCT FILTERS (CATEGORIES, BRANDS, PICKUP LOCATIONS)
+       ============================================================ */
+
+    public function productFilters(): void
+    {
+        try {
+            $catStmt = $this->pdo->query("
+                SELECT
+                    c.category_id,
+                    c.parent_category_id,
+                    c.category_name,
+                    c.category_slug,
+                    c.sort_order,
+                    COUNT(CASE WHEN p.status = 'active' THEN p.product_id END) AS product_count
+                FROM categories c
+                LEFT JOIN products p ON p.category_id = c.category_id
+                WHERE c.is_active = 1
+                GROUP BY c.category_id
+                ORDER BY c.sort_order ASC, c.category_name ASC
+            ");
+            $categories = $catStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $brandStmt = $this->pdo->query("
+                SELECT
+                    b.brand_id,
+                    b.brand_name,
+                    b.brand_slug,
+                    b.logo_url,
+                    COUNT(CASE WHEN p.status = 'active' THEN p.product_id END) AS product_count
+                FROM brands b
+                LEFT JOIN products p ON p.brand_id = b.brand_id
+                WHERE b.is_active = 1
+                GROUP BY b.brand_id
+                ORDER BY product_count DESC, b.brand_name ASC
+            ");
+            $brands = $brandStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $locStmt = $this->pdo->query("
+                SELECT location_id, location_code, location_name, address
+                FROM inventory_locations
+                WHERE is_active = 1
+                ORDER BY location_id ASC
+            ");
+            $locations = $locStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $this->send(200, true, 'Tải bộ lọc thành công.', [
+                'categories'       => $categories,
+                'brands'           => $brands,
+                'pickup_locations' => $locations,
+            ]);
+        } catch (Throwable $e) {
+            error_log('[ZoSan productFilters] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể tải danh mục bộ lọc.');
+        }
+    }
+
+    /* ============================================================
+       2. PRODUCT REVIEWS (GET / POST)
+       ============================================================ */
+
+    public function listProductReviews(): void
+    {
+        $identifier = (string)($GLOBALS['route_params']['identifier'] ?? '');
+        $productId = $this->resolveProductId($identifier);
+        if (!$productId) {
+            $this->send(404, false, 'Không tìm thấy sản phẩm.');
+        }
+
+        try {
+            $stmt = $this->pdo->prepare("
+                SELECT
+                    r.review_id,
+                    r.product_id,
+                    r.rating,
+                    r.review_title,
+                    r.review_content,
+                    r.is_verified_purchase,
+                    r.created_at,
+                    COALESCE(
+                        NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''),
+                        SUBSTRING_INDEX(u.email, '@', 1),
+                        'Khách hàng ZoSan'
+                    ) AS author_name,
+                    u.avatar_url AS author_avatar
+                FROM product_reviews r
+                LEFT JOIN users u ON u.user_id = r.user_id
+                WHERE r.product_id = ?
+                  AND r.review_status = 'approved'
+                ORDER BY r.created_at DESC
+                LIMIT 50
+            ");
+            $stmt->execute([$productId]);
+            $reviews = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $dist = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+            $sum = 0;
+            foreach ($reviews as $rev) {
+                $star = max(1, min(5, (int)$rev['rating']));
+                $dist[$star]++;
+                $sum += $star;
+            }
+            $count = count($reviews);
+            $avg = $count > 0 ? round($sum / $count, 2) : 0.0;
+
+            $this->send(200, true, 'Tải đánh giá thành công.', [
+                'summary' => [
+                    'average_rating' => $avg,
+                    'total_reviews'  => $count,
+                    'distribution'   => $dist,
+                ],
+                'reviews' => $reviews,
+            ]);
+        } catch (Throwable $e) {
+            error_log('[ZoSan listProductReviews] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể tải đánh giá sản phẩm.');
+        }
+    }
+
+    public function createProductReview(): void
+    {
+        $userId = $this->requireUserId();
+        $identifier = (string)($GLOBALS['route_params']['identifier'] ?? '');
+        $productId = $this->resolveProductId($identifier);
+        if (!$productId) {
+            $this->send(404, false, 'Không tìm thấy sản phẩm.');
+        }
+
+        $body = $this->readJson();
+        $rating = (int)($body['rating'] ?? 0);
+        $title = trim((string)($body['review_title'] ?? ''));
+        $content = trim((string)($body['review_content'] ?? ''));
+
+        if ($rating < 1 || $rating > 5) {
+            $this->send(400, false, 'Vui lòng chọn số sao từ 1 đến 5.');
+        }
+        if (mb_strlen($content) < 5) {
+            $this->send(400, false, 'Nội dung đánh giá cần tối thiểu 5 ký tự.');
+        }
+        if (mb_strlen($title) > 255) {
+            $title = mb_substr($title, 0, 255);
+        }
+
+        try {
+            // Kiểm tra khách hàng đã từng mua sản phẩm này chưa
+            $verifiedStmt = $this->pdo->prepare("
+                SELECT oi.order_item_id
+                FROM order_items oi
+                INNER JOIN orders o ON o.order_id = oi.order_id
+                WHERE o.user_id = ?
+                  AND oi.product_id = ?
+                  AND o.status IN ('confirmed', 'processing', 'packing', 'shipping', 'delivered', 'completed')
+                ORDER BY oi.order_item_id DESC
+                LIMIT 1
+            ");
+            $verifiedStmt->execute([$userId, $productId]);
+            $orderItemId = $verifiedStmt->fetchColumn();
+            $isVerified = $orderItemId ? 1 : 0;
+
+            $insertStmt = $this->pdo->prepare("
+                INSERT INTO product_reviews (
+                    product_id, user_id, order_item_id, rating,
+                    review_title, review_content, review_status, is_verified_purchase
+                ) VALUES (?, ?, ?, ?, ?, ?, 'approved', ?)
+            ");
+            $insertStmt->execute([
+                $productId,
+                $userId,
+                $orderItemId ? (int)$orderItemId : null,
+                $rating,
+                $title !== '' ? $title : null,
+                $content,
+                $isVerified,
+            ]);
+            $reviewId = (int)$this->pdo->lastInsertId();
+
+            // Cập nhật lại rating_average & review_count trên bảng products
+            $aggStmt = $this->pdo->prepare("
+                UPDATE products p
+                SET
+                    p.rating_average = (
+                        SELECT COALESCE(ROUND(AVG(r.rating), 2), 0)
+                        FROM product_reviews r
+                        WHERE r.product_id = p.product_id AND r.review_status = 'approved'
+                    ),
+                    p.review_count = (
+                        SELECT COUNT(*)
+                        FROM product_reviews r
+                        WHERE r.product_id = p.product_id AND r.review_status = 'approved'
+                    )
+                WHERE p.product_id = ?
+            ");
+            $aggStmt->execute([$productId]);
+
+            $this->send(201, true, 'Cảm ơn bạn đã gửi đánh giá!', [
+                'review_id'            => $reviewId,
+                'is_verified_purchase' => (bool)$isVerified,
+            ]);
+        } catch (Throwable $e) {
+            error_log('[ZoSan createProductReview] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể gửi đánh giá lúc này.');
+        }
+    }
+
+    /* ============================================================
+       3. SHIPPING METHODS & O2O PICKUP LOCATIONS
+       ============================================================ */
+
+    public function shippingMethods(): void
+    {
+        try {
+            $stmt = $this->pdo->query("
+                SELECT
+                    shipping_method_id,
+                    method_code,
+                    method_name,
+                    description,
+                    provider_name,
+                    base_fee,
+                    estimated_days_min,
+                    estimated_days_max
+                FROM shipping_methods
+                WHERE is_active = 1
+                ORDER BY shipping_method_id ASC
+            ");
+            $methods = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            if (empty($methods)) {
+                $methods = [
+                    [
+                        'shipping_method_id' => 1,
+                        'method_code'        => 'standard',
+                        'method_name'        => 'Giao hàng tiêu chuẩn',
+                        'description'        => 'Giao toàn quốc 2–4 ngày. Miễn phí cho đơn từ 1.000.000đ.',
+                        'provider_name'      => 'GHN / GHTK',
+                        'base_fee'           => '30000.00',
+                        'estimated_days_min' => 2,
+                        'estimated_days_max' => 4,
+                    ],
+                    [
+                        'shipping_method_id' => 2,
+                        'method_code'        => 'express_24h',
+                        'method_name'        => 'Giao hàng nhanh 24H',
+                        'description'        => 'Ưu tiên giao trong 24 giờ tại khu vực nội thành.',
+                        'provider_name'      => 'ZoSan Express',
+                        'base_fee'           => '45000.00',
+                        'estimated_days_min' => 1,
+                        'estimated_days_max' => 1,
+                    ],
+                    [
+                        'shipping_method_id' => 3,
+                        'method_code'        => 'instant_2h',
+                        'method_name'        => 'Giao hỏa tốc 2H nội thành',
+                        'description'        => 'Nhận hàng siêu tốc trong 2 giờ (hỗ trợ đan vợt trước khi giao).',
+                        'provider_name'      => 'GrabExpress / Ahamove',
+                        'base_fee'           => '65000.00',
+                        'estimated_days_min' => 0,
+                        'estimated_days_max' => 1,
+                    ],
+                    [
+                        'shipping_method_id' => 4,
+                        'method_code'        => 'store_pickup',
+                        'method_name'        => 'Nhận tại Cửa hàng / Cụm sân ZoSan (O2O)',
+                        'description'        => 'Miễn phí 0đ — Giữ hàng sẵn sau 30 phút – 2 giờ.',
+                        'provider_name'      => 'ZoSan O2O Store',
+                        'base_fee'           => '0.00',
+                        'estimated_days_min' => 0,
+                        'estimated_days_max' => 1,
+                    ],
+                ];
+            }
+
+            $locStmt = $this->pdo->query("
+                SELECT location_id, location_code, location_name, address
+                FROM inventory_locations
+                WHERE is_active = 1
+                ORDER BY location_id ASC
+            ");
+            $pickupLocations = $locStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $this->send(200, true, 'Tải phương thức giao nhận thành công.', [
+                'free_shipping_threshold' => self::FREE_SHIPPING_THRESHOLD,
+                'shipping_methods'        => $methods,
+                'pickup_locations'        => $pickupLocations,
+            ]);
+        } catch (Throwable $e) {
+            error_log('[ZoSan shippingMethods] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể tải danh sách vận chuyển.');
+        }
+    }
+
+    /* ============================================================
+       4. AVAILABLE COUPONS (VOUCHER CENTER)
+       ============================================================ */
+
+    public function availableCoupons(): void
+    {
+        try {
+            $now = date('Y-m-d H:i:s');
+            $stmt = $this->pdo->prepare("
+                SELECT
+                    coupon_id,
+                    code,
+                    coupon_name,
+                    description,
+                    discount_type,
+                    discount_value,
+                    maximum_discount,
+                    minimum_order_amount,
+                    usage_limit,
+                    used_count,
+                    expires_at
+                FROM coupons
+                WHERE is_active = 1
+                  AND (starts_at IS NULL OR starts_at <= ?)
+                  AND (expires_at IS NULL OR expires_at >= ?)
+                  AND (usage_limit IS NULL OR used_count < usage_limit)
+                ORDER BY minimum_order_amount ASC, coupon_id DESC
+                LIMIT 20
+            ");
+            $stmt->execute([$now, $now]);
+            $coupons = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $this->send(200, true, 'Tải kho voucher thành công.', [
+                'coupons' => $coupons,
+            ]);
+        } catch (Throwable $e) {
+            error_log('[ZoSan availableCoupons] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể tải danh sách mã giảm giá.');
+        }
+    }
+
+    /* ============================================================
+       5. USER ADDRESSES BOOK
+       ============================================================ */
+
+    public function listAddresses(): void
+    {
+        $userId = $this->requireUserId();
+        try {
+            $stmt = $this->pdo->prepare("
+                SELECT
+                    address_id, recipient_name, phone_number,
+                    address_line, ward, district, province,
+                    address_label, is_default
+                FROM user_addresses
+                WHERE user_id = ?
+                ORDER BY is_default DESC, address_id DESC
+            ");
+            $stmt->execute([$userId]);
+            $this->send(200, true, 'Tải sổ địa chỉ thành công.', [
+                'addresses' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+            ]);
+        } catch (Throwable $e) {
+            error_log('[ZoSan listAddresses] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể tải sổ địa chỉ.');
+        }
+    }
+
+    public function createAddress(): void
+    {
+        $userId = $this->requireUserId();
+        $body = $this->readJson();
+
+        $recipient = trim((string)($body['recipient_name'] ?? ''));
+        $phone = trim((string)($body['phone_number'] ?? $body['phone'] ?? ''));
+        $line = trim((string)($body['address_line'] ?? ''));
+        $ward = trim((string)($body['ward'] ?? ''));
+        $district = trim((string)($body['district'] ?? ''));
+        $province = trim((string)($body['province'] ?? ''));
+        $label = trim((string)($body['address_label'] ?? 'Nhà riêng'));
+        $isDefault = !empty($body['is_default']) ? 1 : 0;
+
+        if ($recipient === '' || $phone === '' || $line === '' || $province === '') {
+            $this->send(400, false, 'Vui lòng điền đầy đủ họ tên, số điện thoại, địa chỉ và tỉnh/thành phố.');
+        }
+
+        try {
+            if ($isDefault) {
+                $reset = $this->pdo->prepare('UPDATE user_addresses SET is_default = 0 WHERE user_id = ?');
+                $reset->execute([$userId]);
+            }
+
+            $stmt = $this->pdo->prepare("
+                INSERT INTO user_addresses (
+                    user_id, recipient_name, phone_number,
+                    address_line, ward, district, province,
+                    address_label, is_default
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ");
+            $stmt->execute([
+                $userId, $recipient, $phone, $line,
+                $ward !== '' ? $ward : null,
+                $district !== '' ? $district : null,
+                $province,
+                $label !== '' ? $label : 'Nhà riêng',
+                $isDefault,
+            ]);
+
+            $this->send(201, true, 'Đã lưu địa chỉ giao hàng.', [
+                'address_id' => (int)$this->pdo->lastInsertId(),
+            ]);
+        } catch (Throwable $e) {
+            error_log('[ZoSan createAddress] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể lưu địa chỉ.');
+        }
+    }
+
+    public function deleteAddress(): void
+    {
+        $userId = $this->requireUserId();
+        $addressId = (int)($GLOBALS['route_params']['identifier'] ?? 0);
+        if ($addressId <= 0) {
+            $this->send(400, false, 'Mã địa chỉ không hợp lệ.');
+        }
+
+        try {
+            $stmt = $this->pdo->prepare('DELETE FROM user_addresses WHERE address_id = ? AND user_id = ?');
+            $stmt->execute([$addressId, $userId]);
+            $this->send(200, true, 'Đã xóa địa chỉ.');
+        } catch (Throwable $e) {
+            error_log('[ZoSan deleteAddress] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể xóa địa chỉ.');
+        }
+    }
+
+    /* ============================================================
+       6. PUBLIC ORDER TRACKING (FPT SHOP / SHOPVNB STYLE)
+       ============================================================ */
+
+    public function trackOrder(): void
+    {
+        $orderNumber = ltrim(trim((string)($_GET['order_number'] ?? '')), '#');
+        $phone = preg_replace('/\D+/', '', (string)($_GET['phone'] ?? ''));
+
+        if ($orderNumber === '' || strlen($phone) < 8) {
+            $this->send(400, false, 'Vui lòng nhập đầy đủ Mã đơn hàng (hoặc Mã vận đơn) và Số điện thoại đặt hàng.');
+        }
+
+        try {
+            $stmt = $this->pdo->prepare("
+                SELECT
+                    o.order_id, o.order_number, o.status, o.payment_status, o.payment_method,
+                    o.subtotal_amount, o.discount_amount, o.shipping_fee, o.total_amount,
+                    o.shipping_recipient_name, o.shipping_phone, o.shipping_province,
+                    o.notes, o.created_at, o.updated_at
+                FROM orders o
+                LEFT JOIN shipments s ON s.order_id = o.order_id
+                WHERE o.order_number = ? OR s.tracking_number = ?
+                LIMIT 1
+            ");
+            $stmt->execute([$orderNumber, $orderNumber]);
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$order) {
+                $this->send(404, false, 'Không tìm thấy đơn hàng với mã này.');
+            }
+
+            $storedPhone = preg_replace('/\D+/', '', (string)($order['shipping_phone'] ?? ''));
+            if ($storedPhone === '' || substr($storedPhone, -8) !== substr($phone, -8)) {
+                $this->send(404, false, 'Số điện thoại không khớp với mã đơn hàng.');
+            }
+
+            // Lấy danh sách sản phẩm rút gọn
+            $itemStmt = $this->pdo->prepare("
+                SELECT order_item_id, product_name, variant_name, quantity, unit_price, total_amount
+                FROM order_items
+                WHERE order_id = ?
+            ");
+            $itemStmt->execute([(int)$order['order_id']]);
+            $items = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Lấy thông tin vận đơn & timeline
+            $shipment = null;
+            $events = [];
+            $shipStmt = $this->pdo->prepare("
+                SELECT
+                    s.shipment_id, s.tracking_number, s.carrier_name,
+                    s.shipping_fee, s.status, s.shipped_at, s.delivered_at,
+                    sm.method_code, sm.method_name, sm.estimated_days_min, sm.estimated_days_max
+                FROM shipments s
+                LEFT JOIN shipping_methods sm ON sm.shipping_method_id = s.shipping_method_id
+                WHERE s.order_id = ?
+                ORDER BY s.shipment_id DESC
+                LIMIT 1
+            ");
+            $shipStmt->execute([(int)$order['order_id']]);
+            $shipment = $shipStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
+            if ($shipment) {
+                $evStmt = $this->pdo->prepare("
+                    SELECT tracking_event_id, status, description, location, event_time
+                    FROM shipment_tracking_events
+                    WHERE shipment_id = ?
+                    ORDER BY event_time DESC, tracking_event_id DESC
+                ");
+                $evStmt->execute([(int)$shipment['shipment_id']]);
+                $events = $evStmt->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            // Ẩn bớt số điện thoại để bảo vệ quyền riêng tư khi tra cứu công khai
+            $maskedPhone = strlen($storedPhone) >= 6
+                ? substr($storedPhone, 0, 3) . '****' . substr($storedPhone, -3)
+                : '****';
+
+            $this->send(200, true, 'Tra cứu đơn hàng thành công.', [
+                'order' => [
+                    'order_id'                => (int)$order['order_id'],
+                    'order_number'            => $order['order_number'],
+                    'status'                  => $order['status'],
+                    'payment_status'          => $order['payment_status'],
+                    'payment_method'          => $order['payment_method'],
+                    'subtotal_amount'         => (float)$order['subtotal_amount'],
+                    'discount_amount'         => (float)$order['discount_amount'],
+                    'shipping_fee'            => (float)$order['shipping_fee'],
+                    'total_amount'            => (float)$order['total_amount'],
+                    'shipping_recipient_name' => $order['shipping_recipient_name'],
+                    'shipping_phone_masked'   => $maskedPhone,
+                    'shipping_province'       => $order['shipping_province'],
+                    'created_at'              => $order['created_at'],
+                    'items'                   => $items,
+                    'shipment'                => $shipment,
+                    'tracking_events'         => $events,
+                ],
+            ]);
+        } catch (Throwable $e) {
+            error_log('[ZoSan trackOrder] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể tra cứu đơn hàng lúc này.');
+        }
+    }
+
+    /* ============================================================
+       7. RETURN / EXCHANGE / WARRANTY REQUESTS
+       ============================================================ */
+
+    public function listReturnRequests(): void
+    {
+        $userId = $this->requireUserId();
+        $orderId = (int)($GLOBALS['route_params']['identifier'] ?? 0);
+        if ($orderId <= 0) {
+            $this->send(400, false, 'Mã đơn hàng không hợp lệ.');
+        }
+
+        try {
+            $stmt = $this->pdo->prepare("
+                SELECT return_request_id, order_id, request_type, reason_code, reason_description, status, created_at
+                FROM return_requests
+                WHERE order_id = ? AND user_id = ?
+                ORDER BY created_at DESC
+            ");
+            $stmt->execute([$orderId, $userId]);
+            $this->send(200, true, 'Tải yêu cầu đổi trả thành công.', [
+                'return_requests' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+            ]);
+        } catch (Throwable $e) {
+            error_log('[ZoSan listReturnRequests] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể tải danh sách đổi trả.');
+        }
+    }
+
+    public function createReturnRequest(): void
+    {
+        $userId = $this->requireUserId();
+        $orderId = (int)($GLOBALS['route_params']['identifier'] ?? 0);
+        if ($orderId <= 0) {
+            $this->send(400, false, 'Mã đơn hàng không hợp lệ.');
+        }
+
+        $body = $this->readJson();
+        $requestType = strtolower(trim((string)($body['request_type'] ?? 'exchange')));
+        $reasonCode = trim((string)($body['reason_code'] ?? 'other'));
+        $reasonDesc = trim((string)($body['reason_description'] ?? ''));
+
+        if (!in_array($requestType, ['return', 'exchange', 'refund'], true)) {
+            $this->send(400, false, 'Loại yêu cầu không hợp lệ (return, exchange, refund).');
+        }
+        if (mb_strlen($reasonDesc) < 10) {
+            $this->send(400, false, 'Vui lòng mô tả lý do đổi trả/bảo hành tối thiểu 10 ký tự.');
+        }
+
+        try {
+            $check = $this->pdo->prepare('SELECT order_id, status FROM orders WHERE order_id = ? AND user_id = ? LIMIT 1');
+            $check->execute([$orderId, $userId]);
+            $order = $check->fetch(PDO::FETCH_ASSOC);
+
+            if (!$order) {
+                $this->send(404, false, 'Không tìm thấy đơn hàng của bạn.');
+            }
+            if (!in_array($order['status'], ['delivered', 'completed', 'shipping'], true)) {
+                $this->send(400, false, 'Chỉ hỗ trợ gửi yêu cầu đổi trả/bảo hành cho đơn đang giao hoặc đã nhận.');
+            }
+
+            $stmt = $this->pdo->prepare("
+                INSERT INTO return_requests (
+                    order_id, user_id, request_type, reason_code, reason_description
+                ) VALUES (?, ?, ?, ?, ?)
+            ");
+            $stmt->execute([$orderId, $userId, $requestType, $reasonCode, $reasonDesc]);
+
+            $this->send(201, true, 'Đã tiếp nhận yêu cầu đổi trả/bảo hành. Bộ phận CSKH ZoSan sẽ liên hệ trong vòng 2 giờ.', [
+                'return_request_id' => (int)$this->pdo->lastInsertId(),
+            ]);
+        } catch (Throwable $e) {
+            error_log('[ZoSan createReturnRequest] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể gửi yêu cầu đổi trả lúc này.');
+        }
+    }
+}

@@ -904,6 +904,54 @@ $router->add(
     ]
 );
 
+$router->add('GET', 'products/filters', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'productFilters',
+]);
+
+$router->add('GET', 'products/{identifier}/reviews', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'listProductReviews',
+]);
+
+$router->add('POST', 'products/{identifier}/reviews', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'createProductReview',
+]);
+
+$router->add('GET', 'shipping-methods', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'shippingMethods',
+]);
+
+$router->add('GET', 'coupons/available', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'availableCoupons',
+]);
+
+$router->add('GET', 'addresses', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'listAddresses',
+]);
+
+$router->add('POST', 'addresses', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'createAddress',
+]);
+
+$router->add('DELETE', 'addresses/{identifier}', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'deleteAddress',
+]);
+
 
 /*
  * GET /api/products/{identifier}
@@ -1344,6 +1392,15 @@ $router->add('GET', 'vnpay/return', [
  * ============================================================ */
 
 /*
+ * POST /api/coupons/validate
+ * Validate a product checkout coupon before order submission.
+ */
+$router->add('POST', 'coupons/validate', [
+    'file' => 'OrderController.php',
+    'func' => 'validateCoupon',
+]);
+
+/*
  * POST /api/orders
  * Đặt mua – tạo đơn hàng từ giỏ hàng
  */
@@ -1359,6 +1416,31 @@ $router->add('POST', 'orders', [
 $router->add('GET', 'orders', [
     'file' => 'OrderController.php',
     'func' => 'getOrders',
+]);
+
+/*
+ * GET /api/orders/track
+ * Tra cứu đơn hàng công khai bằng Mã đơn + SĐT (FPT Shop / ShopVNB style)
+ */
+$router->add('GET', 'orders/track', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'trackOrder',
+]);
+
+/*
+ * GET/POST /api/orders/{identifier}/return-request(s)
+ * Yêu cầu đổi trả / bảo hành sau mua
+ */
+$router->add('GET', 'orders/{identifier}/return-requests', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'listReturnRequests',
+]);
+$router->add('POST', 'orders/{identifier}/return-request', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'createReturnRequest',
 ]);
 
 /*

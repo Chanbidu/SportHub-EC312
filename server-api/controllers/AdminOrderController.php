@@ -324,6 +324,40 @@ final class AdminOrderController
             $params[] = $id;
             $update = $pdo->prepare('UPDATE orders SET ' . implode(', ', $fields) . ' WHERE order_id = ?');
             $update->execute($params);
+
+            // Đồng bộ trạng thái vận đơn & ghi lịch sử tracking_events
+            try {
+                $shipStmt = $pdo->prepare('SELECT shipment_id FROM shipments WHERE order_id = ? ORDER BY shipment_id DESC LIMIT 1');
+                $shipStmt->execute([$id]);
+                $shipmentId = $shipStmt->fetchColumn();
+                if ($shipmentId) {
+                    $shipStatusMap = [
+                        'confirmed'  => 'pending',
+                        'processing' => 'pending',
+                        'packing'    => 'picked_up',
+                        'shipping'   => 'in_transit',
+                        'delivered'  => 'delivered',
+                        'completed'  => 'delivered',
+                    ];
+                    $descMap = [
+                        'confirmed'  => 'Đơn hàng đã được ZoSan xác nhận.',
+                        'processing' => 'Đang chuẩn bị hàng / thực hiện dịch vụ kỹ thuật (đan vợt, dán mặt vợt).',
+                        'packing'    => 'Đơn hàng đã được đóng gói xong và sẵn sàng bàn giao.',
+                        'shipping'   => 'Đơn hàng đã bàn giao cho đơn vị vận chuyển và đang trên đường giao.',
+                        'delivered'  => 'Đơn hàng đã được giao thành công đến người nhận.',
+                        'completed'  => 'Đơn hàng hoàn tất. Cảm ơn bạn đã mua sắm tại ZoSan!',
+                    ];
+                    $newShipStatus = $shipStatusMap[$target] ?? 'pending';
+                    $shipUpdate = $pdo->prepare('UPDATE shipments SET status = ?, shipped_at = CASE WHEN ? = "in_transit" THEN COALESCE(shipped_at, NOW()) ELSE shipped_at END, delivered_at = CASE WHEN ? = "delivered" THEN COALESCE(delivered_at, NOW()) ELSE delivered_at END WHERE shipment_id = ?');
+                    $shipUpdate->execute([$newShipStatus, $newShipStatus, $newShipStatus, (int)$shipmentId]);
+
+                    $evInsert = $pdo->prepare('INSERT INTO shipment_tracking_events (shipment_id, status, description, location, event_time) VALUES (?, ?, ?, ?, NOW())');
+                    $evInsert->execute([(int)$shipmentId, $target, $descMap[$target] ?? ('Cập nhật trạng thái: ' . $target), 'Hệ thống ZoSan O2O']);
+                }
+            } catch (Throwable $shipSyncErr) {
+                error_log('AdminOrderController shipment sync: ' . $shipSyncErr->getMessage());
+            }
+
             $pdo->commit();
             $this->send(200, true, 'Đã cập nhật trạng thái đơn hàng.', [
                 'order_id' => $id, 'from_status' => $expected, 'status' => $target,

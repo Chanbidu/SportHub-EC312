@@ -1496,6 +1496,21 @@ function zosan_list_products(
             'newest'
         );
 
+    $onSale =
+        zosan_request_string(
+            'on_sale'
+        );
+
+    $inStock =
+        zosan_request_string(
+            'in_stock'
+        );
+
+    $minRating =
+        zosan_request_decimal(
+            'min_rating'
+        );
+
     /*
      * ----------------------------------------------------------
      * WHERE
@@ -1560,14 +1575,23 @@ function zosan_list_products(
 
         $where[] = "
             (
-                c.category_slug = :category
+                c.category_slug = :category_slug
                 OR
-                c.category_name = :category
+                c.category_name = :category_name
+                OR
+                c.parent_category_id IN (
+                    SELECT parent_cat.category_id
+                    FROM categories parent_cat
+                    WHERE parent_cat.category_slug = :parent_category_slug
+                       OR parent_cat.category_name = :parent_category_name
+                )
             )
         ";
 
-        $params[':category'] =
-            $category;
+        $params[':category_slug'] = $category;
+        $params[':category_name'] = $category;
+        $params[':parent_category_slug'] = $category;
+        $params[':parent_category_name'] = $category;
     }
 
     /*
@@ -1619,6 +1643,26 @@ function zosan_list_products(
 
         $params[':max_price'] =
             $maxPrice;
+    }
+
+    if ($onSale === '1' || $onSale === 'true') {
+        $where[] = "(p.is_on_sale = 1 OR (p.compare_at_price IS NOT NULL AND p.compare_at_price > p.base_price))";
+    }
+
+    if ($inStock === '1' || $inStock === 'true') {
+        $where[] = "EXISTS (
+            SELECT 1
+            FROM product_variants pv_stk
+            INNER JOIN variant_inventories vi_stk ON vi_stk.variant_id = pv_stk.variant_id
+            WHERE pv_stk.product_id = p.product_id
+              AND pv_stk.is_active = 1
+              AND (vi_stk.quantity - vi_stk.reserved_quantity) > 0
+        )";
+    }
+
+    if ($minRating !== null && $minRating > 0) {
+        $where[] = "p.rating_average >= :min_rating";
+        $params[':min_rating'] = $minRating;
     }
 
     /*

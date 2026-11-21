@@ -43,6 +43,8 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
+require_once __DIR__ . '/../services/ChatAdvisorService.php';
+
 
 /* ============================================================
  * 2. RESPONSE HEADERS
@@ -410,13 +412,16 @@ PROMPT;
  */
 function zosan_chat_build_messages(
     array $history,
-    string $message
+    string $message,
+    ?string $systemPromptOverride = null
 ): array {
     $messages = [];
 
     $messages[] = [
         'role' => 'system',
-        'content' => zosan_chat_system_prompt(),
+        'content' => ($systemPromptOverride !== null && $systemPromptOverride !== '')
+            ? $systemPromptOverride
+            : zosan_chat_system_prompt(),
     ];
 
     foreach ($history as $item) {
@@ -455,8 +460,8 @@ function zosan_chat_call_groq(
     $payload = [
         'model' => $model,
         'messages' => $messages,
-        'temperature' => 0.4,
-        'max_tokens' => 700,
+        'temperature' => 0.45,
+        'max_tokens' => 1024,
         'stream' => false,
     ];
 
@@ -491,6 +496,7 @@ function zosan_chat_call_groq(
             CURLOPT_POST => true,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT => 45,
             CURLOPT_HTTPHEADER => [
@@ -542,6 +548,116 @@ function zosan_chat_call_groq(
     }
 
     return $decoded;
+}
+
+
+/* ============================================================
+ * 11B. GEMINI API CALL (OPTIONAL — WHEN GEMINI_API_KEY IS SET)
+ * ============================================================
+ */
+
+/**
+ * Call Google Gemini GenerateContent API using systemInstruction + multi-turn contents.
+ *
+ * @throws RuntimeException on transport/provider errors.
+ */
+function zosan_chat_call_gemini(
+    string $systemPrompt,
+    array $history,
+    string $message,
+    string $apiKey,
+    string $model = 'gemini-flash-latest'
+): string {
+    if (!function_exists('curl_init')) {
+        throw new RuntimeException('PHP cURL extension chưa được cài đặt.');
+    }
+
+    $contents = [];
+    foreach ($history as $item) {
+        $role = ($item['role'] ?? '') === 'assistant' ? 'model' : 'user';
+        $text = trim((string)($item['content'] ?? ''));
+        if ($text !== '') {
+            $contents[] = [
+                'role' => $role,
+                'parts' => [['text' => $text]],
+            ];
+        }
+    }
+    $contents[] = [
+        'role' => 'user',
+        'parts' => [['text' => $message]],
+    ];
+
+    $generationConfig = [
+        'temperature' => 0.45,
+        'maxOutputTokens' => 900,
+    ];
+    if (str_contains($model, '2.5')) {
+        $generationConfig['thinkingConfig'] = ['thinkingBudget' => 0];
+    }
+
+    $payload = [
+        'systemInstruction' => [
+            'parts' => [['text' => $systemPrompt]],
+        ],
+        'contents' => $contents,
+        'generationConfig' => $generationConfig,
+    ];
+
+    $jsonPayload = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($jsonPayload === false) {
+        throw new RuntimeException('Không thể encode JSON gửi tới Gemini.');
+    }
+
+    $url = sprintf(
+        'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent',
+        rawurlencode($model)
+    );
+
+    $curl = curl_init($url);
+    if ($curl === false) {
+        throw new RuntimeException('Không thể khởi tạo cURL cho Gemini.');
+    }
+
+    curl_setopt_array($curl, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+        CURLOPT_CONNECTTIMEOUT => 8,
+        CURLOPT_TIMEOUT => 18,
+        CURLOPT_HTTPHEADER => [
+            'Content-Type: application/json',
+            'Accept: application/json',
+            'X-goog-api-key: ' . $apiKey,
+        ],
+        CURLOPT_POSTFIELDS => $jsonPayload,
+    ]);
+
+    $responseBody = curl_exec($curl);
+    $curlError = curl_error($curl);
+    $httpCode = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
+    curl_close($curl);
+
+    if ($responseBody === false) {
+        throw new RuntimeException('Gemini cURL error: ' . ($curlError !== '' ? $curlError : 'unknown'));
+    }
+
+    $decoded = json_decode($responseBody, true);
+    if (!is_array($decoded) || $httpCode < 200 || $httpCode >= 300) {
+        $errMsg = $decoded['error']['message'] ?? ('HTTP ' . $httpCode);
+        throw new RuntimeException('Gemini error: ' . (string)$errMsg);
+    }
+
+    $parts = $decoded['candidates'][0]['content']['parts'] ?? [];
+    $chunks = [];
+    foreach ($parts as $part) {
+        if (isset($part['text']) && is_string($part['text'])) {
+            $chunks[] = $part['text'];
+        }
+    }
+
+    return trim(implode("\n", $chunks));
 }
 
 
@@ -672,29 +788,27 @@ function handleChat(): never
 
 
     /* --------------------------------------------------------
-     * E. GROQ KEY
+     * E. LIVE MYSQL RAG & SPORTS ADVISORY CONTEXT
+     * -------------------------------------------------------- */
+
+    $advisor = new ChatAdvisorService();
+    $adviceContext = $advisor->buildAdviceContext($message, $history);
+    $systemPrompt = $advisor->buildSystemPrompt((string)($adviceContext['context_block'] ?? ''));
+
+    /* --------------------------------------------------------
+     * F. GROQ KEY & MODEL FALLBACK CHAIN
      * -------------------------------------------------------- */
 
     $apiKey = zosan_chat_env('GROQ_API_KEY');
+    $envModel = zosan_chat_env('GROQ_MODEL', '');
 
-    if ($apiKey === null || $apiKey === '') {
-        zosan_chat_json_error(
-            500,
-            'Server chưa cấu hình dịch vụ AI.',
-            'GROQ_API_KEY is missing.'
-        );
+    $candidateModels = [];
+    if ($envModel !== null && $envModel !== '' && $envModel !== 'llama-3.1-8b-instant') {
+        $candidateModels[] = $envModel;
     }
-
-
-    /* --------------------------------------------------------
-     * F. MODEL
-     * -------------------------------------------------------- */
-
-    $model = zosan_chat_env(
-        'GROQ_MODEL',
-        'llama-3.1-8b-instant'
-    );
-
+    $candidateModels[] = 'llama-3.3-70b-versatile';
+    $candidateModels[] = 'llama-3.1-8b-instant';
+    $candidateModels = array_values(array_unique($candidateModels));
 
     /* --------------------------------------------------------
      * G. SESSION USER
@@ -702,82 +816,116 @@ function handleChat(): never
 
     $userId = zosan_chat_get_session_user_id();
 
-
     /* --------------------------------------------------------
      * H. BUILD AI MESSAGES
      * -------------------------------------------------------- */
 
     $messages = zosan_chat_build_messages(
         $history,
-        $message
+        $message,
+        $systemPrompt
     );
 
-
     /* --------------------------------------------------------
-     * I. CALL GROQ
+     * I. CALL GEMINI / GROQ (WITH SMART FALLBACK + LOCAL REASONING ENGINE)
      * -------------------------------------------------------- */
 
-    try {
-        $groqResponse = zosan_chat_call_groq(
-            $messages,
-            $apiKey,
-            (string) $model
-        );
-    } catch (Throwable $exception) {
-        zosan_chat_json_error(
-            502,
-            'Không thể kết nối dịch vụ AI lúc này. Vui lòng thử lại sau.',
-            $exception->getMessage()
-        );
+    $reply = '';
+    $usedModel = 'sporthub-local-advisor';
+    $usage = [
+        'prompt_tokens' => null,
+        'completion_tokens' => null,
+        'total_tokens' => null,
+    ];
+
+    $geminiKey = zosan_chat_env('GEMINI_API_KEY');
+    $geminiEnvModel = (string)zosan_chat_env('GEMINI_MODEL', 'gemini-3.5-flash-lite');
+
+    $geminiModels = array_values(array_unique(array_filter([
+        'gemini-3.5-flash-lite',
+        'gemini-3.8-flash',
+        $geminiEnvModel,
+        'gemini-flash-latest',
+    ])));
+
+    if ($geminiKey !== null && $geminiKey !== '') {
+        foreach ($geminiModels as $gModel) {
+            try {
+                $geminiReply = zosan_chat_call_gemini(
+                    $systemPrompt,
+                    $history,
+                    $message,
+                    $geminiKey,
+                    $gModel
+                );
+                if ($geminiReply !== '') {
+                    $reply = $geminiReply;
+                    $usedModel = $gModel;
+                    break;
+                }
+            } catch (Throwable $exception) {
+                error_log('[ZoSan Chat] gemini (' . $gModel . ') failed: ' . $exception->getMessage());
+            }
+        }
     }
 
+    if ($reply === '' && $apiKey !== null && $apiKey !== '') {
+        foreach ($candidateModels as $candidateModel) {
+            try {
+                $groqResponse = zosan_chat_call_groq(
+                    $messages,
+                    $apiKey,
+                    (string)$candidateModel
+                );
 
-    /* --------------------------------------------------------
-     * J. EXTRACT REPLY
-     * -------------------------------------------------------- */
-
-    $reply = zosan_chat_extract_reply(
-        $groqResponse
-    );
+                $candidateReply = zosan_chat_extract_reply($groqResponse);
+                if ($candidateReply !== '') {
+                    $reply = $candidateReply;
+                    $usedModel = (string)$candidateModel;
+                    $usage = zosan_chat_extract_usage($groqResponse);
+                    break;
+                }
+            } catch (Throwable $exception) {
+                error_log(
+                    sprintf(
+                        '[ZoSan Chat] model=%s failed: %s',
+                        (string)$candidateModel,
+                        $exception->getMessage()
+                    )
+                );
+            }
+        }
+    }
 
     if ($reply === '') {
-        zosan_chat_json_error(
-            502,
-            'AI không trả về nội dung phản hồi.',
-            'Groq response contained no assistant content.'
-        );
+        $reply = $advisor->buildLocalFallbackReply($message, $adviceContext);
+        $usedModel = 'sporthub-local-advisor';
     }
 
-
     /* --------------------------------------------------------
-     * K. USAGE
+     * J. SERVER LOG
      * -------------------------------------------------------- */
 
-    $usage = zosan_chat_extract_usage(
-        $groqResponse
-    );
-
-
-    /* --------------------------------------------------------
-     * L. SERVER LOG
-     * -------------------------------------------------------- */
+    $recommendedProducts = $adviceContext['recommended_products'] ?? [];
+    $quickReplies = $adviceContext['quick_replies'] ?? [];
+    $analysis = $adviceContext['analysis'] ?? [];
 
     error_log(
         sprintf(
-            '[ZoSan Chat] success; model=%s; user_id=%s; total_tokens=%s',
-            (string) $model,
+            '[ZoSan Chat] success; model=%s; user_id=%s; products=%d; total_tokens=%s',
+            $usedModel,
             $userId !== null
                 ? (string) $userId
                 : 'guest',
+            count($recommendedProducts),
             $usage['total_tokens'] !== null
                 ? (string) $usage['total_tokens']
                 : 'unknown'
         )
     );
 
-
     /* --------------------------------------------------------
-     * M. SUCCESS
+     * K. SUCCESS
      * -------------------------------------------------------- */
 
     zosan_chat_json_response(
@@ -786,8 +934,15 @@ function handleChat(): never
         'Chat thành công.',
         [
             'reply' => $reply,
-            'model' => $model,
+            'model' => $usedModel,
             'usage' => $usage,
+            'recommended_products' => $recommendedProducts,
+            'quick_replies' => $quickReplies,
+            'detected_context' => [
+                'sport' => $analysis['sport_label'] ?? '',
+                'brands' => $analysis['brand_slugs'] ?? [],
+                'budget' => $analysis['budget_label'] ?? '',
+            ],
         ]
     );
 }

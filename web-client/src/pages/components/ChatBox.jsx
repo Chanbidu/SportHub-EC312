@@ -18,6 +18,7 @@ import {
 
 import { useNavigate } from "react-router-dom";
 
+import SmartSupportDock from "./SmartSupportDock.jsx";
 import "../style/homepage/chat-box.css";
 
 /* ============================================================
@@ -39,14 +40,14 @@ const REQUEST_TIMEOUT = 30000;
 
 const TEXT = {
   vi: {
-    title: "SportHub Assistant",
+    title: "Trợ lý AI SportHub",
 
-    subtitle: "Trợ lý thể thao của bạn",
+    subtitle: "Chuyên gia tư vấn dụng cụ & nhãn hàng thể thao",
 
     greeting:
-      "Xin chào! 👋 Tôi là trợ lý SportHub. Tôi có thể hỗ trợ bạn về sản phẩm thể thao, đặt sân, giỏ hàng, đơn hàng và các tính năng của SportHub.",
+      "Xin chào! Mình là **Chuyên gia Tư vấn AI SportHub**. Mình có thể gợi ý chính xác vợt cầu lông, giày bám sân, vợt Pickleball, bóng bàn, Tennis theo trình độ & ngân sách thực tế từ kho SportHub. Bạn đang quan tâm đến bộ môn nào?",
 
-    placeholder: "Nhập câu hỏi của bạn...",
+    placeholder: "VD: Vợt cầu lông 4U tầm 2 triệu cho người mới...",
 
     send: "Gửi",
 
@@ -58,7 +59,7 @@ const TEXT = {
 
     reset: "Cuộc trò chuyện mới",
 
-    typing: "SportHub đang trả lời...",
+    typing: "Chuyên gia SportHub đang phân tích...",
 
     empty: "Bạn chưa nhập nội dung.",
 
@@ -67,20 +68,20 @@ const TEXT = {
     genericError:
       "Xin lỗi, hiện tại tôi chưa thể trả lời. Vui lòng thử lại sau.",
 
-    quickTitle: "Bạn có thể hỏi",
+    quickTitle: "Gợi ý hỏi nhanh",
 
     quickQuestions: [
-      "Sản phẩm nào đang được yêu thích?",
-      "Tôi muốn đặt sân cầu lông",
-      "Làm sao để thêm sản phẩm vào giỏ hàng?",
-      "Tôi có thể hỏi về đơn hàng không?",
+      "Tư vấn vợt cầu lông 4U tầm 2 triệu cho người mới",
+      "So sánh vợt Pickleball lõi 16mm và 14mm",
+      "Giày cầu lông bám sân cho chân bè ngang",
+      "Hiện SportHub có mã giảm giá nào không?",
     ],
 
     viewProducts: "Xem sản phẩm",
 
     viewCourts: "Đặt sân",
 
-    assistant: "SportHub",
+    assistant: "SportHub AI",
 
     you: "Bạn",
   },
@@ -148,7 +149,7 @@ function getLanguage() {
    CREATE MESSAGE
    ============================================================ */
 
-function createMessage(role, content) {
+function createMessage(role, content, extras = {}) {
   return {
     id: `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
 
@@ -156,8 +157,88 @@ function createMessage(role, content) {
 
     content: String(content || "").trim(),
 
+    products: Array.isArray(extras?.products) ? extras.products : [],
+
+    quickReplies: Array.isArray(extras?.quickReplies) ? extras.quickReplies : [],
+
     createdAt: Date.now(),
   };
+}
+
+function formatVnd(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  return `${num.toLocaleString("vi-VN")}đ`;
+}
+
+function renderInlineMarkdown(text) {
+  const str = String(text || "");
+  const tokens = str.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  return tokens.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return <em key={idx}>{part.slice(1, -1)}</em>;
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={idx} className="zosan-chatbox-inline-code">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function renderFormattedContent(content) {
+  const lines = String(content || "").split(/\r?\n/);
+  const blocks = [];
+  let listItems = [];
+
+  const flushList = (keyPrefix) => {
+    if (listItems.length > 0) {
+      blocks.push(
+        <ul key={`ul-${keyPrefix}`} className="zosan-chatbox-md-list">
+          {listItems.map((li, i) => (
+            <li key={i}>{renderInlineMarkdown(li)}</li>
+          ))}
+        </ul>,
+      );
+      listItems = [];
+    }
+  };
+
+  lines.forEach((rawLine, index) => {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList(index);
+      return;
+    }
+    if (/^#{1,4}\s+/.test(line)) {
+      flushList(index);
+      blocks.push(
+        <p key={`h-${index}`} className="zosan-chatbox-md-p">
+          <strong>{renderInlineMarkdown(line.replace(/^#{1,4}\s+/, ""))}</strong>
+        </p>,
+      );
+      return;
+    }
+    if (/^[-•*]\s+/.test(line) || /^\d+\.\s+/.test(line)) {
+      listItems.push(line.replace(/^(?:[-•*]|\d+\.)\s+/, ""));
+      return;
+    }
+    flushList(index);
+    blocks.push(
+      <p key={`p-${index}`} className="zosan-chatbox-md-p">
+        {renderInlineMarkdown(line)}
+      </p>,
+    );
+  });
+
+  flushList("end");
+  return blocks;
 }
 
 /* ============================================================
@@ -186,6 +267,12 @@ function normalizeHistory(value) {
       role: item.role,
 
       content: item.content.trim().slice(0, MAX_MESSAGE_LENGTH),
+
+      products: Array.isArray(item.products) ? item.products.slice(0, 4) : [],
+
+      quickReplies: Array.isArray(item.quickReplies)
+        ? item.quickReplies.slice(0, 4)
+        : [],
 
       createdAt: Number.isFinite(Number(item.createdAt))
         ? Number(item.createdAt)
@@ -232,6 +319,12 @@ function saveHistory(messages) {
         id: message.id,
         role: message.role,
         content: message.content,
+        products: Array.isArray(message.products)
+          ? message.products.slice(0, 4)
+          : [],
+        quickReplies: Array.isArray(message.quickReplies)
+          ? message.quickReplies.slice(0, 4)
+          : [],
         createdAt: message.createdAt,
       }));
 
@@ -371,7 +464,15 @@ async function requestChat({ apiUrl, message, conversation, signal }) {
     throw new Error("Empty assistant response.");
   }
 
-  return String(reply).trim();
+  return {
+    reply: String(reply).trim(),
+    products: Array.isArray(data?.data?.recommended_products)
+      ? data.data.recommended_products
+      : [],
+    quickReplies: Array.isArray(data?.data?.quick_replies)
+      ? data.data.quick_replies
+      : [],
+  };
 }
 
 /* ============================================================
@@ -735,10 +836,10 @@ export default function ChatBox({
       setIsTyping(true);
 
       try {
-        let reply = "";
+        let replyData = { reply: "", products: [], quickReplies: [] };
 
         try {
-          reply = await requestChat({
+          replyData = await requestChat({
             apiUrl,
 
             message: nextMessage,
@@ -770,14 +871,21 @@ export default function ChatBox({
                LOCAL FALLBACK
                -------------------------------------------------- */
 
-          reply = getFallbackReply(nextMessage, language);
+          replyData = {
+            reply: getFallbackReply(nextMessage, language),
+            products: [],
+            quickReplies: [],
+          };
         }
 
         if (!mountedRef.current) {
           return;
         }
 
-        const assistantMessage = createMessage("assistant", reply);
+        const assistantMessage = createMessage("assistant", replyData.reply, {
+          products: replyData.products,
+          quickReplies: replyData.quickReplies,
+        });
 
         setMessages((current) => [...current, assistantMessage]);
 
@@ -894,35 +1002,7 @@ export default function ChatBox({
 
   if (!isOpen) {
     return (
-      <div
-        className={[
-          "zosan-chatbox-root",
-
-          `zosan-chatbox-position-${position}`,
-
-          className,
-        ]
-          .filter(Boolean)
-          .join(" ")}
-      >
-        <button
-          type="button"
-          className="zosan-chatbox-launcher"
-          onClick={openChat}
-          aria-label={text.open}
-          title={text.open}
-        >
-          <span className="zosan-chatbox-launcher-icon">
-            <MessageCircle size={25} strokeWidth={2} />
-          </span>
-
-          <span className="zosan-chatbox-launcher-badge">
-            <Sparkles size={11} strokeWidth={2.2} />
-          </span>
-
-          {hasUnread && <span className="zosan-chatbox-unread-dot" />}
-        </button>
-      </div>
+      <SmartSupportDock onOpenChat={openChat} hasUnread={hasUnread} />
     );
   }
 
@@ -1084,7 +1164,73 @@ export default function ChatBox({
                       </time>
                     </div>
 
-                    <div className="zosan-chatbox-bubble">{item.content}</div>
+                    <div className="zosan-chatbox-bubble">
+                      {isUser
+                        ? item.content
+                        : renderFormattedContent(item.content)}
+                    </div>
+
+                    {!isUser &&
+                      Array.isArray(item.products) &&
+                      item.products.length > 0 && (
+                        <div className="zosan-chatbox-products">
+                          {item.products.map((prod) => (
+                            <button
+                              key={prod.id || prod.slug}
+                              type="button"
+                              className="zosan-chatbox-product-card"
+                              onClick={() => {
+                                minimizeChat();
+                                navigate(`/products/${prod.slug}`);
+                              }}
+                            >
+                              <div className="zosan-chatbox-product-thumb">
+                                {prod.image_url ? (
+                                  <img
+                                    src={prod.image_url}
+                                    alt={prod.name}
+                                    loading="lazy"
+                                  />
+                                ) : (
+                                  <span>SH</span>
+                                )}
+                              </div>
+
+                              <div className="zosan-chatbox-product-info">
+                                <div className="zosan-chatbox-product-meta">
+                                  {prod.brand_name &&
+                                    prod.brand_name.toLowerCase() !==
+                                      "sporthub" && (
+                                      <span className="zosan-chatbox-product-brand">
+                                        {prod.brand_name}
+                                      </span>
+                                    )}
+                                  {Number(prod.discount_percent) > 0 && (
+                                    <span className="zosan-chatbox-product-badge">
+                                      -{prod.discount_percent}%
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="zosan-chatbox-product-name">
+                                  {prod.name}
+                                </div>
+
+                                <div className="zosan-chatbox-product-price-row">
+                                  <span className="zosan-chatbox-product-price">
+                                    {formatVnd(prod.price)}
+                                  </span>
+                                  {Number(prod.stock) > 0 && (
+                                    <span className="zosan-chatbox-product-stock">
+                                      Sẵn kho
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
                   </div>
                 </div>
               );
@@ -1129,16 +1275,25 @@ export default function ChatBox({
             <div className="zosan-chatbox-quick-label">{text.quickTitle}</div>
 
             <div className="zosan-chatbox-quick-list">
-              {text.quickQuestions.map((question) => (
-                <button
-                  key={question}
-                  type="button"
-                  className="zosan-chatbox-quick-chip"
-                  onClick={() => handleQuickQuestion(question)}
-                >
-                  {question}
-                </button>
-              ))}
+              {(() => {
+                const lastAssistant = [...messages]
+                  .reverse()
+                  .find((m) => m.role === "assistant");
+                const chips =
+                  lastAssistant?.quickReplies?.length > 0
+                    ? lastAssistant.quickReplies
+                    : text.quickQuestions;
+                return chips.map((question) => (
+                  <button
+                    key={question}
+                    type="button"
+                    className="zosan-chatbox-quick-chip"
+                    onClick={() => handleQuickQuestion(question)}
+                  >
+                    {question}
+                  </button>
+                ));
+              })()}
             </div>
           </div>
         )}

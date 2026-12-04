@@ -57,6 +57,8 @@ const EN = {
   "Đơn đặt hàng": "Orders",
   "Quản lý đơn hàng": "Order management",
   "Quản lý mua hàng": "Sales orders",
+  "Đổi trả & Hoàn tiền": "Returns & Refunds",
+  "Xử lý yêu cầu sau bán": "After-sales requests",
   "Khách hàng": "Customers",
   "Quản lý khách hàng": "Customer management",
   "Tài khoản và lịch sử": "Accounts and history",

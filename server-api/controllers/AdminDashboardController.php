@@ -25,6 +25,12 @@ final class AdminDashboardController
             $revenueSql = "payment_status IN ('paid','partially_refunded') AND status IN ('delivered','completed')";
             $revenue = (float)$pdo->query("SELECT COALESCE(SUM(GREATEST(0,total_amount - refund_amount)), 0) FROM orders WHERE {$revenueSql}")->fetchColumn();
             $pending = (int)$pdo->query("SELECT COUNT(*) FROM orders WHERE status = 'pending'")->fetchColumn();
+            $pendingReturns = 0;
+            try {
+                $pendingReturns = (int)$pdo->query("SELECT COUNT(*) FROM return_requests WHERE status = 'pending'")->fetchColumn();
+            } catch (Throwable $retCountErr) {
+                error_log('AdminDashboardController::index return_requests ' . $retCountErr->getMessage());
+            }
             $customers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'member' AND is_banned = 0")->fetchColumn();
             $productCount = (int)$pdo->query("SELECT COUNT(*) FROM products WHERE deleted_at IS NULL AND status <> 'archived'")->fetchColumn();
 
@@ -112,6 +118,7 @@ final class AdminDashboardController
                     'reservedStock' => (int)($stockRow['reserved'] ?? 0),
                     'totalProducts' => $productCount,
                     'lowStockVariants' => $lowStock,
+                    'pendingReturns' => $pendingReturns,
                 ],
                 'orderStatusData' => $statusData,
                 'revenueData' => $revenueData,

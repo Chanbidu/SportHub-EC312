@@ -1457,8 +1457,8 @@ export default function ProductDetail() {
                 <div className="zosan-detail-gallery-caption">
                   <span>
                     {language === "en"
-                      ? "3 angles · Main / Side / Detail"
-                      : "3 góc nhìn · Chính / Bên / Chi tiết"}
+                      ? `${images.length} angles · Product gallery`
+                      : `${images.length} góc nhìn · Bộ ảnh sản phẩm`}
                   </span>
                 </div>
               )}

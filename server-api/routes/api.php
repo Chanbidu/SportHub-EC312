@@ -1555,22 +1555,34 @@ $router->add(
 );
 
 // --- ADMIN ORDERS ---
+$router->add('GET', 'admin/orders/csrf', [
+    'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'csrf'
+]);
 $router->add('GET', 'admin/orders', [
     'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'index'
+]);
+$router->add('GET', 'admin/orders/{identifier}', [
+    'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'show'
 ]);
 $router->add('PATCH', 'admin/orders/{identifier}/status', [
     'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'updateStatus'
 ]);
+$router->add('POST', 'admin/orders/{identifier}/confirm-payment', [
+    'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'confirmPayment'
+]);
 
-// --- ADMIN COUPONS ---
-$router->add('GET', 'admin/coupons', [
-    'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'index'
+// --- ADMIN RETURNS ---
+$router->add('GET', 'admin/returns/csrf', [
+    'file' => 'AdminReturnController.php', 'class' => 'AdminReturnController', 'method' => 'csrf'
 ]);
-$router->add('POST', 'admin/coupons', [
-    'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'store'
+$router->add('GET', 'admin/returns', [
+    'file' => 'AdminReturnController.php', 'class' => 'AdminReturnController', 'method' => 'index'
 ]);
-$router->add('DELETE', 'admin/coupons/{identifier}', [
-    'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'delete'
+$router->add('GET', 'admin/returns/{identifier}', [
+    'file' => 'AdminReturnController.php', 'class' => 'AdminReturnController', 'method' => 'show'
+]);
+$router->add('PATCH', 'admin/returns/{identifier}/status', [
+    'file' => 'AdminReturnController.php', 'class' => 'AdminReturnController', 'method' => 'updateStatus'
 ]);
 
 // ADMIN CUSTOMERS

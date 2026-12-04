@@ -39,6 +39,7 @@ import AdminOrders from "./pages/admin/Orders.jsx";
 import AdminCustomers from "./pages/admin/Customers.jsx";
 import AdminCourts from "./pages/admin/Courts.jsx";
 import AdminBookings from "./pages/admin/Bookings.jsx";
+import AdminReturns from "./pages/admin/Returns.jsx";
 export default function Web() {
   return (
     <Routes>
@@ -133,23 +134,34 @@ export default function Web() {
             </AdminLayout>
           }
         />
+
+        <Route
+          path="/admin/returns"
+          element={
+            <AdminLayout>
+              <AdminReturns />
+            </AdminLayout>
+          }
+        />
+
+        <Route
+          path="/admin/courts"
+          element={
+            <AdminLayout>
+              <AdminCourts />
+            </AdminLayout>
+          }
+        />
+
+        <Route
+          path="/admin/bookings"
+          element={
+            <AdminLayout>
+              <AdminBookings />
+            </AdminLayout>
+          }
+        />
       </Route>
-      <Route
-        path="/admin/courts"
-        element={
-          <AdminLayout>
-            <AdminCourts />
-          </AdminLayout>
-        }
-      />
-      <Route
-        path="/admin/bookings"
-        element={
-          <AdminLayout>
-            <AdminBookings />
-          </AdminLayout>
-        }
-      />
     </Routes>
   );
 }

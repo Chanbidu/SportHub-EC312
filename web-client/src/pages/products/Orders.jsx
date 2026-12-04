@@ -35,8 +35,11 @@ function OrderCard({ order, expanded, detail, detailLoading, detailError, cancel
   const status = getOrderStatus(current.status, t);
   const payment = getOrderPaymentStatus(current.payment_status, t);
   const { canPay, canCancel } = getOrderActions(current);
-  const canReturn = ['shipping', 'delivered', 'completed'].includes(String(current.status || '').toLowerCase());
   const returnRequests = Array.isArray(detail?.return_requests) ? detail.return_requests : [];
+  const hasActiveReturn = returnRequests.some((rr) => ['pending', 'approved', 'shipping_back', 'received', 'processing'].includes(String(rr?.status || '').toLowerCase()));
+  const canReturn = (current.order_type || 'product') === 'product'
+    && ['shipping', 'delivered', 'completed'].includes(String(current.status || '').toLowerCase())
+    && !hasActiveReturn;
   const items = Array.isArray(detail?.items) ? detail.items : [];
   const address = [detail?.shipping_address_line, detail?.shipping_ward, detail?.shipping_district, detail?.shipping_province].filter(Boolean).join(', ');
   const method = { cod: t('Thanh toán khi nhận hàng', 'Cash on delivery'), vnpay: 'VNPAY', vietqr: 'VietQR', qr: 'VietQR', bank_transfer: t('Chuyển khoản', 'Bank transfer') }[current.payment_method] || current.payment_method;
@@ -83,12 +86,33 @@ function OrderCard({ order, expanded, detail, detailLoading, detailError, cancel
             </div>
             {returnRequests.length > 0 && (
               <div className="zosan-return-pills">
-                {returnRequests.map((rr) => (
-                  <span key={rr.return_request_id} className="zosan-return-pill">
-                    <RotateCcw size={13} />
-                    {rr.request_type === 'exchange' ? 'Đổi hàng' : rr.request_type === 'refund' ? 'Hoàn tiền' : 'Trả hàng'} · {rr.status || 'pending'}
-                  </span>
-                ))}
+                {returnRequests.map((rr) => {
+                  const typeLabel = rr.request_type === 'exchange'
+                    ? t('Đổi hàng', 'Exchange')
+                    : rr.request_type === 'refund'
+                      ? t('Hoàn tiền', 'Refund')
+                      : t('Trả hàng', 'Return');
+                  const statusLabel = {
+                    pending: t('Chờ duyệt', 'Pending review'),
+                    approved: t('Đã duyệt', 'Approved'),
+                    rejected: t('Từ chối', 'Rejected'),
+                    shipping_back: t('Đang gửi trả', 'Shipping back'),
+                    received: t('Đã nhận hàng hoàn', 'Received'),
+                    processing: t('Đang xử lý', 'Processing'),
+                    completed: t('Hoàn tất', 'Completed'),
+                    cancelled: t('Đã hủy', 'Cancelled'),
+                  }[rr.status] || rr.status || t('Chờ duyệt', 'Pending');
+                  return (
+                    <div key={rr.return_request_id} className="zosan-return-pill">
+                      <RotateCcw size={13} />
+                      <span>
+                        <strong>{typeLabel}</strong> · {statusLabel}
+                        {Number(rr.refund_amount) > 0 ? ` · ${t('Hoàn', 'Refund')} ${formatOrderMoney(rr.refund_amount, locale)}` : ''}
+                        {rr.admin_note ? ` — ${rr.admin_note}` : ''}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             )}
             {(canPay || canCancel || canReturn) && <div className="orders-actions">

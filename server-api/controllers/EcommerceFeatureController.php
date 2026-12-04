@@ -637,7 +637,7 @@ class EcommerceFeatureController
 
         try {
             $stmt = $this->pdo->prepare("
-                SELECT return_request_id, order_id, request_type, reason_code, reason_description, status, requested_at, requested_at AS created_at
+                SELECT return_request_id, order_id, request_type, reason_code, reason_description, status, refund_amount, admin_note, processed_at, requested_at, requested_at AS created_at
                 FROM return_requests
                 WHERE order_id = ? AND user_id = ?
                 ORDER BY requested_at DESC
@@ -668,20 +668,47 @@ class EcommerceFeatureController
         if (!in_array($requestType, ['return', 'exchange', 'refund'], true)) {
             $this->send(400, false, 'Loại yêu cầu không hợp lệ (return, exchange, refund).');
         }
-        if (mb_strlen($reasonDesc) < 10) {
-            $this->send(400, false, 'Vui lòng mô tả lý do đổi trả/bảo hành tối thiểu 10 ký tự.');
+        if ($reasonCode === '' || mb_strlen($reasonCode) > 100) {
+            $this->send(400, false, 'Mã lý do đổi trả không hợp lệ (tối đa 100 ký tự).');
+        }
+        if (mb_strlen($reasonDesc) < 10 || mb_strlen($reasonDesc) > 2000) {
+            $this->send(400, false, 'Vui lòng mô tả lý do đổi trả/bảo hành từ 10 đến 2000 ký tự.');
         }
 
         try {
-            $check = $this->pdo->prepare('SELECT order_id, status FROM orders WHERE order_id = ? AND user_id = ? LIMIT 1');
+            $check = $this->pdo->prepare('SELECT order_id, order_type, status, payment_status FROM orders WHERE order_id = ? AND user_id = ? LIMIT 1');
             $check->execute([$orderId, $userId]);
             $order = $check->fetch(PDO::FETCH_ASSOC);
 
             if (!$order) {
                 $this->send(404, false, 'Không tìm thấy đơn hàng của bạn.');
             }
+            if ((string)($order['order_type'] ?? 'product') !== 'product') {
+                $this->send(400, false, 'Chỉ hỗ trợ yêu cầu đổi trả/bảo hành cho đơn mua sản phẩm.');
+            }
             if (!in_array($order['status'], ['delivered', 'completed', 'shipping'], true)) {
                 $this->send(400, false, 'Chỉ hỗ trợ gửi yêu cầu đổi trả/bảo hành cho đơn đang giao hoặc đã nhận.');
+            }
+            $payStatus = (string)($order['payment_status'] ?? '');
+            if ($requestType === 'refund') {
+                if ($payStatus === 'refunded') {
+                    $this->send(409, false, 'Đơn hàng này đã được hoàn tiền toàn bộ.');
+                }
+                if (!in_array($payStatus, ['paid', 'partially_refunded'], true)) {
+                    $this->send(400, false, 'Chỉ hỗ trợ yêu cầu hoàn tiền cho đơn hàng đã thanh toán.');
+                }
+            }
+
+            $dupCheck = $this->pdo->prepare("
+                SELECT return_request_id
+                FROM return_requests
+                WHERE order_id = ? AND user_id = ?
+                  AND status IN ('pending', 'approved', 'shipping_back', 'received', 'processing')
+                LIMIT 1
+            ");
+            $dupCheck->execute([$orderId, $userId]);
+            if ($dupCheck->fetchColumn()) {
+                $this->send(409, false, 'Đơn hàng này đang có một yêu cầu đổi trả/bảo hành chờ xử lý.');
             }
 
             $stmt = $this->pdo->prepare("

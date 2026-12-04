@@ -19,6 +19,7 @@ import {
   LoaderCircle,
   Package,
   RefreshCw,
+  RotateCcw,
   ShieldAlert,
   ShoppingBag,
   Users,
@@ -124,6 +125,7 @@ function normalizeDashboard(payload) {
       reservedStock: valueOrZero(stats.reservedStock),
       totalProducts: valueOrZero(stats.totalProducts),
       lowStockVariants: valueOrZero(stats.lowStockVariants),
+      pendingReturns: valueOrZero(stats.pendingReturns),
     },
     salesPerformance: normalizeSalesPerformance(payload.salesPerformance),
     revenueData: Array.isArray(payload.revenueData)
@@ -250,6 +252,8 @@ function LoadingDashboard() {
 }
 
 const ACTION_LINKS = [
+  { icon: ShoppingBag, label: ["Quản lý đơn hàng", "Order management"], caption: ["Xử lý giao vận & đối soát thanh toán", "Fulfillment & payment reconciliation"], path: "/admin/orders", tone: "bg-amber-50 text-amber-600" },
+  { icon: RotateCcw, label: ["Đổi trả & Hoàn tiền", "Returns & refunds"], caption: ["Duyệt yêu cầu hậu mãi", "Review after-sales requests"], path: "/admin/returns", tone: "bg-rose-50 text-rose-600" },
   { icon: Package, label: ["Sản phẩm & kho", "Products & inventory"], caption: ["Danh sách và tồn kho", "Product list and stock"], path: "/admin/products", tone: "bg-blue-50 text-blue-600" },
   { icon: CreditCard, label: ["Thanh toán sân", "Court payments"], caption: ["Giao dịch đặt sân", "Court booking transactions"], path: "/admin/booking-payments", tone: "bg-emerald-50 text-emerald-600" },
   { icon: FileText, label: ["Bài viết cộng đồng", "Community posts"], caption: ["Kiểm duyệt nội dung", "Content moderation"], path: "/admin/community", tone: "bg-violet-50 text-violet-600" },
@@ -362,6 +366,7 @@ export default function DashboardAdmin() {
 
   const hasLowStock = stats.lowStockVariants > 0;
   const hasPending = stats.newOrders > 0;
+  const hasPendingReturns = stats.pendingReturns > 0;
   const lastUpdated = formatTime(dashboard.updatedAt);
 
   return (
@@ -402,7 +407,7 @@ export default function DashboardAdmin() {
       {/* KPIs: meanings are derived from AdminDashboardController.php */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard icon={Wallet} variant="blue" label={t("Doanh thu sản phẩm đã ghi nhận", "Recognized product revenue")} value={money(stats.totalRevenueValue)} note={t("Lũy kế đơn sản phẩm đã thanh toán và giao/hoàn thành, trừ tiền hoàn. Dòng tiền sản phẩm và sân được trình bày ở biểu đồ bên dưới.", "Cumulative paid and delivered/completed product orders, less refunds. Combined product and court cash flow appears in the chart below.")} />
-        <MetricCard icon={ShoppingBag} variant="amber" label={t("Đơn chờ xử lý", "Pending orders")} value={integer(stats.newOrders)} note={t("Số đơn hiện có trạng thái chờ xử lý (pending).", "Orders currently awaiting processing (pending).")} />
+        <MetricCard icon={ShoppingBag} variant="amber" label={t("Đơn chờ xử lý", "Pending orders")} value={integer(stats.newOrders)} note={t("Số đơn hiện có trạng thái chờ xử lý (pending).", "Orders currently awaiting processing (pending).")} href="/admin/orders" footer={t("Quản lý đơn hàng", "Manage orders")} />
         <MetricCard icon={Users} variant="purple" label={t("Khách hàng hoạt động", "Active customers")} value={integer(stats.totalCustomers)} note={t("Tài khoản thành viên chưa bị khóa.", "Member accounts that are not suspended.")} />
         <MetricCard icon={Boxes} variant="green" label={t("Tồn kho có thể bán", "Available stock")} value={integer(stats.totalStock)} note={t("Số lượng có thể bán sau khi trừ hàng đã giữ.", "Sellable stock after reserved quantities are deducted.")} href="/admin/products" footer={t("Quản lý tồn kho", "Manage inventory")} />
       </div>
@@ -467,7 +472,7 @@ export default function DashboardAdmin() {
               <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900"><AlertTriangle size={19} className="text-amber-500" aria-hidden="true" /> {t("Cần chú ý", "Attention required")}</h2>
               <p className="mt-1 text-xs text-slate-500">{t("Các chỉ số có thể cần được xử lý trong hệ thống.", "Metrics that may require attention in the system.")}</p>
             </div>
-            {!hasPending && !hasLowStock && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"><CheckCircle2 size={13} /> {t("Ổn định", "All clear")}</span>}
+            {!hasPending && !hasLowStock && !hasPendingReturns && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"><CheckCircle2 size={13} /> {t("Ổn định", "All clear")}</span>}
           </div>
           <div className="mt-5 space-y-3">
             <div className={`flex items-start gap-3 rounded-2xl border p-4 ${hasPending ? "border-amber-200 bg-amber-50/70" : "border-slate-100 bg-slate-50"}`}>
@@ -475,6 +480,15 @@ export default function DashboardAdmin() {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-slate-800">{hasPending ? t("{count} đơn hàng đang chờ xử lý", "{count} orders awaiting processing", { count: integer(stats.newOrders) }) : t("Không có đơn hàng đang chờ xử lý", "No orders awaiting processing")}</p>
                 <p className="mt-1 text-xs leading-5 text-slate-500">{t("Tính theo trạng thái pending trong bảng đơn hàng, không phải số đơn tạo trong ngày.", "Based on orders currently marked pending, regardless of their creation date.")}</p>
+                {hasPending && <Link to="/admin/orders" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline">{t("Mở danh sách đơn hàng", "Open orders list")} <ArrowRight size={13} /></Link>}
+              </div>
+            </div>
+            <div className={`flex items-start gap-3 rounded-2xl border p-4 ${hasPendingReturns ? "border-blue-200 bg-blue-50/70" : "border-slate-100 bg-slate-50"}`}>
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${hasPendingReturns ? "bg-blue-100 text-blue-700" : "bg-white text-slate-500"}`}><RotateCcw size={19} /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-slate-800">{hasPendingReturns ? t("{count} yêu cầu đổi trả / hoàn tiền chờ duyệt", "{count} return/refund requests awaiting review", { count: integer(stats.pendingReturns) }) : t("Không có yêu cầu đổi trả chờ duyệt", "No pending return requests")}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{t("Duyệt yêu cầu đổi size, trả hàng hoặc hoàn tiền của khách hàng trong mục Đổi trả & Hoàn tiền.", "Review customer exchange, return and refund requests in Returns & refunds.")}</p>
+                {hasPendingReturns && <Link to="/admin/returns" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline">{t("Xử lý yêu cầu đổi trả", "Review return requests")} <ArrowRight size={13} /></Link>}
               </div>
             </div>
             <div className={`flex items-start gap-3 rounded-2xl border p-4 ${hasLowStock ? "border-rose-200 bg-rose-50/70" : "border-slate-100 bg-slate-50"}`}>

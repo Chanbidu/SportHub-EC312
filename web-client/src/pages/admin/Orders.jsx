@@ -1,10 +1,11 @@
 import { useAdminLocale, adminMessage } from "../../layout/admin-locale.js";
 import AdminSelect from "../../layout/AdminSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
-  AlertCircle, ArrowRight, CheckCircle2, ChevronLeft,
+  AlertCircle, ArrowRight, Banknote, CheckCircle2, ChevronLeft,
   ChevronRight, ClipboardList, Clock3, CreditCard, FilterX, LoaderCircle,
-  Package2, RefreshCcw, Search, ShoppingBag, Truck, UserRound, X,
+  Package2, RefreshCcw, RotateCcw, Search, ShoppingBag, Truck, UserRound, X,
 } from "lucide-react";
 
 /**
@@ -149,8 +150,12 @@ function OrderDetail({ orderId, onClose, onChanged }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [confirmingPayment, setConfirmingPayment] = useState(false);
+  const [txCodeInput, setTxCodeInput] = useState("");
+  const [txNoteInput, setTxNoteInput] = useState("");
   const [notice, setNotice] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const busy = saving || confirmingPayment;
 
   useEffect(() => {
     if (!orderId) return undefined;
@@ -168,14 +173,14 @@ function OrderDetail({ orderId, onClose, onChanged }) {
   useEffect(() => {
     if (!orderId) return undefined;
     const onKeyDown = (event) => {
-      if (event.key === "Escape" && !saving) onClose();
+      if (event.key === "Escape" && !busy) onClose();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose, orderId, saving]);
+  }, [onClose, orderId, busy]);
 
   const advanceStatus = async () => {
-    if (!detail?.order || !detail?.next_status || saving) return;
+    if (!detail?.order || !detail?.next_status || busy) return;
     const oldStatus = detail.order.status;
     const next = detail.next_status;
     if (!window.confirm(t("Chuyển đơn #{number} từ “{current}” sang “{next}”?", "Move order #{number} from “{current}” to “{next}”?", { number: detail.order.order_number, current: ORDER_STATUSES[oldStatus]?.label || oldStatus, next: ORDER_STATUSES[next]?.label || next }))) return;
@@ -201,20 +206,58 @@ function OrderDetail({ orderId, onClose, onChanged }) {
     }
   };
 
+  const confirmManualPayment = async () => {
+    if (!detail?.order || !detail?.can_confirm_payment || busy) return;
+    const methodLabel = String(detail.order.payment_method || "").toUpperCase() || "COD";
+    if (!window.confirm(t(
+      "Xác nhận đã thu đủ {amount} ({method}) cho đơn #{number}?",
+      "Confirm receipt of {amount} ({method}) for order #{number}?",
+      { amount: formatMoney(detail.order.total_amount, locale), method: methodLabel, number: detail.order.order_number },
+    ))) return;
+
+    setConfirmingPayment(true);
+    setNotice("");
+    setError("");
+    try {
+      const csrf = await request("/admin/orders/csrf");
+      await request(`/admin/orders/${encodeURIComponent(orderId)}/confirm-payment`, {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrf.csrf_token },
+        body: JSON.stringify({
+          transaction_code: txCodeInput.trim(),
+          note: txNoteInput.trim(),
+        }),
+      });
+      setTxCodeInput("");
+      setTxNoteInput("");
+      setNotice(uiMessage("Đã xác nhận thanh toán đơn hàng thành công.", "Order payment confirmed successfully."));
+      setReloadKey((x) => x + 1);
+      onChanged();
+    } catch (err) {
+      setError(err.uiMessage || err.message || uiMessage("Không thể xác nhận thanh toán lúc này.", "Unable to confirm payment right now."));
+      if (err.status === 409) setReloadKey((x) => x + 1);
+    } finally {
+      setConfirmingPayment(false);
+    }
+  };
+
   const order = detail?.order;
   const items = Array.isArray(detail?.items) ? detail.items : [];
   const transactions = Array.isArray(detail?.transactions) ? detail.transactions : [];
+  const returnRequests = Array.isArray(detail?.return_requests) ? detail.return_requests : [];
   const next = detail?.next_status;
+  const canConfirmPayment = Boolean(detail?.can_confirm_payment);
+  const paymentBlockReason = detail?.payment_block_reason || null;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-[2px] sm:p-6" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) onClose(); }}>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-[2px] sm:p-6" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="admin-order-dialog-title" className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.18em] text-blue-600">{t("Chi tiết đơn hàng", "Order details")}</p>
             <h2 id="admin-order-dialog-title" className="mt-1 text-xl font-bold text-slate-900">{order?.order_number ? `#${order.order_number}` : t("Đơn hàng #{id}", "Order #{id}", { id: orderId })}</h2>
           </div>
-          <button type="button" onClick={onClose} disabled={saving} aria-label={t("Đóng chi tiết", "Close details")} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"><X size={21} /></button>
+          <button type="button" onClick={onClose} disabled={busy} aria-label={t("Đóng chi tiết", "Close details")} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"><X size={21} /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/70 px-5 py-5 sm:px-6">
           {loading ? (
@@ -287,28 +330,108 @@ function OrderDetail({ orderId, onClose, onChanged }) {
                         <div key={tx.transaction_id} className="border-b border-slate-100 pb-2 text-sm last:border-0">
                           <div className="flex justify-between gap-3 font-medium text-slate-800"><span>{tx.payment_method?.toUpperCase() || t("Giao dịch", "Transactions")}</span><span>{formatMoney(tx.amount, locale)}</span></div>
                           <div className="mt-1 flex justify-between gap-2 text-xs text-slate-500"><span>{transactionStatuses[tx.status]?.label || tx.status}</span><span>{formatDate(tx.paid_at || tx.created_at, locale)}</span></div>
+                          {tx.transaction_code && <p className="mt-1 truncate text-[11px] font-mono text-slate-400" title={tx.transaction_code}>{tx.transaction_code}</p>}
                         </div>
                       ))}
                     </div>
                   )}
                 </section>
               </div>
+              {returnRequests.length > 0 && (
+                <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-sm font-bold text-amber-950"><RotateCcw size={16} /> {t("Yêu cầu đổi trả / hoàn tiền ({count})", "Return / refund requests ({count})", { count: formatNumber(returnRequests.length, locale) })}</h3>
+                    <Link to="/admin/returns" onClick={onClose} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline">
+                      {t("Mở trang xử lý đổi trả", "Open returns management")} <ArrowRight size={13} />
+                    </Link>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    {returnRequests.map((rr) => {
+                      const rrStatusLabel = {
+                        pending: t("Chờ duyệt", "Pending review"),
+                        approved: t("Đã duyệt", "Approved"),
+                        shipping_back: t("Đang gửi trả", "Shipping back"),
+                        received: t("Đã nhận hàng hoàn", "Received"),
+                        processing: t("Đang xử lý", "Processing"),
+                        completed: t("Hoàn tất", "Completed"),
+                        rejected: t("Đã từ chối", "Rejected"),
+                        cancelled: t("Đã hủy", "Cancelled"),
+                      }[rr.status] || rr.status;
+                      return (
+                        <div key={rr.return_request_id} className="rounded-lg border border-amber-200/80 bg-white px-3 py-2 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-slate-800">
+                            <span>#{rr.return_request_id} · {rr.request_type === "exchange" ? t("Đổi hàng", "Exchange") : rr.request_type === "refund" ? t("Hoàn tiền", "Refund") : t("Trả hàng", "Return")}</span>
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">{rrStatusLabel}</span>
+                          </div>
+                          <p className="mt-1 text-slate-600">{rr.reason_description}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+              {canConfirmPayment && (
+                <section className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-emerald-950"><Banknote size={17} /> {t("Đối soát & xác nhận thanh toán thủ công", "Manual payment reconciliation")}</h3>
+                  <p className="mt-1 text-xs leading-5 text-emerald-900">
+                    {t(
+                      "Dùng sau khi xác nhận đã nhận tiền mặt COD hoặc chuyển khoản VietQR. Hệ thống sẽ ghi nhận giao dịch thanh toán và mở khóa bước xử lý tiếp theo.",
+                      "Use after confirming COD cash collection or VietQR/bank transfer receipt. This records a payment transaction and unlocks the next fulfillment step.",
+                    )}
+                  </p>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      maxLength={150}
+                      value={txCodeInput}
+                      onChange={(e) => setTxCodeInput(e.target.value)}
+                      disabled={busy}
+                      placeholder={t("Mã tham chiếu / biên lai (tùy chọn)", "Reference / receipt code (optional)")}
+                      className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-500"
+                    />
+                    <input
+                      type="text"
+                      maxLength={500}
+                      value={txNoteInput}
+                      onChange={(e) => setTxNoteInput(e.target.value)}
+                      disabled={busy}
+                      placeholder={t("Ghi chú đối soát (tùy chọn)", "Reconciliation note (optional)")}
+                      className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                  <div className="mt-3">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={confirmManualPayment}
+                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {confirmingPayment ? <LoaderCircle size={15} className="animate-spin" /> : <Banknote size={15} />}
+                      {t("Xác nhận đã thu tiền ({amount})", "Confirm payment ({amount})", { amount: formatMoney(order.total_amount, locale) })}
+                    </button>
+                  </div>
+                </section>
+              )}
               <section className="rounded-xl border border-blue-100 bg-blue-50/70 p-4">
                 <h3 className="text-sm font-bold text-blue-950">{t("Xử lý trạng thái", "Status workflow")}</h3>
                 {next ? (
                   <p className="mt-1 text-sm text-blue-900">{t("Bước tiếp theo hợp lệ:", "Next allowed step:")} <strong>{ORDER_STATUSES[next]?.label || next}</strong>.</p>
+                ) : paymentBlockReason === "prepaid_shipping_requires_payment" ? (
+                  <p className="mt-1 text-sm text-amber-800">{t("Đơn trả trước cần được xác nhận thanh toán trước khi chuyển sang trạng thái Đang giao.", "Prepaid orders must be confirmed as paid before moving to Shipping.")}</p>
+                ) : paymentBlockReason === "completion_requires_payment" ? (
+                  <p className="mt-1 text-sm text-amber-800">{t("Cần xác nhận đã thu tiền (COD / chuyển khoản) trước khi chuyển đơn sang Hoàn thành.", "Confirm payment receipt (COD / transfer) before marking this order Completed.")}</p>
                 ) : (
-                  <p className="mt-1 text-sm text-blue-900">{t("Không có bước chuyển trạng thái an toàn trong chức năng này. Hủy đơn, hoàn tiền và đối soát thanh toán cần quy trình riêng.", "No safe next status is available here. Cancellation, refunds and payment reconciliation require separate workflows.")}</p>
+                  <p className="mt-1 text-sm text-blue-900">{t("Không có bước chuyển trạng thái an toàn tiếp theo trong chức năng này.", "No further safe status transition is available here.")}</p>
                 )}
-                <p className="mt-1 text-xs text-blue-700">{t("Cập nhật trạng thái không tự ghi nhận tiền thanh toán, hoàn tiền hoặc thay đổi tồn kho.", "Updating status does not record payments, refunds or inventory changes.")}</p>
+                <p className="mt-1 text-xs text-blue-700">{t("Cập nhật trạng thái giao vận tách riêng với đối soát thanh toán và đổi trả hoàn tiền.", "Fulfillment status updates are kept separate from payment reconciliation and return refunds.")}</p>
               </section>
             </div>
           )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-4 sm:px-6">
-          <button type="button" onClick={onClose} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">{t("Đóng", "Close")}</button>
+          <button type="button" disabled={busy} onClick={onClose} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{t("Đóng", "Close")}</button>
           {order && next && (
-            <button type="button" disabled={saving} onClick={advanceStatus} className="inline-flex items-center gap-2 rounded-lg bg-[#123a82] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0b2b64] disabled:cursor-not-allowed disabled:opacity-60">
+            <button type="button" disabled={busy} onClick={advanceStatus} className="inline-flex items-center gap-2 rounded-lg bg-[#123a82] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0b2b64] disabled:cursor-not-allowed disabled:opacity-60">
               {saving ? <LoaderCircle size={16} className="animate-spin" /> : <CheckCircle2 size={17} />}
               {t("Chuyển sang {status}", "Move to {status}", { status: ORDER_STATUSES[next]?.label || next })}
             </button>

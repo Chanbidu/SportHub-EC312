@@ -1148,7 +1148,7 @@ function getOrderDetail(?int $orderId = null): void {
             }
 
             $stmtRet = $pdo->prepare("
-                SELECT return_request_id, request_type, reason_code, reason_description, status, requested_at, requested_at AS created_at
+                SELECT return_request_id, request_type, reason_code, reason_description, status, refund_amount, admin_note, processed_at, requested_at, requested_at AS created_at
                 FROM return_requests
                 WHERE order_id = ? AND user_id = ?
                 ORDER BY requested_at DESC

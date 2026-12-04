@@ -23,6 +23,7 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  RotateCcw,
   Search,
   ShieldCheck,
   ShoppingCart,
@@ -74,6 +75,13 @@ const NAV_GROUPS = [
         path: "/admin/orders",
         icon: ShoppingCart,
         caption: "Quản lý mua hàng",
+        disabled: false,
+      },
+      {
+        label: "Đổi trả & Hoàn tiền",
+        path: "/admin/returns",
+        icon: RotateCcw,
+        caption: "Xử lý yêu cầu sau bán",
         disabled: false,
       },
       {

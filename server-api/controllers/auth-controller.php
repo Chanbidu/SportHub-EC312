@@ -47,6 +47,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../database/config.php';
 require_once __DIR__ . '/../middleware/auth.php';
+require_once __DIR__ . '/../services/NotificationService.php';
 
 
 /* ============================================================
@@ -1584,12 +1585,21 @@ function handleCurrentUser(): never
             $user['email']
             ?? '';
 
+        $userPayload = formatUserResponse($user);
+        $userIdInt = (int)$user['user_id'];
+        $userPayload['unread_notifications'] = NotificationService::unreadCount($conn, $userIdInt);
+        try {
+            $ownedStmt = $conn->prepare('SELECT COUNT(*) FROM courts WHERE owner_user_id = ?');
+            $ownedStmt->execute([$userIdInt]);
+            $userPayload['owned_courts_count'] = (int)$ownedStmt->fetchColumn();
+        } catch (Throwable) {
+            $userPayload['owned_courts_count'] = 0;
+        }
+
         sendJsonResponse(
             true,
             'Lấy thông tin người dùng thành công.',
-            formatUserResponse(
-                $user
-            ),
+            $userPayload,
             200
         );
     } catch (PDOException $e) {

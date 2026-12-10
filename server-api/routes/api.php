@@ -1053,6 +1053,18 @@ $router->add('PUT', 'owner/courts/{identifier}/hours', [
     'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'updateOwnerHours',
 ]);
 
+$router->add('GET', 'owner/bookings', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'getOwnerBookings',
+]);
+
+$router->add('PATCH', 'owner/bookings/{identifier}/status', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'updateOwnerBookingStatus',
+]);
+
+$router->add('POST', 'owner/bookings/{identifier}/collect-cash', [
+    'file' => 'BookingController.php', 'class' => 'BookingController', 'method' => 'collectOwnerBookingCash',
+]);
+
 $router->add('GET', 'owner/courts/{identifier}/pricing', [
     'file' => 'CourtPricingController.php', 'class' => 'CourtPricingController', 'method' => 'show',
 ]);
@@ -1873,6 +1885,40 @@ $router->add('POST', 'community/images', [
     'file' => 'CommunityUploadController.php',
     'class' => 'CommunityUploadController',
     'method' => 'upload',
+]);
+
+/* ============================================================
+ * IN-APP NOTIFICATIONS
+ * ============================================================ */
+
+$router->add('GET', 'notifications', [
+    'file' => 'NotificationController.php',
+    'class' => 'NotificationController',
+    'method' => 'index',
+]);
+
+$router->add('GET', 'notifications/unread-count', [
+    'file' => 'NotificationController.php',
+    'class' => 'NotificationController',
+    'method' => 'unreadCount',
+]);
+
+$router->add('POST', 'notifications/read-all', [
+    'file' => 'NotificationController.php',
+    'class' => 'NotificationController',
+    'method' => 'markAllRead',
+]);
+
+$router->add('PATCH', 'notifications/{identifier}/read', [
+    'file' => 'NotificationController.php',
+    'class' => 'NotificationController',
+    'method' => 'markRead',
+]);
+
+$router->add('DELETE', 'notifications/{identifier}', [
+    'file' => 'NotificationController.php',
+    'class' => 'NotificationController',
+    'method' => 'delete',
 ]);
 
 $router->dispatch(

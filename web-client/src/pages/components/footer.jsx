@@ -195,6 +195,20 @@ export default function Footer() {
         language === "en" ? "Business & Partnership" : "Liên hệ hợp tác",
       ),
 
+      bookingGuide: translate(
+        "footer.links.bookingGuide",
+        language === "en"
+          ? "Court Booking & Cancellation Guide"
+          : "Hướng dẫn đặt sân & Hủy sân",
+      ),
+
+      faq: translate(
+        "footer.links.faq",
+        language === "en"
+          ? "Frequently Asked Questions (FAQ)"
+          : "Câu hỏi thường gặp (FAQ)",
+      ),
+
       sizeGuide: translate(
         "footer.links.sizeGuide",
         language === "en" ? "Size Guide" : "Hướng dẫn chọn Size",
@@ -215,14 +229,19 @@ export default function Footer() {
         language === "en" ? "Book a Court" : "Đặt sân nhanh chóng",
       ),
 
+      myBookings: translate(
+        "footer.links.myBookings",
+        language === "en" ? "My Court Bookings" : "Lịch đặt sân của tôi",
+      ),
+
       community: translate(
         "footer.links.community",
         language === "en" ? "Sports Community" : "Cộng đồng thể thao",
       ),
 
-      blog: translate(
-        "footer.links.blog",
-        language === "en" ? "News & Blog" : "Tin tức & Blog",
+      trackOrder: translate(
+        "footer.links.trackOrder",
+        language === "en" ? "Track Order" : "Tra cứu đơn hàng",
       ),
 
       privacy: translate(
@@ -305,10 +324,10 @@ export default function Footer() {
             <p>
               {footer.email}:{" "}
               <a
-                href="mailto:zosan@gmail.com"
+                href="mailto:SportHub@gmail.com"
                 className="zosan-footer-inline-link"
               >
-                zosan@gmail.com
+                SportHub@gmail.com
               </a>
             </p>
 
@@ -393,6 +412,28 @@ export default function Footer() {
                 <Link
                   to="/about"
                   state={{
+                    tab: "huong-dan-dat-san",
+                  }}
+                >
+                  {footer.links.bookingGuide}
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/about"
+                  state={{
+                    tab: "faq",
+                  }}
+                >
+                  {footer.links.faq}
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/about"
+                  state={{
                     tab: "Size",
                   }}
                 >
@@ -430,11 +471,15 @@ export default function Footer() {
               </li>
 
               <li>
+                <Link to="/court-bookings">{footer.links.myBookings}</Link>
+              </li>
+
+              <li>
                 <Link to="/community">{footer.links.community}</Link>
               </li>
 
               <li>
-                <Link to="/blog">{footer.links.blog}</Link>
+                <Link to="/order-tracking">{footer.links.trackOrder}</Link>
               </li>
             </ul>
           </div>

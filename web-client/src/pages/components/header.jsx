@@ -5,6 +5,7 @@ import { ChevronDown, Globe2, Menu, X } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import UserDropdown from "./userDropdown.jsx";
+import NotificationBell from "./NotificationBell.jsx";
 import CartButton from "./CartButton.jsx";
 import LoginModal from "./loginModal.jsx";
 import {
@@ -955,6 +956,11 @@ export default function Header() {
                 iconSize={19}
               />
             </div>
+
+            {/* NOTIFICATIONS */}
+            {!isAuthLoading && user && (
+              <NotificationBell user={user} language={language} />
+            )}
 
             {/* ================================================
                 AUTH AREA

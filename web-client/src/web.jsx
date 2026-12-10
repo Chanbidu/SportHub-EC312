@@ -14,6 +14,7 @@ import About from "./pages/about.jsx";
 import RedirectPage from "./pages/redirect.jsx";
 import Profile from "./pages/profile.jsx";
 import Settings from "./pages/settings.jsx";
+import Notifications from "./pages/Notifications.jsx";
 import Products from "./pages/products/Products.jsx";
 import ProductDetail from "./pages/products/ProductDetail.jsx";
 import Cart from "./pages/products/Cart.jsx";
@@ -49,6 +50,7 @@ export default function Web() {
       <Route path="/about" element={<About />} />
       <Route path="/profile" element={<Profile />} />
       <Route path="/settings" element={<Settings />} />
+      <Route path="/notifications" element={<Notifications />} />
       <Route path="/products" element={<Products />} />
       <Route path="/courts" element={<Courts />} />
       <Route path="/court-booking" element={<CourtBookingDetails />} />

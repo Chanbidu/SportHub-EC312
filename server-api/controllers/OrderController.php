@@ -7,6 +7,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../database/config.php';
+require_once __DIR__ . '/../services/NotificationService.php';
 
 // Khởi tạo session nếu chưa có
 if (session_status() === PHP_SESSION_NONE) {
@@ -986,6 +987,18 @@ function placeOrder(): void {
         $saveRequest->execute([$userId, $requestKey, $requestHash, $orderId, json_encode($responseData, JSON_THROW_ON_ERROR)]);
         $pdo->commit();
 
+        $totalFormatted = number_format((float)$totalAmount, 0, ',', '.') . ' ₫';
+        NotificationService::notifyFromHook(
+            $pdo,
+            $userId,
+            'order',
+            "Đặt hàng thành công #{$orderNumber}",
+            "Đơn hàng #{$orderNumber} ({$totalFormatted}) đã được SportHub tiếp nhận và đang xử lý.",
+            '/orders',
+            'order',
+            $orderId
+        );
+
         orderCheckoutResponse($pdo ?? null, 
             true,
             'Đặt hàng thành công',
@@ -1344,6 +1357,17 @@ function cancelOrder(?int $orderId = null): void {
         }
         
         $pdo->commit();
+
+        NotificationService::notifyFromHook(
+            $pdo,
+            $userId,
+            'order',
+            'Đã hủy đơn hàng #' . ($order['order_number'] ?? $resolvedId),
+            'Đơn hàng #' . ($order['order_number'] ?? $resolvedId) . ' đã được hủy thành công và hoàn lại tồn kho.',
+            '/orders',
+            'order',
+            $resolvedId
+        );
         
         jsonResponse(true, 'Hủy đơn hàng thành công');
         
@@ -1541,6 +1565,19 @@ function confirmOrderPayment(?int $orderId = null): void {
         $stmtRefetched->execute([$resolvedId]);
         $updatedOrder = $stmtRefetched->fetch(PDO::FETCH_ASSOC);
         $pdo->commit();
+        if (!$alreadyProcessed && !empty($order['user_id'])) {
+            $paidFormatted = number_format((float)$order['total_amount'], 0, ',', '.') . ' ₫';
+            NotificationService::notifyFromHook(
+                $pdo,
+                (int)$order['user_id'],
+                'payment',
+                'Đã xác nhận thanh toán đơn #' . ($order['order_number'] ?? $resolvedId),
+                "Khoản thanh toán {$paidFormatted} cho đơn hàng #" . ($order['order_number'] ?? $resolvedId) . ' đã được SportHub xác nhận.',
+                '/orders',
+                'order',
+                $resolvedId
+            );
+        }
     } catch (Throwable $e) {
         if ($pdo instanceof PDO && $pdo->inTransaction()) {
             $pdo->rollBack();

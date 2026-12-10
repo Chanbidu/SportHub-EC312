@@ -242,7 +242,7 @@
    ============================================================ */
 
 .zosan-header-inner {
-  width: min(1400px, calc(100% - 40px));
+  width: min(1480px, calc(100% - 32px));
 
   height: 100%;
 
@@ -254,7 +254,7 @@
 
   align-items: center;
 
-  gap: 24px;
+  gap: 16px;
 
   overflow: visible;
 }
@@ -468,7 +468,7 @@
 
   justify-content: center;
 
-  gap: 3px;
+  gap: 2px;
 
   margin: 0;
 
@@ -531,7 +531,7 @@
 
   margin: 0;
 
-  padding: 0 14px;
+  padding: 0 10px;
 
   border: 0;
 
@@ -650,7 +650,7 @@
 
   justify-content: flex-end;
 
-  gap: 8px;
+  gap: 6px;
 }
 
 /* ============================================================
@@ -873,7 +873,7 @@
 
   margin: 0;
 
-  padding: 0 14px;
+  padding: 0 10px;
 
   border: 0;
 
@@ -1065,7 +1065,7 @@
 
   margin: 0;
 
-  padding: 0 14px;
+  padding: 0 10px;
 
   border: 0;
 
@@ -1211,17 +1211,43 @@
    35. TABLET
    ============================================================ */
 
+@media (max-width: 1420px) {
+  .zosan-header-inner {
+    gap: 12px;
+  }
+
+  .zosan-nav-link {
+    padding: 0 8px;
+
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 1320px) {
+  .zosan-header-inner {
+    width: calc(100% - 28px);
+
+    gap: 10px;
+  }
+
+  .zosan-nav-link {
+    padding: 0 7px;
+
+    font-size: 13px;
+  }
+}
+
 @media (max-width: 1100px) {
   .zosan-header-inner {
     width: calc(100% - 28px);
 
-    gap: 16px;
+    gap: 10px;
   }
 
   .zosan-nav-link {
-    padding: 0 10px;
+    padding: 0 6px;
 
-    font-size: 13px;
+    font-size: 12.5px;
   }
 
   .zosan-brand-name {
@@ -1232,6 +1258,20 @@
 /* ============================================================
    36. MOBILE
    ============================================================ */
+
+@media (max-width: 920px) {
+  .zosan-nav {
+    display: none;
+  }
+
+  .zosan-header-actions {
+    margin-left: auto;
+  }
+
+  .zosan-mobile-menu-button {
+    display: inline-flex;
+  }
+}
 
 @media (max-width: 760px) {
   :root {
@@ -1246,14 +1286,6 @@
     width: calc(100% - 20px);
 
     gap: 8px;
-  }
-
-  .zosan-nav {
-    display: none;
-  }
-
-  .zosan-mobile-menu-button {
-    display: inline-flex;
   }
 
   .zosan-language-button {

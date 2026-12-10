@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 import {
+  CalendarCheck2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileText,
   Handshake,
   Headphones,
+  HelpCircle,
   RotateCcw,
   Ruler,
   ShieldCheck,
@@ -42,6 +44,16 @@ const TABS = [
     id: "gioi-thieu",
     key: "gioi_thieu",
     icon: FileText,
+  },
+  {
+    id: "huong-dan-dat-san",
+    key: "huong_dan_dat_san",
+    icon: CalendarCheck2,
+  },
+  {
+    id: "faq",
+    key: "faq",
+    icon: HelpCircle,
   },
   {
     id: "lien-he",
@@ -173,6 +185,7 @@ export default function AboutPage() {
      ======================================================= */
 
   const [isTocOpen, setIsTocOpen] = useState(true);
+  const [openFaqKey, setOpenFaqKey] = useState("0-0");
 
   /* =======================================================
      ACTIVE TAB META
@@ -520,6 +533,86 @@ export default function AboutPage() {
           <h2 id="about-section-2">{data.section3?.title}</h2>
 
           <p>{data.section3?.text}</p>
+        </>
+      );
+    }
+
+    /* =====================================================
+         COURT BOOKING GUIDE & CANCELLATION POLICY
+      ===================================================== */
+
+    if (activeTab === "huong-dan-dat-san") {
+      const data = safeTranslate("about.content.huong_dan_dat_san", {});
+
+      return (
+        <>
+          <p className="about-lead">{data.lead}</p>
+
+          <h2 id="about-section-0">{data.section1?.title}</h2>
+          {renderBoldBulletList(data.section1?.bullets)}
+
+          <h2 id="about-section-1">{data.section2?.title}</h2>
+          {renderBoldBulletList(data.section2?.bullets)}
+
+          <h2 id="about-section-2">{data.section3?.title}</h2>
+          {data.section3?.intro && <p>{data.section3.intro}</p>}
+          {renderBoldBulletList(data.section3?.bullets)}
+
+          <h2 id="about-section-3">{data.section4?.title}</h2>
+          {renderBoldBulletList(data.section4?.bullets)}
+
+          <h2 id="about-section-4">{data.section5?.title}</h2>
+          <p>{data.section5?.text}</p>
+        </>
+      );
+    }
+
+    /* =====================================================
+         FAQ (INTERACTIVE ACCORDION)
+      ===================================================== */
+
+    if (activeTab === "faq") {
+      const data = safeTranslate("about.content.faq", {});
+      const groups = Array.isArray(data.groups) ? data.groups : [];
+
+      return (
+        <>
+          <p className="about-lead">{data.lead}</p>
+          {groups.map((group, groupIndex) => (
+            <section key={groupIndex} className="about-faq-group">
+              <h2 id={`about-section-${groupIndex}`}>{group.title}</h2>
+              <div className="about-faq-list">
+                {(group.items || []).map((item, itemIndex) => {
+                  const key = `${groupIndex}-${itemIndex}`;
+                  const isOpen = openFaqKey === key;
+                  return (
+                    <div
+                      key={key}
+                      className={`about-faq-item ${isOpen ? "is-open" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        className="about-faq-question"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenFaqKey(isOpen ? "" : key)}
+                      >
+                        <span>{item.q}</span>
+                        <ChevronDown
+                          size={17}
+                          className={`about-faq-chevron ${isOpen ? "is-open" : ""}`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <div className="about-faq-answer">
+                          <p>{item.a}</p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </>
       );
     }

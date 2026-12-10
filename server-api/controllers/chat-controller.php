@@ -907,17 +907,19 @@ function handleChat(): never
      * -------------------------------------------------------- */
 
     $recommendedProducts = $adviceContext['recommended_products'] ?? [];
+    $recommendedCourts = $adviceContext['recommended_courts'] ?? [];
     $quickReplies = $adviceContext['quick_replies'] ?? [];
     $analysis = $adviceContext['analysis'] ?? [];
 
     error_log(
         sprintf(
-            '[ZoSan Chat] success; model=%s; user_id=%s; products=%d; total_tokens=%s',
+            '[ZoSan Chat] success; model=%s; user_id=%s; products=%d; courts=%d; total_tokens=%s',
             $usedModel,
             $userId !== null
                 ? (string) $userId
                 : 'guest',
             count($recommendedProducts),
+            count($recommendedCourts),
             $usage['total_tokens'] !== null
                 ? (string) $usage['total_tokens']
                 : 'unknown'
@@ -937,11 +939,13 @@ function handleChat(): never
             'model' => $usedModel,
             'usage' => $usage,
             'recommended_products' => $recommendedProducts,
+            'recommended_courts' => $recommendedCourts,
             'quick_replies' => $quickReplies,
             'detected_context' => [
                 'sport' => $analysis['sport_label'] ?? '',
                 'brands' => $analysis['brand_slugs'] ?? [],
                 'budget' => $analysis['budget_label'] ?? '',
+                'wants_court' => !empty($analysis['wants_court']),
             ],
         ]
     );

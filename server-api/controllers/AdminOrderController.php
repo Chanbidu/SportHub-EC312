@@ -345,7 +345,7 @@ final class AdminOrderController
         try {
             $pdo = $this->db();
             $pdo->beginTransaction();
-            $stmt = $pdo->prepare('SELECT order_id, order_type, status, payment_status, payment_method '
+            $stmt = $pdo->prepare('SELECT order_id, user_id, order_number, order_type, status, payment_status, payment_method '
                 . 'FROM orders WHERE order_id = ? FOR UPDATE');
             $stmt->execute([$id]);
             $order = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -397,25 +397,48 @@ final class AdminOrderController
                         'completed'  => 'delivered',
                     ];
                     $descMap = [
-                        'confirmed'  => 'Đơn hàng đã được ZoSan xác nhận.',
+                        'confirmed'  => 'Đơn hàng đã được SportHub xác nhận.',
                         'processing' => 'Đang chuẩn bị hàng / thực hiện dịch vụ kỹ thuật (đan vợt, dán mặt vợt).',
                         'packing'    => 'Đơn hàng đã được đóng gói xong và sẵn sàng bàn giao.',
                         'shipping'   => 'Đơn hàng đã bàn giao cho đơn vị vận chuyển và đang trên đường giao.',
                         'delivered'  => 'Đơn hàng đã được giao thành công đến người nhận.',
-                        'completed'  => 'Đơn hàng hoàn tất. Cảm ơn bạn đã mua sắm tại ZoSan!',
+                        'completed'  => 'Đơn hàng hoàn tất. Cảm ơn bạn đã mua sắm tại SportHub!',
                     ];
                     $newShipStatus = $shipStatusMap[$target] ?? 'pending';
                     $shipUpdate = $pdo->prepare('UPDATE shipments SET status = ?, shipped_at = CASE WHEN ? = "in_transit" THEN COALESCE(shipped_at, NOW()) ELSE shipped_at END, delivered_at = CASE WHEN ? = "delivered" THEN COALESCE(delivered_at, NOW()) ELSE delivered_at END WHERE shipment_id = ?');
                     $shipUpdate->execute([$newShipStatus, $newShipStatus, $newShipStatus, (int)$shipmentId]);
 
                     $evInsert = $pdo->prepare('INSERT INTO shipment_tracking_events (shipment_id, status, description, location, event_time) VALUES (?, ?, ?, ?, NOW())');
-                    $evInsert->execute([(int)$shipmentId, $target, $descMap[$target] ?? ('Cập nhật trạng thái: ' . $target), 'Hệ thống ZoSan O2O']);
+                    $evInsert->execute([(int)$shipmentId, $target, $descMap[$target] ?? ('Cập nhật trạng thái: ' . $target), 'Hệ thống SportHub O2O']);
                 }
             } catch (Throwable $shipSyncErr) {
                 error_log('AdminOrderController shipment sync: ' . $shipSyncErr->getMessage());
             }
 
             $pdo->commit();
+            if (!empty($order['user_id'])) {
+                require_once __DIR__ . '/../services/NotificationService.php';
+                $statusLabels = [
+                    'confirmed' => 'đã được xác nhận',
+                    'processing' => 'đang được chuẩn bị',
+                    'packing' => 'đã đóng gói xong',
+                    'shipping' => 'đang trên đường giao đến bạn',
+                    'delivered' => 'đã được giao thành công',
+                    'completed' => 'đã hoàn tất',
+                ];
+                $label = $statusLabels[$target] ?? $target;
+                $orderNo = (string)($order['order_number'] ?? $id);
+                NotificationService::notifyFromHook(
+                    $pdo,
+                    (int)$order['user_id'],
+                    'order',
+                    "Cập nhật đơn hàng #{$orderNo}",
+                    "Đơn hàng #{$orderNo} của bạn {$label}.",
+                    '/orders',
+                    'order',
+                    $id
+                );
+            }
             $this->send(200, true, 'Đã cập nhật trạng thái đơn hàng.', [
                 'order_id' => $id, 'from_status' => $expected, 'status' => $target,
             ]);
@@ -468,7 +491,7 @@ final class AdminOrderController
             $pdo = $this->db();
             $pdo->beginTransaction();
 
-            $stmt = $pdo->prepare('SELECT order_id, order_number, order_type, status, payment_status, payment_method, total_amount, currency '
+            $stmt = $pdo->prepare('SELECT order_id, user_id, order_number, order_type, status, payment_status, payment_method, total_amount, currency '
                 . 'FROM orders WHERE order_id = ? FOR UPDATE');
             $stmt->execute([$id]);
             $order = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -542,6 +565,20 @@ final class AdminOrderController
             $updated = $refetch->fetch(PDO::FETCH_ASSOC);
 
             $pdo->commit();
+            if (!$alreadyProcessed && !empty($order['user_id'])) {
+                require_once __DIR__ . '/../services/NotificationService.php';
+                $paidText = number_format((float)$order['total_amount'], 0, ',', '.') . ' ₫';
+                NotificationService::notifyFromHook(
+                    $pdo,
+                    (int)$order['user_id'],
+                    'payment',
+                    "Thanh toán đơn #{$order['order_number']} đã được xác nhận",
+                    "SportHub đã ghi nhận thanh toán {$paidText} cho đơn hàng #{$order['order_number']}.",
+                    '/orders',
+                    'order',
+                    $id
+                );
+            }
             $this->send(200, true, $alreadyProcessed ? 'Đơn hàng đã được ghi nhận thanh toán trước đó.' : 'Đã xác nhận thanh toán đơn hàng thành công.', [
                 'order_id' => $id,
                 'payment_status' => 'paid',

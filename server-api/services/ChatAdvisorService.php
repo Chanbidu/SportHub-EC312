@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../database/config.php';
+require_once __DIR__ . '/BookingFinance.php';
 
 /**
  * SportHub AI Chat Advisor Service
@@ -45,19 +46,26 @@ final class ChatAdvisorService
     {
         $analysis = $this->analyzeQuery($message, $conversation);
         $products = [];
+        $courts = [];
         $coupons = [];
         $stores = [];
         $catalogStats = $this->fetchCatalogOverview();
 
         if ($this->pdo instanceof PDO) {
+            if (!empty($analysis['wants_court'])) {
+                $courtLookup = $this->retrieveMatchingCourts($analysis, 4);
+                $courts = $courtLookup['courts'];
+                $analysis['court_match_meta'] = $courtLookup['meta'];
+            }
+
             if (
                 empty($analysis['is_policy_question'])
                 && (
                     $analysis['wants_products']
-                    || (!empty($analysis['brand_slugs']) && empty($analysis['is_pure_knowledge']))
-                    || $analysis['min_price'] !== null
-                    || $analysis['max_price'] !== null
-                    || (!empty($analysis['keywords']) && empty($analysis['is_pure_knowledge']))
+                    || (!empty($analysis['brand_slugs']) && empty($analysis['is_pure_knowledge']) && empty($analysis['wants_court']))
+                    || ($analysis['min_price'] !== null && empty($analysis['wants_court']))
+                    || ($analysis['max_price'] !== null && empty($analysis['wants_court']))
+                    || (!empty($analysis['keywords']) && empty($analysis['is_pure_knowledge']) && empty($analysis['wants_court']))
                 )
             ) {
                 $products = $this->retrieveMatchingProducts($analysis, 4);
@@ -72,12 +80,13 @@ final class ChatAdvisorService
             }
         }
 
-        $contextBlock = $this->formatContextBlock($analysis, $products, $coupons, $stores, $catalogStats);
-        $quickReplies = $this->buildQuickReplies($analysis, $products);
+        $contextBlock = $this->formatContextBlock($analysis, $products, $courts, $coupons, $stores, $catalogStats);
+        $quickReplies = $this->buildQuickReplies($analysis, $products, $courts);
 
         return [
             'analysis' => $analysis,
             'recommended_products' => $products,
+            'recommended_courts' => $courts,
             'coupons' => $coupons,
             'stores' => $stores,
             'context_block' => $contextBlock,
@@ -91,10 +100,11 @@ final class ChatAdvisorService
     public function buildSystemPrompt(string $contextBlock): string
     {
         return implode("\n\n", [
-            'Bạn là **Chuyên gia Tư vấn Dụng cụ Thể thao AI của SportHub** (website thương mại điện tử & đặt sân thể thao O2O SportHub).',
+            'Bạn là **Chuyên gia Tư vấn Dụng cụ & Đặt sân Thể thao AI của SportHub** (website thương mại điện tử & đặt sân thể thao O2O SportHub).',
 
             "PHẠM VI & CHUYÊN MÔN:\n"
-            . "- Chuyên sâu về dụng cụ, phụ kiện, giày, vợt và kiến thức thực chiến cho các bộ môn SportHub kinh doanh: **Cầu lông, Bóng bàn, Pickleball, Tennis, Chạy bộ / Giày thể thao, Training & Phụ kiện**.\n"
+            . "- Chuyên sâu về dụng cụ, phụ kiện, giày, vợt và kiến thức thực chiến cho các bộ môn SportHub kinh doanh: **Cầu lông, Bóng bàn, Pickleball, Tennis, Bóng đá, Chạy bộ / Giày thể thao, Training & Phụ kiện**.\n"
+            . "- Tư vấn **đặt sân thể thao trực tuyến** dựa trên dữ liệu thời gian thực từ cơ sở dữ liệu SportHub (danh sách cụm sân theo khu vực/bộ môn, bảng giá theo khung giờ, giờ mở cửa và số khung giờ còn trống hôm nay/ngày mai, chính sách hủy sân & thanh toán VNPay / tiền mặt tại sân).\n"
             . "- Hiểu rõ đặc trưng & định vị các nhãn hàng trên SportHub:\n"
             . "  • Cầu lông: **Yonex** (Astrox thiên công nặng đầu, Nanoflare nhẹ đầu phản tạt nhanh, Arcsaber công thủ toàn diện; giày Power Cushion/65Z/Aerus), **Victor** (Thruster thiên công, Auraspeed tốc độ, DriveX cân bằng), **Li-Ning** (Axforce đầm đầu, Halbertec kiểm soát, Bladex phản tạt), **Kumpoo / FELET / Apacs / VNB / Hundred / Taro / Kamito** (dễ chơi, tối ưu ngân sách cho người mới & phong trào).\n"
             . "  • Bóng bàn: **Butterfly** (cốt Viscaria/Timo Boll ALC, mặt Tenergy/Dignics cao cấp), **DHS** (mặt Hurricane 3 bám xoáy, cốt Long 5), **Yasaka** (Rakza cân bằng dễ kiểm soát).\n"
@@ -127,6 +137,7 @@ final class ChatAdvisorService
     {
         $analysis = $adviceContext['analysis'] ?? [];
         $products = $adviceContext['recommended_products'] ?? [];
+        $courts = $adviceContext['recommended_courts'] ?? [];
         $coupons = $adviceContext['coupons'] ?? [];
         $stores = $adviceContext['stores'] ?? [];
         $norm = (string)($analysis['normalized'] ?? '');
@@ -141,13 +152,13 @@ final class ChatAdvisorService
         }
 
         // 2. Pure greeting
-        if (preg_match('/^(xin chao|chao|hello|hi|hey|alo|chao ban|chao shop|hi shop)\b/', $norm) && empty($products) && !$analysis['wants_voucher'] && !$analysis['wants_store_o2o']) {
-            return "Chào bạn! Mình là **Chuyên gia Tư vấn Dụng cụ Thể thao SportHub**.\n"
-                . "Mình có thể phân tích & gợi ý chuẩn xác theo đúng trình độ, lối đánh và ngân sách của bạn:\n"
-                . "- **Cầu lông**: Vợt 3U/4U/5U (Yonex, Victor, Li-Ning, Kumpoo, FELET), mức căng cước & giày bám sân.\n"
-                . "- **Pickleball & Tennis**: Vợt lõi 16mm/14mm Carbon thô (Joola, Selkirk, Wilson, Babolat).\n"
-                . "- **Bóng bàn & Chạy bộ**: Cốt ALC/mặt vợt (Butterfly, DHS, Yasaka), giày ASICS/Mizuno/Nike/Adidas.\n"
-                . "Bạn đang chơi bộ môn nào và dự kiến tầm giá bao nhiêu để mình lọc mẫu phù hợp nhất?";
+        if (preg_match('/^(xin chao|chao|hello|hi|hey|alo|chao ban|chao shop|hi shop)\b/', $norm) && empty($products) && empty($courts) && !$analysis['wants_voucher'] && !$analysis['wants_store_o2o']) {
+            return "Chào bạn! Mình là **Chuyên gia Tư vấn Dụng cụ & Đặt sân Thể thao SportHub**.\n"
+                . "Mình có thể hỗ trợ bạn ngay lập tức với dữ liệu thật từ hệ thống:\n"
+                . "- **Đặt sân trực tuyến**: Tra cứu cụm sân còn trống theo khu vực, giờ mở cửa, bảng giá rẻ nhất (Cầu lông, Pickleball, Tennis, Bóng đá).\n"
+                . "- **Cầu lông & Giày sân**: Vợt 3U/4U/5U (Yonex, Victor, Li-Ning, Kumpoo, FELET), mức căng cước & giày bám sân.\n"
+                . "- **Pickleball, Tennis & Bóng bàn**: Vợt lõi 16mm/14mm Carbon thô (Joola, Selkirk, Wilson, Babolat, Butterfly, DHS).\n"
+                . "Bạn muốn tìm **sân tập gần khu vực nào** hay cần lọc **dụng cụ theo tầm giá** bao nhiêu?";
         }
 
         // 3. Voucher / Promotion inquiry
@@ -210,11 +221,65 @@ final class ChatAdvisorService
                 . "- **Bảo hành & Đổi trả 30 ngày**: Bảo hành chính hãng 3–6 tháng và hỗ trợ đổi size trong 30 ngày.";
         }
 
-        // 6. Court booking inquiry
+        // 5B. Court booking cancellation / refund policy
+        if (!empty($analysis['wants_court_policy'])) {
+            $policy = BookingFinance::policy();
+            return "**Chính sách hủy lịch & hoàn tiền đặt sân tại SportHub:**\n"
+                . "- **Hủy trước ≥ {$policy['full_refund_hours']} giờ** so với giờ chơi: Đủ điều kiện hoàn **100%** số tiền đã thanh toán.\n"
+                . "- **Hủy trước {$policy['partial_refund_hours']} – dưới {$policy['full_refund_hours']} giờ**: Đủ điều kiện hoàn **{$policy['partial_refund_percent']}%**.\n"
+                . "- **Hủy muộn hơn {$policy['partial_refund_hours']} giờ**: Không áp dụng hoàn tiền.\n"
+                . "- **Lưu ý quy trình**: Thao tác hủy sân trên mục **Lịch đặt sân** (`/court-bookings`) sẽ giải phóng khung giờ ngay lập tức; khoản hoàn tiền được xử lý tách biệt (tiền mặt hoặc mô phỏng Demo cho VNPay Sandbox) và gửi thông báo qua email + trung tâm thông báo.";
+        }
+
+        // 6. Live MySQL Court booking inquiry
         if (!empty($analysis['wants_court']) && empty($products)) {
-            return "Bạn có thể đặt sân cầu lông, pickleball, tennis hoặc bóng bàn trực tiếp tại mục **Đặt sân** (`/courts`):\n"
-                . "- Chọn cụm sân gần bạn (Q.1, Thủ Đức, Gò Vấp TP.HCM hoặc Cầu Giấy Hà Nội), chọn ngày & khung giờ trống và giữ sân ngay.\n"
-                . "- Bạn có cần mình gợi ý thêm **vợt, giày bám sân hoặc ống cầu** để nhận luôn tại cụm sân trong 2H không?";
+            if (!empty($courts)) {
+                $cf = $analysis['court_filters'] ?? [];
+                $cm = $analysis['court_match_meta'] ?? [];
+                $dateLabel = ($cf['target_date_label'] ?? 'hôm nay');
+                $headingBits = [];
+                if (!empty($cf['court_type'])) {
+                    $headingBits[] = $cf['court_type'];
+                }
+                if (!empty($cf['location_label']) && empty($cm['relaxed_location'])) {
+                    $headingBits[] = 'khu vực ' . $cf['location_label'];
+                }
+                if (!empty($cf['sort_cheapest'])) {
+                    $headingBits[] = 'giá tốt nhất';
+                }
+                $lines = [];
+                if (!empty($cm['relaxed_location']) && !empty($cf['location_label'])) {
+                    $sportTxt = !empty($cf['court_type']) ? (' ' . $cf['court_type']) : '';
+                    $lines[] = "Hiện tại SportHub chưa có cụm sân{$sportTxt} tại **{$cf['location_label']}**. Bạn có thể tham khảo các cụm sân{$sportTxt} khác đang mở đặt trực tuyến:";
+                } else {
+                    $lines[] = !empty($headingBits)
+                        ? '**Danh sách sân thực tế trên SportHub (' . implode(' · ', $headingBits) . '):**'
+                        : '**Các cụm sân thể thao đang mở đặt trực tuyến trên SportHub:**';
+                }
+                foreach ($courts as $c) {
+                    $priceFrom = number_format((float)$c['price_from'], 0, ',', '.') . 'đ';
+                    $priceTo = number_format((float)$c['price_to'], 0, ',', '.') . 'đ';
+                    $priceStr = ((float)$c['price_from'] < (float)$c['price_to'])
+                        ? "{$priceFrom} – {$priceTo}/giờ"
+                        : "{$priceFrom}/giờ";
+                    $hoursStr = !empty($c['is_closed'])
+                        ? "Nghỉ {$dateLabel}"
+                        : "Mở cửa {$c['opens_at']}–{$c['closes_at']}";
+                    $slotsStr = !empty($c['is_closed'])
+                        ? 'Không có khung giờ'
+                        : ((int)$c['free_slots_count'] > 0
+                            ? "Còn **{$c['free_slots_count']} khung trống** {$dateLabel}"
+                                . (!empty($c['sample_free_slots']) ? ' (VD: ' . implode(', ', array_slice($c['sample_free_slots'], 0, 3)) . ')' : '')
+                            : "Đã kín lịch {$dateLabel}");
+                    $area = trim(implode(', ', array_filter([$c['district'] ?? '', $c['province'] ?? ''])));
+                    $lines[] = "- **{$c['court_name']}** ({$c['court_type']} · {$area}) — **{$priceStr}** | {$hoursStr} | {$slotsStr}";
+                }
+                $lines[] = "\nBạn bấm trực tiếp vào thẻ sân bên dưới để xem lịch chi tiết & giữ chỗ (hỗ trợ **VNPay Sandbox** hoặc **Tiền mặt tại sân**). Bạn muốn mình lọc thêm theo khu vực hay khung giờ cụ thể nào không?";
+                return implode("\n", $lines);
+            }
+
+            return "Hiện mình chưa tìm thấy sân khớp hoàn toàn với bộ lọc vừa nêu. Bạn có thể xem toàn bộ hệ thống sân đang mở đặt tại mục **Đặt sân** (`/courts`) theo các khu vực **TP.HCM, Hà Nội, Đà Nẵng, Cần Thơ, Quảng Ninh** (Cầu lông, Pickleball, Tennis, Bóng đá).\n"
+                . "Bạn cho mình biết thêm **bộ môn** và **tỉnh/thành phố** muốn đặt để mình kiểm tra khung giờ trống ngay nhé!";
         }
 
         // 7. Deep Sports & Brand Technical Reasoning + Live MySQL Product Recommendations
@@ -519,16 +584,34 @@ final class ChatAdvisorService
         }
 
         $wantsVoucher = (bool)preg_match('/\b(voucher|ma giam|giam gia|khuyen mai|uu dai|coupon|freeship|mien phi ship)\b/', $currentNorm);
-        $wantsStoreO2O = (bool)preg_match('/\b(cua hang|chi nhanh|showroom|store|dia chi|nhan 2h|hoa toc|lay tai|dan cuoc|dan vot|dan mat|thu giay)\b/', $currentNorm);
-        $wantsOrderHelp = (bool)preg_match('/\b(chinh sach|tra cuu|don hang|van don|giao hang|van chuyen|phi ship|doi tra|doi size|bao hanh|hoan tien|thanh toan|vnpay|cod|tra gop)\b/', $currentNorm);
-        $wantsCourt = (bool)preg_match('/\b(dat san|thue san|gio san|cum san|san cau long|san pickleball|san tennis)\b/', $currentNorm);
+        $wantsStoreO2O = (bool)preg_match('/\b(cua hang|chi nhanh|showroom|store|nhan 2h|hoa toc|lay tai|dan cuoc|dan vot|dan mat|thu giay)\b/', $currentNorm);
+        $wantsCourtPolicy = (bool)preg_match('/\b(huy\s+(?:lich\s+)?(?:dat\s+)?san|hoan\s+tien\s+(?:dat\s+)?san|chinh\s+sach\s+(?:huy|dat)\s+(?:lich\s+)?san)\b/', $currentNorm)
+            || (preg_match('/\b(huy|hoan tien)\b/', $currentNorm) && preg_match('/\b(dat san|lich dat san|lich san|booking)\b/', $currentNorm));
+        $wantsCourt = $wantsCourtPolicy || (bool)preg_match(
+            '/\b(dat san|thue san|gio san|cum san|san cau long|san pickleball|san tennis|san bong da|san da bong|san tap|san nao|tim san|gio mo cua|mo cua may gio|con trong|slot trong|khung gio trong|gia san|gia thue san|book court|book a court)\b/',
+            $currentNorm
+        );
+        $courtFilters = $this->extractCourtFilters($currentNorm, $combinedNorm, $wantsCourt);
+        if (!$wantsCourt && !empty($courtFilters['location_terms']) && preg_match('/\b(san|choi|mo cua|may gio|trong)\b/', $currentNorm)) {
+            $wantsCourt = true;
+            $courtFilters = $this->extractCourtFilters($currentNorm, $combinedNorm, true);
+        }
+
+        $wantsOrderHelp = !$wantsCourtPolicy && (bool)preg_match('/\b(chinh sach|tra cuu|don hang|van don|giao hang|van chuyen|phi ship|doi tra|doi size|bao hanh|hoan tien|thanh toan|vnpay|cod|tra gop)\b/', $currentNorm);
         $wantsBrandInfo = (bool)preg_match('/\b(so sanh|hang nao|thuong hieu|brand|khac nhau|nen chon|tot hon)\b/', $currentNorm);
 
         $isPolicyQuestion = $wantsOrderHelp;
-        $isPureKnowledge = (bool)preg_match('/\b(size vot|loai size|co nhung loai|thong so|nhu nao|la gi|tai sao|khac nhau|bao nhieu kg|muc cang|bao nhieu gram|cach chon)\b/', $currentNorm)
+        $isPureKnowledge = !$wantsCourt && (bool)preg_match('/\b(size vot|loai size|co nhung loai|thong so|nhu nao|la gi|tai sao|khac nhau|bao nhieu kg|muc cang|bao nhieu gram|cach chon)\b/', $currentNorm)
             && !preg_match('/\b(mua|goi y mau|tim mau|de xuat|tam \d|duoi \d|tren \d|\d+\s*(k|tr|trieu))\b/', $currentNorm);
 
-        $wantsProducts = !$isPolicyQuestion && !$isPureKnowledge && (bool)preg_match(
+        $gearProbeNorm = preg_replace('/\b(quan vot|tat ca)\b/', ' ', $currentNorm) ?? $currentNorm;
+        $rawLower = mb_strtolower($message, 'UTF-8');
+        $explicitGearMention = (bool)preg_match(
+            '/\b(vot|giay|cot vot|mat vot|paddle|balo|tui|phu kien|cuoc|quan can|ong cau|ao the thao|ao cau long|quan the thao|quan short|vo the thao|tat the thao)\b/',
+            $gearProbeNorm
+        ) || (bool)preg_match('/(?:^|\s)(quần\s+(?!vợt)|áo\s+|vớ\s+)(?:thể thao|cầu lông|tennis|pickleball|short|tập|thi đấu)?/u', $rawLower);
+
+        $wantsProducts = !$isPolicyQuestion && !$isPureKnowledge && (!$wantsCourt || $explicitGearMention) && (bool)preg_match(
             '/\b(tu van|goi y|mua|tim|bao nhieu tien|gia bao nhieu|tam gia|muc gia|mau|vot|giay|cot vot|mat vot|paddle|balo|tui|phu kien|cuoc|quan can|tat|vo|combo|nen chon|phu hop|cho nguoi moi|chan be|tan cong|phong thu|cong thu|chay bo)\b/',
             $currentNorm
         );
@@ -540,7 +623,10 @@ final class ChatAdvisorService
             $maxPrice = null;
             $budgetLabel = '';
             $wantsProducts = false;
-        } elseif (($wantsCourt || $wantsVoucher || $wantsStoreO2O) && !$wantsProducts && empty($brandSlugs) && empty($categorySlugs) && $minPrice === null && $maxPrice === null) {
+        } elseif ($wantsCourt && !$explicitGearMention) {
+            $categorySlugs = [];
+            $wantsProducts = false;
+        } elseif (($wantsVoucher || $wantsStoreO2O) && !$wantsProducts && empty($brandSlugs) && empty($categorySlugs) && $minPrice === null && $maxPrice === null) {
             $categorySlugs = [];
             $wantsProducts = false;
         }
@@ -591,6 +677,8 @@ final class ChatAdvisorService
             'wants_store_o2o' => $wantsStoreO2O,
             'wants_order_help' => $wantsOrderHelp,
             'wants_court' => $wantsCourt,
+            'wants_court_policy' => $wantsCourtPolicy,
+            'court_filters' => $courtFilters,
             'wants_brand_info' => $wantsBrandInfo,
         ];
     }
@@ -1168,9 +1256,288 @@ final class ChatAdvisorService
         }
     }
 
+    /**
+     * Extract court booking search filters (sport type, province/district, date, sort).
+     *
+     * @return array<string, mixed>
+     */
+    private function extractCourtFilters(string $currentNorm, string $combinedNorm, bool $isCourtContext): array
+    {
+        $source = $isCourtContext ? $currentNorm : $combinedNorm;
+
+        $courtType = '';
+        if (preg_match('/\b(cau long|badminton)\b/', $source)) {
+            $courtType = 'Cầu lông';
+        } elseif (preg_match('/\b(pickleball|pickle)\b/', $source)) {
+            $courtType = 'Pickleball';
+        } elseif (preg_match('/\b(bong da|da bong|football|soccer)\b/', $source)) {
+            $courtType = 'Bóng đá';
+        } elseif (preg_match('/\b(tennis|quan vot)\b/', $source)) {
+            $courtType = 'Tennis';
+        }
+
+        $locationAliases = [
+            'Hồ Chí Minh' => ['ho chi minh', 'tp hcm', 'tphcm', 'hcm', 'sai gon', 'saigon'],
+            'Hà Nội' => ['ha noi', 'hanoi'],
+            'Đà Nẵng' => ['da nang', 'danang'],
+            'Cần Thơ' => ['can tho', 'cantho'],
+            'Quảng Ninh' => ['quang ninh', 'ha long'],
+            'Thủ Đức' => ['thu duc'],
+            'Xuân Hòa' => ['xuan hoa'],
+            'Tân Sơn Hòa' => ['tan son hoa'],
+            'An Phú' => ['an phu'],
+            'Cầu Giấy' => ['cau giay'],
+            'Mỹ Đình' => ['my dinh'],
+            'Từ Liêm' => ['tu liem'],
+            'Hòa Xuân' => ['hoa xuan'],
+            'Hải Châu' => ['hai chau'],
+            'Ninh Kiều' => ['ninh kieu'],
+            'Bãi Cháy' => ['bai chay'],
+        ];
+
+        $locationTerms = [];
+        foreach ($locationAliases as $canonical => $aliases) {
+            foreach ($aliases as $alias) {
+                if (preg_match('/\b' . preg_quote($alias, '/') . '\b/', $source)) {
+                    $locationTerms[] = $canonical;
+                    break;
+                }
+            }
+        }
+        $locationTerms = array_values(array_unique($locationTerms));
+
+        $tz = new DateTimeZone('Asia/Ho_Chi_Minh');
+        $today = new DateTimeImmutable('now', $tz);
+        $targetDate = $today->format('Y-m-d');
+        $targetDateLabel = 'hôm nay';
+        if (preg_match('/\b(hom nay|today)\b/', $currentNorm)) {
+            $targetDate = $today->format('Y-m-d');
+            $targetDateLabel = 'hôm nay';
+        } elseif (preg_match('/\b(ngay mai|mai|tomorrow)\b/', $currentNorm)) {
+            $targetDate = $today->modify('+1 day')->format('Y-m-d');
+            $targetDateLabel = 'ngày mai';
+        } elseif (preg_match('/\b(ngay kia|ngay mot)\b/', $currentNorm)) {
+            $targetDate = $today->modify('+2 days')->format('Y-m-d');
+            $targetDateLabel = 'ngày kia';
+        }
+
+        $sortCheapest = (bool)preg_match('/\b(re nhat|gia re|tiet kiem|thap nhat|binh dan|cheapest)\b/', $currentNorm);
+
+        return [
+            'court_type' => $courtType,
+            'location_terms' => $locationTerms,
+            'location_label' => implode(', ', $locationTerms),
+            'target_date' => $targetDate,
+            'target_date_label' => $targetDateLabel,
+            'sort_cheapest' => $sortCheapest,
+        ];
+    }
+
+    /**
+     * Retrieve live active courts with operating hours, pricing rules, and real free slots from MySQL.
+     *
+     * @param array<string, mixed> $analysis
+     * @return array{courts: array<int, array<string, mixed>>, meta: array<string, bool>}
+     */
+    private function retrieveMatchingCourts(array $analysis, int $limit = 4): array
+    {
+        $meta = ['relaxed_price' => false, 'relaxed_location' => false, 'relaxed_sport' => false];
+        if (!$this->pdo instanceof PDO) {
+            return ['courts' => [], 'meta' => $meta];
+        }
+
+        $filters = $analysis['court_filters'] ?? [];
+        $courtType = (string)($filters['court_type'] ?? '');
+        $locationTerms = is_array($filters['location_terms'] ?? null) ? $filters['location_terms'] : [];
+        $maxPrice = $analysis['max_price'] ?? null;
+        $sortCheapest = !empty($filters['sort_cheapest']);
+        $targetDate = (string)($filters['target_date'] ?? (new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->format('Y-m-d'));
+
+        $rows = $this->runCourtQuery($courtType, $locationTerms, $maxPrice, $sortCheapest, $targetDate, $limit);
+        if (empty($rows) && $maxPrice !== null) {
+            $meta['relaxed_price'] = true;
+            $rows = $this->runCourtQuery($courtType, $locationTerms, null, $sortCheapest, $targetDate, $limit);
+        }
+        if (empty($rows) && !empty($locationTerms) && $courtType !== '') {
+            $meta['relaxed_location'] = true;
+            $rows = $this->runCourtQuery($courtType, [], null, $sortCheapest, $targetDate, $limit);
+        }
+        if (empty($rows) && ($courtType !== '' || !empty($locationTerms))) {
+            $meta['relaxed_location'] = !empty($locationTerms);
+            $meta['relaxed_sport'] = $courtType !== '';
+            $rows = $this->runCourtQuery('', [], null, $sortCheapest, $targetDate, $limit);
+        }
+
+        return ['courts' => $rows, 'meta' => $meta];
+    }
+
+    /**
+     * Execute live parameterized MySQL query for courts + operating hours + pricing + slot availability.
+     *
+     * @param string[] $locationTerms
+     * @return array<int, array<string, mixed>>
+     */
+    private function runCourtQuery(
+        string $courtType,
+        array $locationTerms,
+        ?float $maxPrice,
+        bool $sortCheapest,
+        string $targetDate,
+        int $limit
+    ): array {
+        if (!$this->pdo instanceof PDO) {
+            return [];
+        }
+
+        $tz = new DateTimeZone('Asia/Ho_Chi_Minh');
+        $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $targetDate, $tz) ?: new DateTimeImmutable('now', $tz);
+        $dayOfWeek = (int)$parsedDate->format('w');
+
+        $where = ["c.status = 'active'"];
+        $params = [$dayOfWeek];
+
+        if ($courtType !== '') {
+            $where[] = 'c.court_type = ?';
+            $params[] = $courtType;
+        }
+        if (!empty($locationTerms)) {
+            $locParts = [];
+            foreach ($locationTerms as $term) {
+                $like = '%' . $term . '%';
+                $locParts[] = '(c.province LIKE ? OR c.district LIKE ? OR c.court_name LIKE ? OR c.address_line LIKE ?)';
+                array_push($params, $like, $like, $like, $like);
+            }
+            $where[] = '(' . implode(' OR ', $locParts) . ')';
+        }
+        if ($maxPrice !== null && $maxPrice > 0) {
+            $where[] = 'LEAST(c.price_per_hour, COALESCE(pr.min_price, c.price_per_hour)) <= ?';
+            $params[] = $maxPrice;
+        }
+
+        $orderBy = $sortCheapest
+            ? 'price_from ASC, c.price_per_hour ASC, c.court_name ASC'
+            : 'c.court_id ASC';
+
+        $sql = "
+            SELECT
+                c.court_id,
+                c.court_name,
+                c.court_type,
+                c.address_line,
+                c.district,
+                c.province,
+                c.price_per_hour,
+                c.image_url,
+                c.description,
+                LEAST(c.price_per_hour, COALESCE(pr.min_price, c.price_per_hour)) AS price_from,
+                GREATEST(c.price_per_hour, COALESCE(pr.max_price, c.price_per_hour)) AS price_to,
+                h.opens_at,
+                h.closes_at,
+                COALESCE(h.is_closed, 0) AS is_closed
+            FROM courts c
+            LEFT JOIN court_operating_hours h
+                ON h.court_id = c.court_id AND h.day_of_week = ?
+            LEFT JOIN (
+                SELECT court_id, MIN(price_per_hour) AS min_price, MAX(price_per_hour) AS max_price
+                FROM court_pricing_rules
+                WHERE is_active = 1
+                GROUP BY court_id
+            ) pr ON pr.court_id = c.court_id
+            WHERE " . implode(' AND ', $where) . "
+            ORDER BY {$orderBy}
+            LIMIT ?
+        ";
+
+        $params[] = max(1, min(10, $limit));
+
+        try {
+            $stmt = $this->pdo->prepare($sql);
+            foreach ($params as $idx => $val) {
+                $stmt->bindValue($idx + 1, $val, is_int($val) ? PDO::PARAM_INT : PDO::PARAM_STR);
+            }
+            $stmt->execute();
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {
+            error_log('[SportHub ChatAdvisorService::runCourtQuery] ' . $e->getMessage());
+            return [];
+        }
+
+        $now = new DateTimeImmutable('now', $tz);
+        $nowSql = $now->format('Y-m-d H:i:s');
+        $busyStmt = $this->pdo->prepare(
+            "SELECT start_time, end_time
+             FROM bookings
+             WHERE court_id = ?
+               AND status IN ('confirmed', 'checked_in', 'pending')
+               AND (status <> 'pending' OR expires_at > ?)
+               AND start_time < ?
+               AND end_time > ?"
+        );
+
+        $results = [];
+        foreach ($rows as $row) {
+            $courtId = (int)$row['court_id'];
+            $isClosed = ((int)($row['is_closed'] ?? 0) === 1) || empty($row['opens_at']) || empty($row['closes_at']);
+            $opensAt = $isClosed ? null : substr((string)$row['opens_at'], 0, 5);
+            $closesAt = $isClosed ? null : substr((string)$row['closes_at'], 0, 5);
+            $freeSlots = [];
+
+            if (!$isClosed) {
+                $slotStart = new DateTimeImmutable($targetDate . ' ' . $row['opens_at'], $tz);
+                $slotClose = new DateTimeImmutable($targetDate . ' ' . $row['closes_at'], $tz);
+                try {
+                    $busyStmt->execute([$courtId, $nowSql, $slotClose->format('Y-m-d H:i:s'), $slotStart->format('Y-m-d H:i:s')]);
+                    $busyRows = $busyStmt->fetchAll(PDO::FETCH_ASSOC);
+                } catch (Throwable) {
+                    $busyRows = [];
+                }
+                while ($slotStart->modify('+1 hour') <= $slotClose) {
+                    $slotEnd = $slotStart->modify('+1 hour');
+                    if ($slotStart > $now) {
+                        $sStr = $slotStart->format('Y-m-d H:i:s');
+                        $eStr = $slotEnd->format('Y-m-d H:i:s');
+                        $conflict = false;
+                        foreach ($busyRows as $b) {
+                            if ($b['start_time'] < $eStr && $b['end_time'] > $sStr) {
+                                $conflict = true;
+                                break;
+                            }
+                        }
+                        if (!$conflict) {
+                            $freeSlots[] = $slotStart->format('H:i') . '–' . $slotEnd->format('H:i');
+                        }
+                    }
+                    $slotStart = $slotStart->modify('+1 hour');
+                }
+            }
+
+            $results[] = [
+                'court_id' => $courtId,
+                'court_name' => (string)$row['court_name'],
+                'court_type' => (string)$row['court_type'],
+                'address_line' => (string)$row['address_line'],
+                'district' => (string)($row['district'] ?? ''),
+                'province' => (string)($row['province'] ?? ''),
+                'price_per_hour' => (float)$row['price_per_hour'],
+                'price_from' => (float)$row['price_from'],
+                'price_to' => (float)$row['price_to'],
+                'opens_at' => $opensAt,
+                'closes_at' => $closesAt,
+                'is_closed' => $isClosed,
+                'target_date' => $targetDate,
+                'free_slots_count' => count($freeSlots),
+                'sample_free_slots' => array_slice($freeSlots, 0, 4),
+                'image_url' => (string)($row['image_url'] ?? ''),
+            ];
+        }
+
+        return $results;
+    }
+
     private function formatContextBlock(
         array $analysis,
         array $products,
+        array $courts,
         array $coupons,
         array $stores,
         array $catalogStats
@@ -1210,6 +1577,32 @@ final class ChatAdvisorService
             $lines[] = '(Lưu ý: Giao diện chat sẽ tự động hiển thị thẻ sản phẩm bấm được cho các mẫu trên ngay dưới câu trả lời của bạn.)';
         }
 
+        if (!empty($courts)) {
+            $dateLabel = (string)($analysis['court_filters']['target_date_label'] ?? 'hôm nay');
+            $cm = $analysis['court_match_meta'] ?? [];
+            $locLabel = (string)($analysis['court_filters']['location_label'] ?? '');
+            $sportTxt = (string)($analysis['court_filters']['court_type'] ?? '');
+            $lines[] = "\n[CỤM SÂN THỂ THAO THỰC TẾ TRÊN SPORTHUB — HÃY CHỈ GỢI Ý TỪ DANH SÁCH NÀY]";
+            if (!empty($cm['relaxed_location']) && $locLabel !== '') {
+                $lines[] = "- LƯU Ý QUAN TRỌNG: Hiện chưa có cụm sân {$sportTxt} đúng tại khu vực '{$locLabel}'. Hãy nói rõ với khách rằng chưa có sân đúng khu vực đó và gợi ý các cụm sân gần/khác bên dưới:";
+            }
+            foreach ($courts as $idx => $c) {
+                $pFrom = number_format((float)$c['price_from'], 0, ',', '.') . 'đ';
+                $pTo = number_format((float)$c['price_to'], 0, ',', '.') . 'đ';
+                $priceTxt = ((float)$c['price_from'] < (float)$c['price_to']) ? "{$pFrom}–{$pTo}/giờ" : "{$pFrom}/giờ";
+                $hoursTxt = !empty($c['is_closed']) ? "Nghỉ {$dateLabel}" : "Mở cửa {$c['opens_at']}–{$c['closes_at']}";
+                $slotsTxt = !empty($c['is_closed'])
+                    ? 'Không có slot'
+                    : ((int)$c['free_slots_count'] > 0
+                        ? "Còn {$c['free_slots_count']} slot trống {$dateLabel} (VD: " . implode(', ', $c['sample_free_slots']) . ')'
+                        : "Hết slot trống {$dateLabel}");
+                $lines[] = ($idx + 1) . ". {$c['court_name']} | Môn: {$c['court_type']} | Địa chỉ: {$c['address_line']} ({$c['district']}, {$c['province']}) | Giá: {$priceTxt} | {$hoursTxt} | {$slotsTxt}";
+            }
+            $policy = BookingFinance::policy();
+            $lines[] = '- Chính sách hủy sân: ' . $policy['description'];
+            $lines[] = '(Lưu ý: Giao diện chat sẽ tự động hiển thị thẻ cụm sân bấm được để khách đặt sân trực tiếp ngay dưới câu trả lời.)';
+        }
+
         if (!empty($coupons)) {
             $lines[] = "\n[MÃ GIẢM GIÁ ĐANG HOẠT ĐỘNG]";
             foreach ($coupons as $c) {
@@ -1232,9 +1625,17 @@ final class ChatAdvisorService
     /**
      * @return string[]
      */
-    private function buildQuickReplies(array $analysis, array $products): array
+    private function buildQuickReplies(array $analysis, array $products, array $courts = []): array
     {
         $sport = $analysis['sport_label'] ?? '';
+
+        if (!empty($courts) || !empty($analysis['wants_court'])) {
+            return [
+                'Sân cầu lông nào giá rẻ nhất?',
+                'Tìm sân Pickleball ở TP.HCM còn giờ trống',
+                'Chính sách hủy lịch & hoàn tiền đặt sân',
+            ];
+        }
 
         if ($sport === 'Cầu lông') {
             return [

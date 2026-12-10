@@ -31,13 +31,16 @@ const vi = {
     links: {
       platform: "Giới thiệu nền tảng",
       partnership: "Liên hệ hợp tác",
+      bookingGuide: "Hướng dẫn đặt sân & Hủy sân",
+      faq: "Câu hỏi thường gặp (FAQ)",
       sizeGuide: "Hướng dẫn chọn Size",
       customerService: "Chăm sóc khách hàng",
 
       products: "Sản phẩm chính hãng",
       booking: "Đặt sân nhanh chóng",
+      myBookings: "Lịch đặt sân của tôi",
       community: "Cộng đồng thể thao",
-      blog: "Tin tức & Blog",
+      trackOrder: "Tra cứu đơn hàng",
 
       privacy: "Chính sách bảo mật",
       returns: "Chính sách đổi trả",
@@ -268,6 +271,8 @@ const vi = {
 
     tabs: {
       gioi_thieu: "Giới thiệu",
+      huong_dan_dat_san: "Hướng dẫn đặt sân & Hủy sân",
+      faq: "Câu hỏi thường gặp (FAQ)",
       lien_he: "Liên hệ hợp tác",
       bao_mat: "Chính sách bảo mật",
       doi_tra: "Chính sách đổi trả",
@@ -283,6 +288,21 @@ const vi = {
         "Câu chuyện và Sứ mệnh",
         "Hệ sinh thái SportHub có gì đặc biệt?",
         "Lời cam kết từ đội ngũ",
+      ],
+
+      huong_dan_dat_san: [
+        "Quy trình 5 bước đặt sân trực tuyến",
+        "Chính sách giá theo khung giờ & Giữ chỗ 15 phút",
+        "Chính sách hủy lịch & Hoàn tiền đặt sân",
+        "Phương thức thanh toán & Xác nhận tự động",
+        "Dành cho Chủ sân đối tác",
+      ],
+
+      faq: [
+        "Đặt sân trực tuyến & Thanh toán",
+        "Hủy sân, Đổi lịch & Hoàn tiền",
+        "Mua sắm dụng cụ & Giao nhận O2O 2H",
+        "Tài khoản, Bảo mật & Chủ sân đối tác",
       ],
 
       lien_he: [
@@ -619,7 +639,7 @@ const vi = {
 
         section2: {
           title: "2. Chính sách hoàn/hủy lịch đặt sân",
-          text: "Hỗ trợ hoàn 100% tiền cọc hoặc miễn phí dời lịch nếu bạn thao tác hủy trên hệ thống trước ít nhất 6 tiếng so với giờ bóng lăn đã đặt.",
+          text: "Áp dụng đồng nhất theo chính sách hủy sân của SportHub: hủy trước từ 24 giờ trở lên được hoàn 100%, hủy trước từ 6 giờ đến dưới 24 giờ được hoàn 50%, hủy muộn hơn 6 giờ không áp dụng hoàn tiền. Khoản hoàn luôn được xử lý riêng trên sổ cái tài chính (tiền mặt hoặc mô phỏng Demo cho VNPay Sandbox).",
         },
 
         section3: {
@@ -917,7 +937,7 @@ const vi = {
           bullets: [
             {
               title: "Điều kiện hoàn tiền:",
-              text: "SportHub tự động kích hoạt hoàn tiền khi yêu cầu Trả hàng của bạn được bộ phận CSKH xác nhận hợp lệ, hoặc khi bạn thực hiện hủy lịch đặt sân trên hệ thống đúng quy định (trước ít nhất 4 tiếng so với giờ bóng lăn).",
+              text: "SportHub kích hoạt xét duyệt hoàn tiền khi yêu cầu Trả hàng được CSKH xác nhận hợp lệ, hoặc khi bạn hủy lịch đặt sân đúng hạn theo quy định (hủy trước ≥ 24 giờ hoàn 100%; hủy trước 6 – dưới 24 giờ hoàn 50%; dưới 6 giờ không hoàn tiền).",
             },
             {
               title: "Thời gian xử lý:",
@@ -990,6 +1010,158 @@ const vi = {
             "SportHub không dám cam kết có thể hỗ trợ giao ngay lập tức 100% (do rào cản địa lý), nhưng đội ngũ của chúng tôi chắc chắn sẽ làm mọi cách có thể để giúp bạn nhận được đồ kịp thời và không bị lỡ nhịp đam mê!",
           ],
         },
+      },
+
+      huong_dan_dat_san: {
+        lead: "Đặt sân cầu lông, Pickleball, Tennis và bóng đá trên SportHub chỉ mất chưa đầy 60 giây với lịch trống cập nhật theo thời gian thực, báo giá minh bạch theo từng khung giờ và xác nhận tự động qua Email + Trung tâm thông báo.",
+        section1: {
+          title: "1. Quy trình 5 bước đặt sân trực tuyến",
+          bullets: [
+            {
+              title: "Bước 1 – Tìm sân phù hợp:",
+              text: "Truy cập mục Đặt sân (/courts), lọc theo tỉnh/thành phố, quận/huyện, bộ môn thể thao hoặc bấm 'Gần tôi' để tìm sân theo vị trí GPS (hoặc hỏi trực tiếp Trợ lý AI SportHub).",
+            },
+            {
+              title: "Bước 2 – Chọn ngày & khung giờ trống:",
+              text: "Mở chi tiết sân để xem hình ảnh, giờ hoạt động hàng tuần và lưới khung giờ trống thực tế. Chọn thời lượng chơi từ 1 đến 12 giờ liên tiếp.",
+            },
+            {
+              title: "Bước 3 – Kiểm tra báo giá chi tiết:",
+              text: "Hệ thống tự động tách giá từng giờ (giờ thấp điểm, giờ vàng cao điểm, ngày thường/cuối tuần) và khóa báo giá minh bạch trước khi bạn xác nhận.",
+            },
+            {
+              title: "Bước 4 – Chọn hình thức thanh toán:",
+              text: "Chọn thanh toán trực tuyến qua cổng VNPay Sandbox (hệ thống giữ slot độc quyền trong 15 phút) hoặc thanh toán Tiền mặt tại quầy sân.",
+            },
+            {
+              title: "Bước 5 – Nhận xác nhận & Ra sân:",
+              text: "Ngay khi hoàn tất, SportHub gửi Email xác nhận chi tiết và đẩy thông báo trực tiếp tới Trung tâm thông báo (/notifications). Bạn có thể xem lại bất cứ lúc nào tại mục Lịch đặt sân của tôi (/court-bookings).",
+            },
+          ],
+        },
+        section2: {
+          title: "2. Chính sách giá theo khung giờ & Giữ chỗ 15 phút",
+          bullets: [
+            {
+              title: "Định giá động theo khung giờ:",
+              text: "Mỗi cụm sân có thể thiết lập mức giá riêng cho giờ thấp điểm, giờ cao điểm hoặc cuối tuần. Các booking đã xác nhận luôn giữ nguyên số tiền tại thời điểm đặt.",
+            },
+            {
+              title: "Cơ chế chống đặt trùng (Anti-Double-Booking):",
+              text: "Mỗi khi bạn tạo booking VNPay hoặc chuyển khoản, hệ thống khóa khung giờ trên cơ sở dữ liệu trong 15 phút để tránh trùng lịch. Nếu quá hạn mà chưa thanh toán, khung giờ tự động giải phóng cho người chơi khác.",
+            },
+          ],
+        },
+        section3: {
+          title: "3. Chính sách hủy lịch & Hoàn tiền đặt sân",
+          intro:
+            "Chính sách hủy và hoàn tiền được ghi nhận cố định (snapshot) ngay tại thời điểm bạn đặt sân để bảo đảm minh bạch tuyệt đối:",
+          bullets: [
+            {
+              title: "Hủy trước ≥ 24 giờ so với giờ bắt đầu:",
+              text: "Đủ điều kiện hoàn 100% số tiền đã thanh toán.",
+            },
+            {
+              title: "Hủy trước từ 6 giờ đến dưới 24 giờ:",
+              text: "Đủ điều kiện hoàn 50% số tiền đã thanh toán.",
+            },
+            {
+              title: "Hủy muộn hơn 6 giờ trước giờ chơi:",
+              text: "Không áp dụng hoàn tiền.",
+            },
+            {
+              title: "Tách biệt thao tác hủy & hoàn tiền:",
+              text: "Hủy sân giải phóng khung giờ ngay lập tức và gửi email/thông báo xác nhận. Khoản hoàn (nếu đủ điều kiện) được quản trị viên xử lý riêng trên sổ cái tài chính (hoàn tiền mặt hoặc bản ghi hoàn Demo đối với VNPay Sandbox).",
+            },
+          ],
+        },
+        section4: {
+          title: "4. Phương thức thanh toán & Xác nhận tự động",
+          bullets: [
+            {
+              title: "VNPay Sandbox:",
+              text: "Xác thực chữ ký SHA-512 hai lớp qua IPN và Browser Return. Nếu giao dịch đến muộn sau khi hết 15 phút giữ chỗ, hệ thống ghi nhận trạng thái Cần đối soát (needs_review) để hoàn 100% hoặc đổi lịch.",
+            },
+            {
+              title: "Tiền mặt tại sân:",
+              text: "Giữ lịch ngay lập tức (trạng thái Đã xác nhận – Chưa thu tiền). Chủ sân hoặc quản trị viên xác nhận thu tiền khi bạn đến check-in tại quầy.",
+            },
+          ],
+        },
+        section5: {
+          title: "5. Dành cho Chủ sân đối tác",
+          text: "Chủ sân được cấp quyền truy cập Cổng đối tác (/owner/courts) để theo dõi danh sách lượt đặt, doanh thu thực thu theo từng sân, thực hiện check-in khách, xác nhận thu tiền mặt và tùy chỉnh bảng giá / giờ mở cửa hàng tuần.",
+        },
+      },
+
+      faq: {
+        lead: "Tổng hợp những câu hỏi thường gặp nhất về đặt sân trực tuyến, thanh toán VNPay, hủy/hoàn tiền, mua sắm dụng cụ thể thao O2O và tài khoản SportHub.",
+        groups: [
+          {
+            title: "1. Đặt sân trực tuyến & Thanh toán",
+            items: [
+              {
+                q: "Tôi có cần đăng nhập để đặt sân không?",
+                a: "Bạn có thể xem danh sách sân, bảng giá và khung giờ trống mà không cần đăng nhập. Khi xác nhận giữ chỗ và thanh toán, bạn cần đăng nhập (Email hoặc Google) để lưu lịch đặt, nhận email biên nhận và theo dõi tại mục Lịch đặt sân của tôi.",
+              },
+              {
+                q: "Khung giờ được giữ tối đa bao lâu khi thanh toán VNPay?",
+                a: "Hệ thống giữ độc quyền khung giờ trong 15 phút kể từ khi bạn tạo yêu cầu thanh toán VNPay. Nếu quá 15 phút mà giao dịch chưa hoàn tất, lịch sẽ tự động hết hạn để người chơi khác có thể đặt.",
+              },
+              {
+                q: "Làm sao biết đặt sân đã thành công?",
+                a: "Sau khi thanh toán thành công (hoặc chọn Tiền mặt tại sân), trạng thái booking sẽ chuyển sang Đã xác nhận, đồng thời hệ thống gửi Email xác nhận chi tiết và hiển thị thông báo mới trên biểu tượng chuông ở thanh Header.",
+              },
+            ],
+          },
+          {
+            title: "2. Hủy sân, Đổi lịch & Hoàn tiền",
+            items: [
+              {
+                q: "Tôi muốn hủy lịch đặt sân thì thao tác ở đâu?",
+                a: "Vào mục Lịch đặt sân của tôi (/court-bookings) từ menu tài khoản hoặc trang Đặt sân, chọn booking đang chờ/đã xác nhận trước giờ chơi và bấm Hủy booking kèm lý do.",
+              },
+              {
+                q: "Quy định mức hoàn tiền khi hủy sân như thế nào?",
+                a: "Hủy trước ít nhất 24 giờ hoàn 100%; hủy trước từ 6 giờ đến dưới 24 giờ hoàn 50%; hủy trong vòng dưới 6 giờ trước giờ chơi không hoàn tiền. Nếu bạn chọn thanh toán tiền mặt chưa thu tiền thì không phát sinh khoản hoàn.",
+              },
+              {
+                q: "Tại sao hủy sân xong chưa thấy tiền hoàn ngay lập tức?",
+                a: "Theo quy trình tài chính an toàn của SportHub, thao tác hủy sân và thao tác hoàn tiền được tách riêng. Sau khi bạn hủy, hệ thống tự động tính mức hoàn đủ điều kiện và chuyển quản trị viên đối soát, xác nhận hoàn tiền và gửi thông báo cho bạn.",
+              },
+            ],
+          },
+          {
+            title: "3. Mua sắm dụng cụ & Giao nhận O2O 2H",
+            items: [
+              {
+                q: "Dịch vụ Nhận hàng tại Store & Cụm sân 2H hoạt động như thế nào?",
+                a: "Khi mua vợt, giày hoặc phụ kiện trên SportHub Store, bạn chọn phương thức Nhận tại cửa hàng / cụm sân 2H ở bước thanh toán. Kỹ thuật viên sẽ chuẩn bị sẵn đơn hàng (bao gồm đan cước đúng số kg hoặc dán mặt vợt bóng bàn miễn phí công) trong vòng 2 giờ.",
+              },
+              {
+                q: "Làm sao tra cứu trạng thái đơn hàng mà không cần đăng nhập?",
+                a: "Bạn bấm nút Tra cứu đơn trên thanh Header (/order-tracking), nhập Mã đơn hàng (dạng #ZS...) hoặc Mã vận đơn (ZSN-...) cùng SĐT/Email đặt hàng để xem tiến trình giao nhận 5 bước.",
+              },
+              {
+                q: "SportHub có hỗ trợ tư vấn chọn vợt và tìm sân bằng AI không?",
+                a: "Có! Trợ lý AI SportHub ở góc dưới bên phải màn hình kết nối trực tiếp với kho sản phẩm và dữ liệu sân thực tế, giúp bạn lọc vợt theo trình độ/ngân sách và tra cứu sân còn trống theo khu vực, giá rẻ nhất ngay lập tức.",
+              },
+            ],
+          },
+          {
+            title: "4. Tài khoản, Bảo mật & Chủ sân đối tác",
+            items: [
+              {
+                q: "Tôi có thể liên kết tài khoản Google với tài khoản Email hiện có không?",
+                a: "Có, bạn vào Hồ sơ cá nhân (/profile) để liên kết đăng nhập Google nhanh chóng và quản lý các phiên đăng nhập đang hoạt động tại mục Cài đặt -> Bảo mật (/settings).",
+              },
+              {
+                q: "Chủ sân đối tác quản lý lịch đặt và doanh thu ở đâu?",
+                a: "Chủ sân được gán cụm sân có thể truy cập mục Quản lý sân & Doanh thu (/owner/courts) từ menu tài khoản để xem KPI doanh thu thực thu, doanh thu theo từng sân, danh sách booking, check-in khách, xác nhận thu tiền mặt và cập nhật bảng giá theo khung giờ.",
+              },
+            ],
+          },
+        ],
       },
 
       cskh: {

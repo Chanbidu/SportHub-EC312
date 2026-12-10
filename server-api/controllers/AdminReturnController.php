@@ -358,7 +358,7 @@ final class AdminReturnController
             }
 
             $orderStmt = $pdo->prepare(
-                'SELECT order_id, order_number, status, payment_status, payment_method, total_amount, paid_amount, refund_amount, currency '
+                'SELECT order_id, user_id, order_number, status, payment_status, payment_method, total_amount, paid_amount, refund_amount, currency '
                 . 'FROM orders WHERE order_id = ? FOR UPDATE'
             );
             $orderStmt->execute([(int)$ret['order_id']]);
@@ -432,6 +432,30 @@ final class AdminReturnController
             }
 
             $pdo->commit();
+            $notifyUserId = (int)($ret['user_id'] ?? $order['user_id'] ?? 0);
+            if ($notifyUserId > 0) {
+                require_once __DIR__ . '/../services/NotificationService.php';
+                $returnLabels = [
+                    'approved'  => 'đã được duyệt',
+                    'rejected'  => 'đã bị từ chối',
+                    'received'  => 'đã nhận hàng hoàn trả tại kho',
+                    'refunded'  => 'đã được xử lý hoàn tiền' . ($finalRefund > 0 ? ' (' . number_format($finalRefund, 0, ',', '.') . ' ₫)' : ''),
+                    'completed' => 'đã hoàn tất',
+                    'cancelled' => 'đã bị hủy',
+                ];
+                $label = $returnLabels[$target] ?? $target;
+                $orderNo = (string)($order['order_number'] ?? $ret['order_id']);
+                NotificationService::notifyFromHook(
+                    $pdo,
+                    $notifyUserId,
+                    'return',
+                    "Cập nhật yêu cầu đổi trả đơn #{$orderNo}",
+                    "Yêu cầu đổi trả #{$id} cho đơn hàng #{$orderNo} {$label}.",
+                    '/orders',
+                    'return_request',
+                    $id
+                );
+            }
             $this->send(200, true, 'Đã cập nhật yêu cầu đổi trả thành công.', [
                 'return_request_id' => $id,
                 'from_status' => $currentStatus,

@@ -113,6 +113,18 @@ assertSameVal(false, NotificationService::deleteOne($pdo, 10, $n2), 'Deleting al
 
 $pdo->exec('DROP TEMPORARY TABLE notifications');
 
+// ensureTable must refuse DDL inside an active transaction, then succeed idempotently outside it.
+$pdo->beginTransaction();
+try {
+    assertSameVal(false, NotificationService::ensureTable($pdo), 'ensureTable skips DDL while inside a transaction');
+} finally {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+}
+assertSameVal(true, NotificationService::ensureTable($pdo), 'ensureTable succeeds outside transaction');
+assertSameVal(true, NotificationService::ensureTable($pdo), 'ensureTable is idempotent on repeat calls');
+
 // ============================================================
 // SECTION 2: BookingEmailService + VNPay & Finance Hooks
 // ============================================================

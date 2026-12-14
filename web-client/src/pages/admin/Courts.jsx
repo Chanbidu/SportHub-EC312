@@ -109,12 +109,12 @@ async function api(path, options = {}) {
 
 function StatusBadge({ status }) {
   return status === "active" ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-100">
-      <span className="size-1.5 rounded-full bg-emerald-500" /> {t("Đang hoạt động", "Active")}
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-100">
+      <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" /> {t("Đang hoạt động", "Active")}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">
-      <span className="size-1.5 rounded-full bg-slate-400" /> {t("Tạm ngừng", "Inactive")}
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">
+      <span className="size-1.5 shrink-0 rounded-full bg-slate-400" /> {t("Tạm ngừng", "Inactive")}
     </span>
   );
 }
@@ -187,13 +187,13 @@ function CourtFields({ values, onChange }) {
       <input className={inputClass} maxLength={150} value={values.district} onChange={(e) => change("district", e.target.value)} placeholder={t("VD: Thủ Đức", "Example: Thu Duc")} />
     </Field>
     <Field label={t("Tỉnh / thành phố", "Province / city")}>
-      <input className={inputClass} maxLength={150} value={values.province} onChange={(e) => change("province", e.target.value)} placeholder={t("VD: TP. Hồ Chí Minh", "Example: Ho Chi Minh City")} />
+      <input className={inputClass} maxLength={150} value={values.province} onChange={(e) => change("province", e.target.value)} placeholder={t("VD: Thành phố Hồ Chí Minh", "Example: Ho Chi Minh City")} />
     </Field>
     <Field label={t("Giá thuê / giờ (VND)", "Hourly rate (VND)")} required hint={t("Giá mới chỉ áp dụng cho các booking được tạo sau khi cập nhật.", "The new rate applies only to bookings created after the update.")}>
       <div className="relative"><input type="number" min="1" max="99999999" step="any" className={`${inputClass} pr-14`} value={values.price_per_hour} onChange={(e) => change("price_per_hour", e.target.value)} required placeholder="150000"/><span className="pointer-events-none absolute right-4 top-3 text-xs font-semibold text-slate-400">VND</span></div>
     </Field>
     <Field label={t("URL hình ảnh sân", "Court image URL")}>
-      <input className={inputClass} type="url" maxLength={500} value={values.image_url} onChange={(e) => change("image_url", e.target.value)} placeholder="https://..."/>
+      <input className={inputClass} type="text" maxLength={500} value={values.image_url} onChange={(e) => change("image_url", e.target.value)} placeholder="https://... hoặc /courts/..."/>
     </Field>
     <Field label={t("Vĩ độ", "Latitude")} hint={t("Nhập cùng kinh độ hoặc để trống cả hai.", "Enter both latitude and longitude, or leave both blank.")}>
       <input className={inputClass} type="number" min="-90" max="90" step="any" value={values.latitude} onChange={(e) => change("latitude", e.target.value)} placeholder="10.870..." />

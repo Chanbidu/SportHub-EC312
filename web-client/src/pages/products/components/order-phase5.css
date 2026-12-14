@@ -216,7 +216,7 @@
 .zosan-p5-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1500;
+  z-index: 3200;
   background: rgba(2, 6, 23, 0.78);
   backdrop-filter: blur(8px);
   display: flex;
@@ -228,6 +228,8 @@
 .zosan-p5-modal {
   width: 100%;
   max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
   background: linear-gradient(160deg, #0f172a 0%, #0b1224 100%);
   border: 1px solid rgba(56, 189, 248, 0.3);
   border-radius: 20px;
@@ -308,6 +310,7 @@
   border: 1px solid rgba(148, 163, 184, 0.28);
   background: rgba(30, 41, 59, 0.75);
   color: #f8fafc;
+  color-scheme: dark;
   font-size: 13.5px;
   font-family: inherit;
 }

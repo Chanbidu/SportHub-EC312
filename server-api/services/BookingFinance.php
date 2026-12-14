@@ -116,7 +116,7 @@ final class BookingFinance
             'can_collect_cash' => $canCollect, 'can_cancel' => $canCancel];
     }
 
-    public static function collectCash(PDO $pdo, int $bookingId, int $adminId): array
+    public static function collectCash(PDO $pdo, int $bookingId, int $adminId, string $note = ''): array
     {
         $pdo->beginTransaction();
         try {
@@ -132,8 +132,10 @@ final class BookingFinance
             $stmt = $pdo->prepare("UPDATE booking_payments SET status='paid',paid_at=NOW(),collected_by=? WHERE payment_id=? AND status IN ('unpaid','pending')");
             $stmt->execute([$adminId, (int)$payment['payment_id']]);
             if ($stmt->rowCount() !== 1) throw new BookingFinanceException('Giao dịch vừa được xử lý.');
+            $details = ['channel' => 'manual_cash_pos', 'physical_pos' => false];
+            if ($note !== '') $details['note'] = mb_substr($note, 0, 1000, 'UTF-8');
             self::event($pdo, $bookingId, (int)$payment['payment_id'], 'payment_received', (string)$payment['amount'], 'cash', $adminId,
-                'received:' . $payment['payment_id'], ['channel' => 'manual_cash_pos', 'physical_pos' => false]);
+                'received:' . $payment['payment_id'], $details);
             $pdo->commit();
             return ['booking_id' => $bookingId, 'payment_status' => 'paid', 'amount' => (float)$payment['amount'], 'collected_by' => $adminId];
         } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }

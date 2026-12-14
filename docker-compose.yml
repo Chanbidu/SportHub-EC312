@@ -81,6 +81,19 @@ services:
 
     working_dir: /var/www/html
 
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "php",
+          "-r",
+          "exit(@file_get_contents('http://127.0.0.1:80/shipping-methods') === false ? 1 : 0);"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
 
   # ============================================================
   # 3. WEB CLIENT - REACT + VITE
@@ -115,7 +128,7 @@ services:
 
     depends_on:
       server-api:
-        condition: service_started
+        condition: service_healthy
 
     healthcheck:
       test:
@@ -175,9 +188,9 @@ services:
       web-client:
         condition: service_healthy
 
-      # API phải được start trước Nginx
+      # API phải thực sự sẵn sàng trước khi Nginx khởi động
       server-api:
-        condition: service_started
+        condition: service_healthy
 
 
 # ============================================================

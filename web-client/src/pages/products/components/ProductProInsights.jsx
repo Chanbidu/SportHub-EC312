@@ -57,20 +57,28 @@ const AUTH_STEPS = [
   },
 ];
 
-function computeDeterministicScore(seedStr, base, variance) {
-  let hash = 0;
-  for (let i = 0; i < seedStr.length; i++) {
-    hash = (hash * 31 + seedStr.charCodeAt(i)) % 997;
-  }
-  return Math.min(98, Math.max(58, base + (hash % variance)));
-}
-
 export default function ProductProInsights({ product }) {
   const [footLength, setFootLength] = useState(26.0);
   const [footWidth, setFootWidth] = useState("standard"); // slim | standard | wide
 
   const sportGroup = useMemo(() => {
     const key = `${product?.category_slug || ""} ${product?.product_slug || ""} ${product?.product_name || ""}`.toLowerCase();
+    if (
+      key.includes("quan-ao") ||
+      key.includes("ao-") ||
+      key.includes("quan-") ||
+      key.includes("trang-phuc") ||
+      key.includes("tui-") ||
+      key.includes("balo") ||
+      key.includes("phu-kien") ||
+      key.includes("tat-") ||
+      key.includes("vo-") ||
+      key.includes("cuoc-") ||
+      key.includes("quan-can") ||
+      key.includes("ong-cau")
+    ) {
+      return "apparel_accessory";
+    }
     if (key.includes("giay") || key.includes("chay-bo") || key.includes("pegasus") || key.includes("ultraboost") || key.includes("adizero")) {
       return "shoe";
     }
@@ -83,44 +91,47 @@ export default function ProductProInsights({ product }) {
     if (key.includes("tennis") || key.includes("wilson") || key.includes("babolat")) {
       return "tennis";
     }
-    return "badminton";
+    if (key.includes("vot-") || key.includes("vợt") || key.includes("cau-long")) {
+      return "badminton";
+    }
+    return "apparel_accessory";
   }, [product]);
 
-  const metrics = useMemo(() => {
-    const seed = String(product?.product_slug || product?.product_name || "zosan");
+  const guidancePoints = useMemo(() => {
     if (sportGroup === "shoe") {
       return [
-        { label: "Độ bám sân (Grip)", value: computeDeterministicScore(seed + "g", 84, 14), tag: "Non-marking Pro" },
-        { label: "Đệm giảm chấn (Cushioning)", value: computeDeterministicScore(seed + "c", 82, 16), tag: "Bảo vệ khớp gối" },
-        { label: "Độ thoáng khí (Breathability)", value: computeDeterministicScore(seed + "b", 80, 17), tag: "Lưới Mesh 3D" },
-        { label: "Trọng lượng siêu nhẹ", value: computeDeterministicScore(seed + "w", 78, 18), tag: "Linh hoạt bước chạy" },
-        { label: "Ổn định cổ chân", value: computeDeterministicScore(seed + "s", 83, 15), tag: "Chống lật cổ chân" },
+        { label: "Đế bám sân chuyên dụng", tag: "Non-marking, chống trượt di chuyển ngang" },
+        { label: "Đệm giảm chấn bảo vệ khớp", tag: "Hấp thụ lực tiếp đất khi bật nhảy & chạy bền" },
+        { label: "Hỗ trợ đổi size 30 ngày", tag: "Đổi miễn phí tại hệ thống cửa hàng SportHub" },
       ];
     }
     if (sportGroup === "table_tennis") {
       return [
-        { label: "Tốc độ bóng (Speed)", value: computeDeterministicScore(seed + "sp", 82, 16), tag: "OFF / OFF+" },
-        { label: "Độ xoáy (Spin)", value: computeDeterministicScore(seed + "sn", 85, 13), tag: "Xoáy bám cao" },
-        { label: "Kiểm soát bóng (Control)", value: computeDeterministicScore(seed + "ct", 79, 16), tag: "Ổn định điểm rơi" },
-        { label: "Độ nảy & Cảm giác", value: computeDeterministicScore(seed + "fl", 81, 15), tag: "Đầm tay" },
+        { label: "Tư vấn phối cốt & mặt vợt", tag: "Hỗ trợ dán mặt vợt chuẩn kỹ thuật trước khi giao" },
+        { label: "Kiểm định tem hãng chính thức", tag: "Đối chiếu mã seri trực tiếp từ nhà phân phối" },
+        { label: "Bảo quản mặt vợt chuẩn", tag: "Tặng kèm hướng dẫn vệ sinh & giữ độ bám xoáy" },
       ];
     }
     if (sportGroup === "pickleball" || sportGroup === "tennis") {
       return [
-        { label: "Uy lực đánh (Power)", value: computeDeterministicScore(seed + "pw", 81, 16), tag: "Trợ lực tối ưu" },
-        { label: "Khả năng tạo xoáy (Spin)", value: computeDeterministicScore(seed + "sp", 84, 14), tag: "Mặt nhám Carbon" },
-        { label: "Điểm ngọt & Kiểm soát", value: computeDeterministicScore(seed + "sw", 83, 15), tag: "Sweet Spot rộng" },
-        { label: "Giảm rung chấn (Comfort)", value: computeDeterministicScore(seed + "cf", 80, 16), tag: "Êm cổ tay" },
+        { label: "Hỗ trợ chọn trọng lượng & cán", tag: "Phù hợp cổ tay người chơi từ phong trào đến thi đấu" },
+        { label: "Kiểm tra khung & bề mặt thực tế", tag: "Đo kiểm cân bằng và đóng hộp chống sốc 3 lớp" },
+        { label: "Chính sách bảo hành minh bạch", tag: "Bảo hành chính hãng & hỗ trợ kỹ thuật tại cụm sân" },
+      ];
+    }
+    if (sportGroup === "badminton") {
+      return [
+        { label: "Hỗ trợ đan cước theo mức cân", tag: "Tư vấn số kg (22–28 lbs) theo lực cổ tay & lối đánh" },
+        { label: "Kiểm tra tem & trọng lượng 3U/4U", tag: "Đối chiếu mã vạch nhà phân phối trước khi niêm phong" },
+        { label: "Đổi trả linh hoạt trong 30 ngày", tag: "Áp dụng cho sản phẩm còn nguyên tem & phiếu bảo hành" },
       ];
     }
     return [
-      { label: "Độ cứng thân vợt (Stiffness)", value: computeDeterministicScore(seed + "st", 74, 22), tag: "Trung bình – Cứng" },
-      { label: "Điểm cân bằng đầu vợt", value: computeDeterministicScore(seed + "bl", 76, 20), tag: "Công thủ – Hơi nặng đầu" },
-      { label: "Uy lực đập cầu (Smash Power)", value: computeDeterministicScore(seed + "pw", 80, 18), tag: "Tấn công tốt" },
-      { label: "Tốc độ phản tạt (Swing Speed)", value: computeDeterministicScore(seed + "sp", 82, 15), tag: "Xoay trở nhanh" },
-      { label: "Kiểm soát & Trợ lực", value: computeDeterministicScore(seed + "ct", 79, 17), tag: "Dễ làm quen" },
+      { label: "Chất liệu & phụ kiện chính hãng", tag: "Kiểm tra tem mác & đường may trước khi xuất kho" },
+      { label: "Dùng đồng bộ cùng trang bị thi đấu", tag: "Phù hợp luyện tập hằng ngày & thi đấu phong trào" },
+      { label: "Chính sách đổi trả trong 30 ngày", tag: "Hỗ trợ đổi kích cỡ/mẫu tại cửa hàng hoặc tận nhà" },
     ];
-  }, [product, sportGroup]);
+  }, [sportGroup]);
 
   const sizeRecommendation = useMemo(() => {
     const adjustedCm =
@@ -156,25 +167,23 @@ export default function ProductProInsights({ product }) {
           <div className="zosan-pro-card-head">
             <Activity size={18} />
             <div>
-              <span className="zosan-p3-eyebrow">CHỈ SỐ HIỆU NĂNG THỰC TẾ</span>
-              <h3>Biểu đồ Thông số Kỹ thuật</h3>
+              <span className="zosan-p3-eyebrow">TƯ VẤN KỸ THUẬT &amp; BẢO HÀNH</span>
+              <h3>Điểm nổi bật &amp; Hướng dẫn chọn mua</h3>
             </div>
           </div>
 
           <div className="zosan-gauge-list">
-            {metrics.map((m) => (
-              <div key={m.label} className="zosan-gauge-item">
+            {guidancePoints.map((item) => (
+              <div key={item.label} className="zosan-gauge-item">
                 <div className="zosan-gauge-top">
-                  <span>{m.label}</span>
-                  <small>{m.tag}</small>
-                  <strong>{m.value}/100</strong>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <CheckCircle2 size={14} style={{ color: "#38bdf8", flexShrink: 0 }} />
+                    {item.label}
+                  </span>
                 </div>
-                <div className="zosan-gauge-track">
-                  <div
-                    className="zosan-gauge-fill"
-                    style={{ width: `${m.value}%` }}
-                  />
-                </div>
+                <small style={{ color: "#94a3b8", fontSize: 12.5, lineHeight: 1.5, display: "block", paddingLeft: 20 }}>
+                  {item.tag}
+                </small>
               </div>
             ))}
           </div>

@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { ChevronDown, Globe2, Menu, X } from "lucide-react";
+import { ChevronDown, Globe2, Menu, Moon, Sun, X } from "lucide-react";
 
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import UserDropdown from "./userDropdown.jsx";
 import CartButton from "./CartButton.jsx";
 import LoginModal from "./loginModal.jsx";
+import { applyTheme } from "../../layout/admin-locale.js";
 import {
   HeaderLiveSearch,
   HeaderMegaMenu,
@@ -506,10 +507,24 @@ export default function Header() {
 
   /* ==========================================================
      SCROLL
+     On Home (/), keep the transparent floating header over the
+     entire pink 3D showcase and only reveal the solid navy/light
+     header frame once the user scrolls into the Ecommerce section!
      ========================================================== */
 
   useEffect(() => {
     const handleScroll = () => {
+      if (isHome) {
+        const commerceEl = document.getElementById("home-commerce-stage");
+        if (commerceEl) {
+          const rect = commerceEl.getBoundingClientRect();
+          setIsScrolled(rect.top <= 76);
+          return;
+        }
+        setIsScrolled(window.scrollY > window.innerHeight * 4.6);
+        return;
+      }
+
       setIsScrolled(window.scrollY > SCROLL_THRESHOLD);
     };
 
@@ -518,11 +533,15 @@ export default function Header() {
     window.addEventListener("scroll", handleScroll, {
       passive: true,
     });
+    window.addEventListener("resize", handleScroll, {
+      passive: true,
+    });
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
     };
-  }, []);
+  }, [isHome]);
 
   /* ==========================================================
      ACTIVE NAV
@@ -928,6 +947,35 @@ export default function Header() {
             <HeaderLiveSearch language={language} />
             <HeaderTrackOrderButton language={language} />
 
+            {/* THEME TOGGLE */}
+
+            <button
+              type="button"
+              className="zosan-language-button"
+              style={{ minWidth: 34, padding: "0 7px" }}
+              onClick={() => applyTheme(theme === "dark" ? "light" : "dark")}
+              aria-label={
+                theme === "dark"
+                  ? language === "en"
+                    ? "Switch to Light Mode"
+                    : "Chuyển sang giao diện Sáng"
+                  : language === "en"
+                    ? "Switch to Dark Mode"
+                    : "Chuyển sang giao diện Tối"
+              }
+              title={
+                theme === "dark"
+                  ? language === "en"
+                    ? "Light Mode"
+                    : "Chế độ Sáng"
+                  : language === "en"
+                    ? "Dark Mode"
+                    : "Chế độ Tối"
+              }
+            >
+              {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+
             {/* LANGUAGE */}
 
             <button
@@ -1033,21 +1081,47 @@ export default function Header() {
 
           <div className="zosan-mobile-account">
             {user ? (
-              <div className="zosan-mobile-user-summary">
-                <div className="zosan-mobile-user-avatar">
-                  {user.avatar_url ? (
-                    <img src={user.avatar_url} alt="" />
-                  ) : (
-                    <span>{getUserInitials(user)}</span>
-                  )}
-                </div>
+              <>
+                <div className="zosan-mobile-user-summary">
+                  <div className="zosan-mobile-user-avatar">
+                    {user.avatar_url ? (
+                      <img src={user.avatar_url} alt="" />
+                    ) : (
+                      <span>{getUserInitials(user)}</span>
+                    )}
+                  </div>
 
-                <div className="zosan-mobile-user-info">
-                  <strong>{getUserFullName(user)}</strong>
+                  <div className="zosan-mobile-user-info">
+                    <strong>{getUserFullName(user)}</strong>
 
-                  <span>{user.email || ""}</span>
+                    <span>{user.email || ""}</span>
+                  </div>
                 </div>
-              </div>
+                <div className="zosan-mobile-account-links">
+                  <Link to="/profile" onClick={() => setIsMobileMenuOpen(false)}>
+                    {language === "en" ? "Profile" : "Hồ sơ"}
+                  </Link>
+                  <Link to="/orders" onClick={() => setIsMobileMenuOpen(false)}>
+                    {language === "en" ? "Orders" : "Đơn hàng"}
+                  </Link>
+                  <Link to="/court-bookings" onClick={() => setIsMobileMenuOpen(false)}>
+                    {language === "en" ? "Bookings" : "Lịch sân"}
+                  </Link>
+                  <Link to="/settings" onClick={() => setIsMobileMenuOpen(false)}>
+                    {language === "en" ? "Settings" : "Cài đặt"}
+                  </Link>
+                  <button
+                    type="button"
+                    className="is-danger"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      handleLogout();
+                    }}
+                  >
+                    {language === "en" ? "Sign out" : "Đăng xuất"}
+                  </button>
+                </div>
+              </>
             ) : (
               <button
                 type="button"
@@ -1057,6 +1131,16 @@ export default function Header() {
                 <span>{language === "en" ? "Sign in" : "Đăng nhập"}</span>
               </button>
             )}
+            <button
+              type="button"
+              className="zosan-mobile-lang-button"
+              onClick={handleLanguageToggle}
+            >
+              <Globe2 size={15} />
+              <span>
+                {language === "vi" ? "Ngôn ngữ: Tiếng Việt (VI)" : "Language: English (EN)"}
+              </span>
+            </button>
           </div>
         </div>
 

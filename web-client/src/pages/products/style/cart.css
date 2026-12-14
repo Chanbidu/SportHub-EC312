@@ -54,7 +54,7 @@
 }
 
 .zosan-cart-topbar > span {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--cart-muted);
   font-weight: 750;
   text-transform: uppercase;
@@ -64,7 +64,7 @@
 .zosan-cart-eyebrow {
   display: inline-flex;
   color: var(--cart-blue);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -108,7 +108,7 @@
 }
 
 .heading-stat span {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--cart-muted);
   font-weight: 700;
   text-transform: uppercase;
@@ -168,7 +168,7 @@
   border: 1px solid var(--cart-border-strong);
   border-radius: 6px;
   background: var(--cart-surface);
-  color: #fff;
+  color: var(--theme-button-text, #fff);
   cursor: pointer;
 }
 
@@ -189,7 +189,7 @@
 }
 
 .list-count {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--cart-muted);
 }
 
@@ -296,7 +296,7 @@
   display: block;
   min-height: 9px;
   color: var(--cart-blue);
-  font-size: 7px;
+  font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -340,7 +340,7 @@
   gap: 8px 16px;
   margin-top: 9px;
   color: var(--cart-muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .zosan-cart-item-meta b {
@@ -369,7 +369,7 @@
   gap: 5px;
   margin-top: 7px;
   color: var(--cart-green);
-  font-size: 8px;
+  font-size: 10.5px;
   font-weight: 800;
 }
 
@@ -450,7 +450,7 @@
   border-radius: 8px;
   background: color-mix(in srgb, var(--cart-orange) 5%, transparent);
   color: var(--cart-orange);
-  font-size: 8px;
+  font-size: 10.5px;
   font-weight: 700;
 }
 
@@ -507,7 +507,7 @@
   display: block;
   margin-bottom: 5px;
   color: var(--cart-blue);
-  font-size: 7px;
+  font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.12em;
 }
@@ -532,7 +532,7 @@
 }
 
 .selected-summary span {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--cart-muted);
   font-weight: 700;
 }
@@ -587,7 +587,7 @@
 .total-row small {
   max-width: 190px;
   color: var(--cart-muted);
-  font-size: 7px;
+  font-size: 10px;
   line-height: 1.45;
 }
 
@@ -664,13 +664,13 @@
 }
 
 .benefits b {
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .benefits p {
   margin: 4px 0 0;
   color: var(--cart-muted);
-  font-size: 8px;
+  font-size: 10.5px;
   line-height: 1.5;
 }
 
@@ -949,7 +949,7 @@
   .zosan-cart-item-meta {
     flex-direction: column;
     gap: 3px;
-    font-size: 7px;
+    font-size: 10px;
   }
   .zosan-cart-line-total {
     font-size: 11px;

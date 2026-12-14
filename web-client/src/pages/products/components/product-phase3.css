@@ -109,18 +109,45 @@
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
+  gap: 4px;
+  padding: 5px 9px;
   border-radius: 999px;
   border: 1px solid rgba(148, 163, 184, 0.3);
   background: rgba(15, 23, 42, 0.88);
   backdrop-filter: blur(8px);
   color: #f8fafc;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.32);
   transition: all 0.16s ease;
+}
+
+@media (max-width: 520px) {
+  .zosan-card-action-dock {
+    bottom: 6px;
+    left: 6px;
+    right: 6px;
+    gap: 4px;
+  }
+
+  .zosan-card-compare-btn,
+  .zosan-card-qv-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 4px 5px;
+    font-size: 9.5px;
+    gap: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .zosan-card-compare-btn svg,
+  .zosan-card-qv-btn svg {
+    display: none;
+  }
 }
 
 .zosan-card-compare-btn:hover,
@@ -151,12 +178,12 @@
   bottom: 0;
   left: 0;
   right: 0;
-  z-index: 1050;
+  z-index: 1200;
   background: rgba(15, 23, 42, 0.96);
   backdrop-filter: blur(18px);
   border-top: 2px solid #0284c7;
   box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.48);
-  padding: 12px 20px;
+  padding: 12px 110px 12px 20px;
 }
 
 .zosan-compare-bar-inner {
@@ -288,7 +315,7 @@
 .zosan-compare-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1400;
+  z-index: 3200;
   background: rgba(2, 6, 23, 0.78);
   backdrop-filter: blur(8px);
   display: flex;

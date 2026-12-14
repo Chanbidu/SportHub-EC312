@@ -398,13 +398,10 @@ export default function Checkout() {
     setSubmitting(true);
 
     try {
-      // 1. Tạo đơn hàng qua OrderController
-      const cartItemIds = selectedItemIdsParam
-        ? selectedItemIdsParam
-            .split(",")
-            .map((id) => Number(id.trim()))
-            .filter((id) => Number.isInteger(id) && id > 0)
-        : cartItems.map(item => Number(item.cart_item_id || item.id));
+      // 1. Tạo đơn hàng qua OrderController (luôn dùng đúng danh sách cartItems đang hiển thị)
+      const cartItemIds = cartItems
+        .map((item) => Number(item.cart_item_id || item.id))
+        .filter((id) => Number.isInteger(id) && id > 0);
 
       const noteParts = [];
       if (shippingInfo.notes.trim()) noteParts.push(shippingInfo.notes.trim());
@@ -448,7 +445,11 @@ export default function Checkout() {
       // orders across devices or when a different key is supplied.
       const fingerprint = JSON.stringify(orderPayload);
       if (!checkoutRequest.current || checkoutRequest.current.fingerprint !== fingerprint) {
-        checkoutRequest.current = { fingerprint, key: crypto.randomUUID() };
+        const key =
+          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `chk-${Date.now()}-${Math.random().toString(36).slice(2, 14)}`;
+        checkoutRequest.current = { fingerprint, key };
       }
       orderPayload.checkout_key = checkoutRequest.current.key;
 
@@ -556,6 +557,20 @@ export default function Checkout() {
             <div className="zosan-checkout-loading">
               <RefreshCw size={28} className="is-spinning" />
               <span>Đang tải thông tin đơn hàng...</span>
+            </div>
+          ) : cartItems.length === 0 ? (
+            <div className="zosan-checkout-card" style={{ padding: "32px", textAlign: "center" }}>
+              <p style={{ marginBottom: "16px", fontSize: "15px" }}>
+                Giỏ hàng của bạn hiện chưa có sản phẩm nào để thanh toán.
+              </p>
+              <div className="success-actions" style={{ justifyContent: "center" }}>
+                <Link to="/products" className="zosan-btn-primary">
+                  Khám phá sản phẩm
+                </Link>
+                <Link to="/cart" className="zosan-btn-secondary">
+                  Xem giỏ hàng
+                </Link>
+              </div>
             </div>
           ) : (
             <form

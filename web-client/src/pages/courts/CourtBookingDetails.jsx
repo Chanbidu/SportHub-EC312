@@ -69,7 +69,7 @@ export default function CourtBookingDetails() {
       const nextQuote = normalizeCourtQuote(rawQuote);
       if (!nextQuote) throw new Error("Chưa nhận được bảng giá hợp lệ cho khung giờ này. Vui lòng tải lại.");
       setDetails({ key: selectionKey, attempt, court: nextCourt, quote: nextQuote });
-      const user = account?.user;
+      const user = account?.user || (account?.email || account?.first_name ? account : null);
       if (user) setForm(previous => ({
         ...previous,
         name: previous.name || [user.first_name, user.last_name].filter(Boolean).join(" ") || user.full_name || "",

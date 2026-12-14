@@ -148,7 +148,11 @@ final class BookingController
         $hasLocation = isset($_GET['latitude'], $_GET['longitude']) && is_numeric($_GET['latitude']) && is_numeric($_GET['longitude']);
         $lat = $hasLocation ? (float)$_GET['latitude'] : 0.0;
         $lng = $hasLocation ? (float)$_GET['longitude'] : 0.0;
-        $radius = max(1, min(100, (float)($_GET['radius_km'] ?? 20)));
+        if ($hasLocation && (!is_finite($lat) || !is_finite($lng) || $lat < -90 || $lat > 90 || $lng < -180 || $lng > 180)) {
+            $this->respond(false, 'Tọa độ vị trí không hợp lệ.', [], 422);
+        }
+        $rawRadius = (float)($_GET['radius_km'] ?? 20);
+        $radius = is_finite($rawRadius) ? max(1, min(100, $rawRadius)) : 20.0;
         $distanceSql = $hasLocation ? '(6371 * ACOS(LEAST(1, GREATEST(-1, COS(RADIANS(:lat_a_sel)) * COS(RADIANS(c.latitude)) * COS(RADIANS(c.longitude) - RADIANS(:lng_sel)) + SIN(RADIANS(:lat_b_sel)) * SIN(RADIANS(c.latitude))))))' : 'NULL';
         if ($hasLocation) {
             $params += ['lat_a_sel' => $lat, 'lng_sel' => $lng, 'lat_b_sel' => $lat];
@@ -372,8 +376,8 @@ final class BookingController
         $required = ['owner_user_id', 'court_name', 'court_type', 'address_line', 'price_per_hour'];
         foreach ($required as $field) if (!isset($data[$field]) || trim((string)$data[$field]) === '') $this->respond(false, "Thiếu thông tin sân: $field", [], 422);
         if (!is_numeric($data['price_per_hour']) || (float)$data['price_per_hour'] <= 0) $this->respond(false, 'Giá thuê phải lớn hơn 0.', [], 422);
-        if (isset($data['latitude']) && $data['latitude'] !== null && ($data['latitude'] < -90 || $data['latitude'] > 90)) $this->respond(false, 'Vĩ độ không hợp lệ.', [], 422);
-        if (isset($data['longitude']) && ($data['longitude'] < -180 || $data['longitude'] > 180)) $this->respond(false, 'Kinh độ không hợp lệ.', [], 422);
+        if (isset($data['latitude']) && $data['latitude'] !== null && (!is_numeric($data['latitude']) || !is_finite((float)$data['latitude']) || (float)$data['latitude'] < -90 || (float)$data['latitude'] > 90)) $this->respond(false, 'Vĩ độ không hợp lệ.', [], 422);
+        if (isset($data['longitude']) && $data['longitude'] !== null && (!is_numeric($data['longitude']) || !is_finite((float)$data['longitude']) || (float)$data['longitude'] < -180 || (float)$data['longitude'] > 180)) $this->respond(false, 'Kinh độ không hợp lệ.', [], 422);
         $stmt = $this->pdo->prepare('INSERT INTO courts (owner_user_id, court_name, court_type, address_line, district, province, latitude, longitude, image_url, description, price_per_hour) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         $stmt->execute([(int)$data['owner_user_id'], trim((string)$data['court_name']), trim((string)$data['court_type']), trim((string)$data['address_line']), $data['district'] ?? null, $data['province'] ?? null, $data['latitude'] ?? null, $data['longitude'] ?? null, $data['image_url'] ?? null, $data['description'] ?? null, (float)$data['price_per_hour']]);
         $this->respond(true, 'Đã tạo sân và gán chủ sân.', ['court_id' => (int)$this->pdo->lastInsertId()], 201);
@@ -395,19 +399,70 @@ final class BookingController
     {
         $userId = $this->requireUser();
         $courtId = (int)($GLOBALS['route_params']['identifier'] ?? 0);
+        if ($courtId <= 0) $this->respond(false, 'Mã sân không hợp lệ.', [], 422);
         $data = $this->body();
         $fields = ['court_name', 'court_type', 'address_line', 'district', 'province', 'latitude', 'longitude', 'image_url', 'description', 'price_per_hour'];
+        $requiredStrings = ['court_name', 'court_type', 'address_line'];
         $updates = [];
         $values = [];
-        foreach ($fields as $field) if (array_key_exists($field, $data)) { $updates[] = "$field = ?"; $values[] = $data[$field]; }
+        foreach ($fields as $field) {
+            if (!array_key_exists($field, $data)) continue;
+            $val = $data[$field];
+            if (in_array($field, $requiredStrings, true)) {
+                if (!is_string($val) || trim($val) === '') {
+                    $this->respond(false, 'Tên sân, loại sân và địa chỉ không được để trống.', [], 422);
+                }
+                $val = trim($val);
+            } elseif ($field === 'image_url') {
+                if ($val === '' || $val === null) {
+                    $val = null;
+                } else {
+                    if (!is_string($val)) $this->respond(false, 'URL hình ảnh không hợp lệ.', [], 422);
+                    $val = trim($val);
+                    $validRelative = preg_match('#^/(?:courts|uploads)/[A-Za-z0-9._/-]+$#D', $val) === 1 && !str_contains($val, '..');
+                    $validAbsolute = filter_var($val, FILTER_VALIDATE_URL) !== false
+                        && in_array(strtolower((string)parse_url($val, PHP_URL_SCHEME)), ['http', 'https'], true);
+                    if (strlen($val) > 500 || (!$validRelative && !$validAbsolute)) {
+                        $this->respond(false, 'URL hình ảnh phải bắt đầu bằng http://, https:// hoặc đường dẫn /courts/, /uploads/.', [], 422);
+                    }
+                }
+            } elseif ($field === 'latitude') {
+                if ($val === '' || $val === null) {
+                    $val = null;
+                } elseif (!is_numeric($val) || !is_finite((float)$val) || (float)$val < -90 || (float)$val > 90) {
+                    $this->respond(false, 'Vĩ độ không hợp lệ.', [], 422);
+                } else {
+                    $val = (float)$val;
+                }
+            } elseif ($field === 'longitude') {
+                if ($val === '' || $val === null) {
+                    $val = null;
+                } elseif (!is_numeric($val) || !is_finite((float)$val) || (float)$val < -180 || (float)$val > 180) {
+                    $this->respond(false, 'Kinh độ không hợp lệ.', [], 422);
+                } else {
+                    $val = (float)$val;
+                }
+            } elseif ($field === 'price_per_hour') {
+                if (!is_numeric($val) || !is_finite((float)$val) || round((float)$val, 2) < 1 || (float)$val > 99999999.99) {
+                    $this->respond(false, 'Giá thuê phải lớn hơn 0 và không vượt quá 99.999.999,99 đồng/giờ.', [], 422);
+                }
+                $val = round((float)$val, 2);
+            } elseif (is_string($val)) {
+                $val = trim($val);
+                if ($val === '') $val = null;
+            }
+            $updates[] = "$field = ?";
+            $values[] = $val;
+        }
         if (!$updates) $this->respond(false, 'Không có trường thông tin để cập nhật.', [], 422);
-        if (isset($data['latitude']) && ($data['latitude'] < -90 || $data['latitude'] > 90)) $this->respond(false, 'Vĩ độ không hợp lệ.', [], 422);
-        if (isset($data['longitude']) && ($data['longitude'] < -180 || $data['longitude'] > 180)) $this->respond(false, 'Kinh độ không hợp lệ.', [], 422);
-        if (isset($data['price_per_hour']) && (!is_numeric($data['price_per_hour']) || $data['price_per_hour'] <= 0)) $this->respond(false, 'Giá thuê phải lớn hơn 0.', [], 422);
+        $existsStmt = $this->pdo->prepare('SELECT court_id FROM courts WHERE court_id = ? AND owner_user_id = ? LIMIT 1');
+        $existsStmt->execute([$courtId, $userId]);
+        if (!$existsStmt->fetchColumn()) {
+            $this->respond(false, 'Không tìm thấy sân của bạn.', [], 404);
+        }
         $values[] = $courtId; $values[] = $userId;
         $stmt = $this->pdo->prepare('UPDATE courts SET ' . implode(', ', $updates) . ' WHERE court_id = ? AND owner_user_id = ?');
         $stmt->execute($values);
-        if (!$stmt->rowCount()) $this->respond(false, 'Không tìm thấy sân của bạn hoặc dữ liệu không thay đổi.', [], 404);
         $this->respond(true, 'Đã cập nhật thông tin sân.', ['court_id' => $courtId]);
     }
 
@@ -483,29 +538,95 @@ final class BookingController
             if ($seen['status'] === 'paid' && $seen['email_status'] !== 'sent') $this->sendReceipt((int)$seen['payment_id']);
             $this->webhookAck();
         }
-        $paymentStmt = $this->pdo->prepare('SELECT p.*, b.user_id, b.status AS booking_status, b.expires_at, b.court_id, b.start_time, b.end_time FROM booking_payments p JOIN bookings b ON b.booking_id = p.booking_id WHERE UPPER(?) LIKE CONCAT("%", p.transfer_code, "%") AND p.status = "pending" AND p.payment_method = "bank_transfer" LIMIT 1');
-        $paymentStmt->execute([$content]);
-        $payment = $paymentStmt->fetch(PDO::FETCH_ASSOC);
-        if (!$payment || abs((float)$payment['amount'] - $amount) > 0.5) $this->webhookAck();
-        $late = $payment['booking_status'] !== 'pending' || !$payment['expires_at'] || strtotime($payment['expires_at']) <= time();
         $this->pdo->beginTransaction();
+        $paymentId = 0;
+        $needsReview = false;
         try {
-            $status = $late ? 'needs_review' : 'paid';
-            $update = $this->pdo->prepare('UPDATE booking_payments SET status = ?, sepay_transaction_id = ?, transfer_reference = ?, paid_at = NOW() WHERE payment_id = ? AND status = "pending"');
-            $update->execute([$status, $transactionId, (string)($event['referenceCode'] ?? ''), (int)$payment['payment_id']]);
-            if (!$update->rowCount()) { $this->pdo->rollBack(); $this->webhookAck(); }
-            BookingFinance::event($this->pdo, (int)$payment['booking_id'], (int)$payment['payment_id'],
-                'payment_received', (string)$payment['amount'], 'bank_transfer', null, 'received:' . $payment['payment_id'],
-                ['verified' => true, 'gateway' => 'sepay', 'transaction_id' => $transactionId, 'needs_review' => $late]);
-            if (!$late) $this->pdo->prepare("UPDATE bookings SET status = 'confirmed', expires_at = NULL WHERE booking_id = ? AND status = 'pending'")->execute([(int)$payment['booking_id']]);
+            $paymentStmt = $this->pdo->prepare(
+                'SELECT p.*, b.user_id, b.status AS booking_status, b.expires_at, b.court_id, b.start_time, b.end_time
+                 FROM booking_payments p
+                 JOIN bookings b ON b.booking_id = p.booking_id
+                 WHERE UPPER(?) LIKE CONCAT("%", p.transfer_code, "%")
+                   AND p.status IN ("pending", "expired")
+                   AND p.payment_method = "bank_transfer"
+                 ORDER BY p.payment_id DESC
+                 LIMIT 1
+                 FOR UPDATE'
+            );
+            $paymentStmt->execute([$content]);
+            $payment = $paymentStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$payment) {
+                $this->pdo->rollBack();
+                $this->webhookAck();
+            }
+            $paymentId = (int)$payment['payment_id'];
+            $bookingId = (int)$payment['booking_id'];
+            $amountMismatch = abs((float)$payment['amount'] - $amount) > 0.5;
+            $late = $payment['status'] !== 'pending'
+                || $payment['booking_status'] !== 'pending'
+                || !$payment['expires_at']
+                || strtotime((string)$payment['expires_at']) <= time();
+
+            $overlap = false;
+            if (!$late && !$amountMismatch) {
+                $this->pdo->prepare('SELECT court_id FROM courts WHERE court_id = ? FOR UPDATE')->execute([(int)$payment['court_id']]);
+                $overlapStmt = $this->pdo->prepare(
+                    "SELECT COUNT(*) FROM bookings
+                     WHERE court_id = ? AND booking_id <> ?
+                       AND start_time < ? AND end_time > ?
+                       AND status IN ('confirmed', 'checked_in')"
+                );
+                $overlapStmt->execute([(int)$payment['court_id'], $bookingId, $payment['end_time'], $payment['start_time']]);
+                $overlap = (int)$overlapStmt->fetchColumn() > 0;
+            }
+
+            $needsReview = $late || $amountMismatch || $overlap;
+            $status = $needsReview ? 'needs_review' : 'paid';
+            $update = $this->pdo->prepare(
+                'UPDATE booking_payments
+                 SET status = ?, sepay_transaction_id = ?, transfer_reference = ?, paid_at = NOW()
+                 WHERE payment_id = ? AND status IN ("pending", "expired")'
+            );
+            $update->execute([$status, $transactionId, (string)($event['referenceCode'] ?? ''), $paymentId]);
+            if (!$update->rowCount()) {
+                $this->pdo->rollBack();
+                $this->webhookAck();
+            }
+            BookingFinance::event(
+                $this->pdo,
+                $bookingId,
+                $paymentId,
+                'payment_received',
+                number_format($amount, 2, '.', ''),
+                'bank_transfer',
+                null,
+                'received:' . $paymentId,
+                [
+                    'verified' => true,
+                    'gateway' => 'sepay',
+                    'transaction_id' => $transactionId,
+                    'needs_review' => $needsReview,
+                    'late' => $late,
+                    'amount_mismatch' => $amountMismatch,
+                    'overlap' => $overlap,
+                ]
+            );
+            if (!$needsReview) {
+                $confirmStmt = $this->pdo->prepare("UPDATE bookings SET status = 'confirmed', expires_at = NULL WHERE booking_id = ? AND status = 'pending'");
+                $confirmStmt->execute([$bookingId]);
+                if (!$confirmStmt->rowCount()) {
+                    $needsReview = true;
+                    $this->pdo->prepare("UPDATE booking_payments SET status = 'needs_review' WHERE payment_id = ?")->execute([$paymentId]);
+                }
+            }
             $this->pdo->commit();
         } catch (Throwable $e) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();
             error_log('SePay booking webhook failed: ' . $e->getMessage());
             $this->respond(false, 'Không thể cập nhật giao dịch.', [], 500);
         }
-        if ($late) $this->sendLatePaymentNotice((int)$payment['payment_id']);
-        else $this->sendReceipt((int)$payment['payment_id']);
+        if ($needsReview) $this->sendLatePaymentNotice($paymentId);
+        else $this->sendReceipt($paymentId);
         $this->webhookAck();
     }
 

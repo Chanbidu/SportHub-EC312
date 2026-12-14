@@ -63,6 +63,9 @@ final class AdminBookingFinanceController
         if (isset($data['reason']) && (!is_string($data['reason']) || mb_strlen($data['reason']) > 1000)) {
             $this->respond(422, false, 'Lý do cần là chuỗi tối đa 1000 ký tự.');
         }
+        if (isset($data['note']) && (!is_string($data['note']) || mb_strlen($data['note']) > 1000)) {
+            $this->respond(422, false, 'Ghi chú cần là chuỗi tối đa 1000 ký tự.');
+        }
         return $data;
     }
 
@@ -102,9 +105,10 @@ final class AdminBookingFinanceController
 
     public function collectCash(): never
     {
-        $this->admin(); $this->csrf(); $this->body();
+        $this->admin(); $this->csrf(); $data = $this->body();
         $id = $this->id();
-        $this->run(fn() => BookingFinance::collectCash($this->pdo, $id, (int)$this->actor['user_id']), 'Đã ghi nhận thu tiền mặt tại sân.');
+        $note = trim((string)($data['note'] ?? ''));
+        $this->run(fn() => BookingFinance::collectCash($this->pdo, $id, (int)$this->actor['user_id'], $note), 'Đã ghi nhận thu tiền mặt tại sân.');
     }
 
     public function cancel(): never

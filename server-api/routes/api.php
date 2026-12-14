@@ -211,11 +211,34 @@ class APIRouter
         $independentRoutes = [
             'auth/register', 'auth/login', 'auth/google', 'auth/logout',
             'auth/verify', 'auth/reset', 'auth/update-password',
-            'auth/forgot-password', 'vnpay/ipn', 'bookings/vnpay/ipn',
+            'auth/forgot-password', 'vnpay/ipn', 'vnpay/return',
+            'bookings/vnpay/ipn', 'payments/sepay/webhook',
         ];
         if (!in_array($uri, $independentRoutes, true)) {
-            if (session_status() === PHP_SESSION_NONE && !session_start()) {
-                zosanAuthError('Không thể mở phiên đăng nhập.', 500);
+            // Same-origin CSRF guard for state-changing browser requests.
+            if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+                $fetchSite = strtolower(trim((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '')));
+                if ($fetchSite === 'cross-site') {
+                    zosanAuthError('Yêu cầu từ nguồn bên ngoài bị từ chối (CSRF).', 403);
+                }
+                $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+                if ($origin !== '') {
+                    $originHost = strtolower((string)(parse_url($origin, PHP_URL_HOST) ?? ''));
+                    $serverHost = strtolower((string)(explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0]));
+                    $localHosts = ['localhost', '127.0.0.1'];
+                    $isSameLocal = in_array($originHost, $localHosts, true) && in_array($serverHost, $localHosts, true);
+                    if ($originHost !== '' && $serverHost !== '' && $originHost !== $serverHost && !$isSameLocal) {
+                        zosanAuthError('Nguồn gốc yêu cầu không hợp lệ (CSRF).', 403);
+                    }
+                }
+            }
+            if (session_status() === PHP_SESSION_NONE) {
+                ini_set('session.use_strict_mode', '1');
+                ini_set('session.cookie_httponly', '1');
+                ini_set('session.cookie_samesite', 'Lax');
+                if (!session_start()) {
+                    zosanAuthError('Không thể mở phiên đăng nhập.', 500);
+                }
             }
             if ($uri === 'admin' || str_starts_with($uri, 'admin/')) {
                 requireAdmin();
@@ -1555,22 +1578,17 @@ $router->add(
 );
 
 // --- ADMIN ORDERS ---
+$router->add('GET', 'admin/orders/csrf', [
+    'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'csrf'
+]);
 $router->add('GET', 'admin/orders', [
     'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'index'
 ]);
+$router->add('GET', 'admin/orders/{identifier}', [
+    'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'show'
+]);
 $router->add('PATCH', 'admin/orders/{identifier}/status', [
     'file' => 'AdminOrderController.php', 'class' => 'AdminOrderController', 'method' => 'updateStatus'
-]);
-
-// --- ADMIN COUPONS ---
-$router->add('GET', 'admin/coupons', [
-    'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'index'
-]);
-$router->add('POST', 'admin/coupons', [
-    'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'store'
-]);
-$router->add('DELETE', 'admin/coupons/{identifier}', [
-    'file' => 'AdminCouponController.php', 'class' => 'AdminCouponController', 'method' => 'delete'
 ]);
 
 // ADMIN CUSTOMERS

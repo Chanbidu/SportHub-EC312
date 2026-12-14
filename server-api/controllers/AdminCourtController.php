@@ -107,7 +107,7 @@ final class AdminCourtController
         $address = $this->strField($raw, 'address_line', 255, true);
         $price = $raw['price_per_hour'] ?? null;
         if ((!is_int($price) && !is_float($price) && !is_string($price)) || !is_numeric($price)
-            || (float)$price <= 0 || (float)$price > 99999999.99) {
+            || !is_finite((float)$price) || round((float)$price, 2) < 1 || (float)$price > 99999999.99) {
             $this->fail('Giá thuê phải lớn hơn 0 và không vượt quá 99.999.999,99 đồng/giờ.');
         }
         $lat = $raw['latitude'] ?? null;
@@ -115,12 +115,16 @@ final class AdminCourtController
         if ($lat === '' || $lat === null) $lat = null;
         if ($lng === '' || $lng === null) $lng = null;
         if (($lat === null) !== ($lng === null)) $this->fail('Vĩ độ và kinh độ phải được nhập cùng nhau.');
-        if ($lat !== null && (!is_numeric($lat) || (float)$lat < -90 || (float)$lat > 90)) $this->fail('Vĩ độ không hợp lệ.');
-        if ($lng !== null && (!is_numeric($lng) || (float)$lng < -180 || (float)$lng > 180)) $this->fail('Kinh độ không hợp lệ.');
+        if ($lat !== null && (!is_numeric($lat) || !is_finite((float)$lat) || (float)$lat < -90 || (float)$lat > 90)) $this->fail('Vĩ độ không hợp lệ.');
+        if ($lng !== null && (!is_numeric($lng) || !is_finite((float)$lng) || (float)$lng < -180 || (float)$lng > 180)) $this->fail('Kinh độ không hợp lệ.');
         $image = $this->strField($raw, 'image_url', 500);
-        if ($image !== null && (!filter_var($image, FILTER_VALIDATE_URL)
-            || !in_array(strtolower((string)parse_url($image, PHP_URL_SCHEME)), ['http', 'https'], true))) {
-            $this->fail('URL hình ảnh phải bắt đầu bằng http:// hoặc https://.');
+        if ($image !== null) {
+            $validRelative = preg_match('#^/(?:courts|uploads)/[A-Za-z0-9._/-]+$#D', $image) === 1 && !str_contains($image, '..');
+            $validAbsolute = filter_var($image, FILTER_VALIDATE_URL) !== false
+                && in_array(strtolower((string)parse_url($image, PHP_URL_SCHEME)), ['http', 'https'], true);
+            if (!$validRelative && !$validAbsolute) {
+                $this->fail('URL hình ảnh phải bắt đầu bằng http://, https:// hoặc đường dẫn /courts/, /uploads/.');
+            }
         }
         $description = $this->strField($raw, 'description', 5000);
         return [
@@ -388,12 +392,13 @@ final class AdminCourtController
             $closed = in_array($entry['is_closed'] ?? false, [true, 1, '1'], true);
             $open = (string)($entry['opens_at'] ?? '');
             $close = (string)($entry['closes_at'] ?? '');
-            if (!$closed && (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $open)
-                || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $close) || $close <= $open)) {
+            if (!$closed && (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::00)?$/D', $open)
+                || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::00)?$/D', $close)
+                || substr($close, 0, 5) <= substr($open, 0, 5))) {
                 $this->fail('Giờ mở/đóng phải có dạng HH:MM và giờ đóng lớn hơn giờ mở.');
             }
             $hours[$day] = ['day_of_week' => $day, 'is_closed' => $closed,
-                'opens_at' => $closed ? null : $open . ':00', 'closes_at' => $closed ? null : $close . ':00'];
+                'opens_at' => $closed ? null : substr($open, 0, 5) . ':00', 'closes_at' => $closed ? null : substr($close, 0, 5) . ':00'];
         }
         if (count($hours) !== 7) $this->fail('Lịch cần đủ Chủ nhật đến Thứ bảy.');
         try {

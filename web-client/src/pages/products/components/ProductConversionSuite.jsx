@@ -25,7 +25,7 @@ function getThumb(p) {
   return "";
 }
 
-export default function ProductConversionSuite({ product, currentPrice = 0 }) {
+export default function ProductConversionSuite({ product, currentPrice = 0, inStock = true }) {
   const [bundleItems, setBundleItems] = useState([]);
   const [selectedSlugs, setSelectedSlugs] = useState([]);
   const [partnerStores, setPartnerStores] = useState([]);
@@ -79,15 +79,13 @@ export default function ProductConversionSuite({ product, currentPrice = 0 }) {
     const picked = bundleItems.filter((it) =>
       selectedSlugs.includes(it.product_slug || it.slug),
     );
-    const addonOriginal = picked.reduce(
+    const addonTotal = picked.reduce(
       (sum, it) => sum + Number(it.base_price ?? it.min_price ?? 0),
       0,
     );
-    const addonDiscount = Math.round(addonOriginal * 0.15);
     return {
       count: picked.length,
-      total: price + addonOriginal - addonDiscount,
-      saved: addonDiscount,
+      total: price + addonTotal,
     };
   }, [bundleItems, selectedSlugs, price]);
 
@@ -100,24 +98,24 @@ export default function ProductConversionSuite({ product, currentPrice = 0 }) {
 
   return (
     <div className="zosan-conv-suite">
-      {/* 1. COMBO MUA KÈM DEAL SỐC (-15%) */}
+      {/* 1. PHỤ KIỆN ĐỀ XUẤT MUA KÈM */}
       {bundleItems.length > 0 && (
         <section className="zosan-cs-card">
           <div className="zosan-cs-section-head">
             <div>
               <span className="zosan-p3-eyebrow">
                 <Gift size={12} style={{ verticalAlign: "middle", marginRight: 4 }} />
-                MUA KÈM DEAL SỐC — TIẾT KIỆM THÊM 15%
+                PHỤ KIỆN ĐỀ XUẤT CÙNG BỘ MÔN
               </span>
-              <h3>Combo mua kèm đề xuất cùng sản phẩm này</h3>
+              <h3>Phụ kiện thường mua kèm sản phẩm này</h3>
             </div>
             {bundleSummary.count > 0 && (
               <div className="zosan-cs-bundle-total">
                 <span>
-                  Tổng Combo ({bundleSummary.count + 1} món):{" "}
+                  Ước tính ({bundleSummary.count + 1} món):{" "}
                   <strong>{formatMoney(bundleSummary.total)}</strong>
                 </span>
-                <small>Tiết kiệm ngay {formatMoney(bundleSummary.saved)}</small>
+                <small>Áp dụng mã giảm giá thêm tại bước thanh toán</small>
               </div>
             )}
           </div>
@@ -127,7 +125,6 @@ export default function ProductConversionSuite({ product, currentPrice = 0 }) {
               const slug = item.product_slug || item.slug;
               const checked = selectedSlugs.includes(slug);
               const orig = Number(item.base_price ?? item.min_price ?? 0);
-              const sale = Math.round(orig * 0.85);
               const img = getThumb(item);
               return (
                 <div
@@ -148,9 +145,7 @@ export default function ProductConversionSuite({ product, currentPrice = 0 }) {
                   <div className="zosan-cs-bundle-info">
                     <Link to={`/products/${slug}`}>{item.product_name}</Link>
                     <div className="zosan-cs-bundle-prices">
-                      <strong>{formatMoney(sale)}</strong>
-                      <del>{formatMoney(orig)}</del>
-                      <span className="zosan-cs-bundle-tag">-15%</span>
+                      <strong>{formatMoney(orig)}</strong>
                     </div>
                   </div>
                 </div>
@@ -253,8 +248,9 @@ export default function ProductConversionSuite({ product, currentPrice = 0 }) {
                 </div>
                 <div className="zosan-cs-store-right">
                   <strong>{formatMoney(price)}</strong>
-                  <span>
-                    <Sparkles size={11} /> Sẵn hàng • Nhận 2H
+                  <span style={!inStock ? { color: "#f59e0b" } : undefined}>
+                    <Sparkles size={11} />{" "}
+                    {inStock ? "Sẵn hàng • Nhận 2H" : "Tạm hết hàng • Liên hệ giữ hàng"}
                   </span>
                 </div>
               </div>

@@ -111,6 +111,7 @@ class Database
         $this->password =
             (string)(
                 getenv('DB_PASSWORD')
+                ?: getenv('DB_PASS')
                 ?: 'rootpassword'
             );
     }

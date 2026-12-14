@@ -292,12 +292,15 @@ export default function AboutPage() {
      ======================================================= */
 
   useEffect(() => {
-    const hash = window.location.hash.replace("#", "");
+    const queryTab = new URLSearchParams(location.search).get("tab");
+    const hash = location.hash ? location.hash.replace("#", "") : window.location.hash.replace("#", "");
+    const target = queryTab || hash;
 
-    if (TABS.some((tab) => tab.id === hash)) {
-      setActiveTab(hash);
+    if (target && TABS.some((tab) => tab.id === target)) {
+      setActiveTab(target);
+      setIsMobileNavigationOpen(false);
     }
-  }, []);
+  }, [location.search, location.hash]);
 
   /* =======================================================
      BODY LOCK

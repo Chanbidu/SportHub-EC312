@@ -248,7 +248,12 @@ final class ProductImportService
         // Completed receipts remain available for safe retries; they are not open previews.
         $openPreviews = 0;
         foreach (glob($this->directory . '/*.json') ?: [] as $path) {
-            if (!is_link($path) && ($this->load($path)['status'] ?? '') !== 'committed') $openPreviews++;
+            if (is_link($path)) continue;
+            try {
+                if (($this->load($path)['status'] ?? '') !== 'committed') $openPreviews++;
+            } catch (ProductImportException) {
+                continue;
+            }
         }
         if ($openPreviews >= 10) throw new ProductImportException('Có quá nhiều bản xem trước. Hãy đóng bản cũ hoặc thử lại sau.', 429, 'Too many previews. Close older previews or try again later.');
         $inputRows = $parsed['rows'] ?? [];
@@ -364,15 +369,21 @@ final class ProductImportService
     {
         foreach (glob($this->directory.'/*.json') ?: [] as $path) {
             if (is_link($path)) continue;
-            $stream=fopen($path.'.lock','c+b');
+            $stream=@fopen($path.'.lock','c+b');
             if (!$stream) continue;
             $removed=false;
             try {
                 if (!flock($stream,LOCK_EX|LOCK_NB)) continue;
-                $job=$this->load($path);
-                if (($job['expires'] ?? PHP_INT_MAX)<time() && ($job['status'] ?? '')!=='committing') $removed=unlink($path);
+                try {
+                    $job=$this->load($path);
+                    if (($job['expires'] ?? PHP_INT_MAX)<time() && ($job['status'] ?? '')!=='committing') $removed=@unlink($path);
+                } catch (ProductImportException) {
+                    if (is_file($path) && (@filemtime($path) ?: time()) < time() - self::TTL) {
+                        $removed=@unlink($path);
+                    }
+                }
             } finally { flock($stream,LOCK_UN);fclose($stream); }
-            if ($removed && is_file($path.'.lock')) unlink($path.'.lock');
+            if ($removed && is_file($path.'.lock')) @unlink($path.'.lock');
         }
     }
 }

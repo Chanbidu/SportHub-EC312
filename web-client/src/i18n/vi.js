@@ -304,7 +304,7 @@ const vi = {
       ],
 
       doi_tra: [
-        "Chính sách đổi trả 60 ngày (Sản phẩm thể thao)",
+        "Chính sách đổi trả 30 ngày (Sản phẩm thể thao)",
         "Chính sách hoàn/hủy lịch đặt sân",
         "Quy trình 3 bước đổi trả tận nhà",
         "Thời gian và quy định hoàn tiền",
@@ -597,9 +597,9 @@ const vi = {
         lead: "Với mong muốn mang lại trải nghiệm mua sắm và sử dụng dịch vụ tuyệt vời nhất, SportHub áp dụng chính sách đổi trả vô cùng linh hoạt, dễ dàng và đặt quyền lợi của cộng đồng thể thao lên hàng đầu.",
 
         section1: {
-          title: "1. Chính sách đổi trả 60 ngày (Sản phẩm thể thao)",
+          title: "1. Chính sách đổi trả 30 ngày (Sản phẩm thể thao)",
           paragraphs: [
-            "Đối với các sản phẩm dụng cụ, quần áo thể thao mua tại SportHub, trong vòng 60 ngày kể từ khi nhận hàng, bạn được quyền đổi/trả với bất kỳ lý do gì, tối đa 3 lần/đơn cho đến khi ưng ý (bao gồm cả các sản phẩm đã qua giặt và sử dụng).",
+            "Đối với các sản phẩm dụng cụ, quần áo thể thao mua tại SportHub, trong vòng 30 ngày kể từ khi nhận hàng, bạn được quyền đổi/trả với bất kỳ lý do gì, tối đa 3 lần/đơn cho đến khi ưng ý (bao gồm cả các sản phẩm đã qua giặt và sử dụng).",
           ],
           bullets: [
             {

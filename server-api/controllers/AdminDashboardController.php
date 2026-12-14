@@ -20,6 +20,7 @@ final class AdminDashboardController
                 throw new RuntimeException('Database connection unavailable');
             }
             $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $pdo->exec("SET time_zone = '+07:00'");
 
             // Do not count unpaid, canceled, failed, returned/refunded or merely-created orders as revenue.
             $revenueSql = "payment_status IN ('paid','partially_refunded') AND status IN ('delivered','completed')";
@@ -69,8 +70,9 @@ final class AdminDashboardController
                 ];
             }
 
-            // Calendar months, including zero-activity months, in chronological order.
-            $now = new DateTimeImmutable('first day of this month 00:00:00');
+            // Calendar months, including zero-activity months, in chronological order (Vietnam TZ).
+            $tz = new DateTimeZone('Asia/Ho_Chi_Minh');
+            $now = new DateTimeImmutable('first day of this month 00:00:00', $tz);
             $from = $now->modify('-5 months');
             $stmt = $pdo->prepare("SELECT DATE_FORMAT(COALESCE(delivered_at, completed_at, created_at),'%Y-%m') ym,
                     COALESCE(SUM(GREATEST(0,total_amount - refund_amount)),0) revenue,
@@ -139,6 +141,7 @@ final class AdminDashboardController
             $filters = AdminCashFlow::filters($_GET);
             $pdo = (new Database())->getConnection();
             $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $pdo->exec("SET time_zone = '+07:00'");
             $this->respond(200, true, 'Báo cáo dòng tiền thanh toán thành công.', AdminCashFlow::load($pdo, $filters));
         } catch (InvalidArgumentException $error) {
             $this->respond(422, false, $error->getMessage());

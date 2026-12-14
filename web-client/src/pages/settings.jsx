@@ -377,23 +377,39 @@ export default function Settings() {
   const savedMessage = () => { if (mounted.current) setPageMessage({ type: "success", text: accountText("Cài đặt đã được lưu vào tài khoản.", "Settings saved to your account.") }); };
   async function handleLanguageChange(next) {
     if (!normalizeLanguage(next) || controlsDisabled || actionLock.current) return;
+    const previous = language;
     await perform("general", async () => {
       localRevision.current++; setLanguage(next); setI18nLanguage(next);
-      const payload = await request("", { method: "PATCH", body: { language: next } });
-      if (mounted.current) {
-        const saved = normalizeSettings(payload.data.settings); if (!saved) throw new Error(accountText("Cài đặt phản hồi không hợp lệ.", "Invalid saved settings."));
-        setLanguage(saved.language); setI18nLanguage(saved.language); savedMessage();
+      try {
+        const payload = await request("", { method: "PATCH", body: { language: next } });
+        if (mounted.current) {
+          const saved = normalizeSettings(payload.data.settings); if (!saved) throw new Error(accountText("Cài đặt phản hồi không hợp lệ.", "Invalid saved settings."));
+          setLanguage(saved.language); setI18nLanguage(saved.language); savedMessage();
+        }
+      } catch (err) {
+        if (mounted.current) {
+          setLanguage(previous); setI18nLanguage(previous);
+        }
+        throw err;
       }
     });
   }
   async function handleThemeChange(next) {
     if (!["light", "dark", "system"].includes(next) || controlsDisabled || actionLock.current) return;
+    const previous = theme;
     await perform("general", async () => {
       localRevision.current++; setTheme(next); applyTheme(next);
-      const payload = await request("", { method: "PATCH", body: { theme: next } });
-      if (mounted.current) {
-        const saved = normalizeSettings(payload.data.settings); if (!saved) throw new Error(accountText("Cài đặt phản hồi không hợp lệ.", "Invalid saved settings."));
-        setTheme(saved.theme); applyTheme(saved.theme); savedMessage();
+      try {
+        const payload = await request("", { method: "PATCH", body: { theme: next } });
+        if (mounted.current) {
+          const saved = normalizeSettings(payload.data.settings); if (!saved) throw new Error(accountText("Cài đặt phản hồi không hợp lệ.", "Invalid saved settings."));
+          setTheme(saved.theme); applyTheme(saved.theme); savedMessage();
+        }
+      } catch (err) {
+        if (mounted.current) {
+          setTheme(previous); applyTheme(previous);
+        }
+        throw err;
       }
     });
   }
@@ -1430,19 +1446,19 @@ export default function Settings() {
             </h2>
 
             <p>
-              {safeT(
-                "settings.deleteWarning",
+              {say(
                 "Đây là thao tác nhạy cảm. Hãy xác nhận đúng yêu cầu trước khi tiếp tục.",
+                "This is a sensitive action. Please confirm carefully before continuing.",
               )}
             </p>
 
             <div className="settings-modal-warning">
-              <strong>{safeT("settings.warning", "Lưu ý")}</strong>
+              <strong>{say("Lưu ý", "Warning")}</strong>
 
               <span>
-                {safeT(
-                  "settings.resetPreferencesWarning",
-                  say("Chỉ cài đặt tài khoản được đưa về mặc định. Hồ sơ, đơn hàng, đặt sân và thanh toán được giữ nguyên.", "Only account preferences are reset. Your profile, orders, bookings and payments are kept."),
+                {say(
+                  "Chỉ cài đặt tài khoản được đưa về mặc định. Hồ sơ, đơn hàng, đặt sân và thanh toán được giữ nguyên.",
+                  "Only account preferences are reset. Your profile, orders, bookings and payments are kept.",
                 )}
               </span>
             </div>
@@ -1451,8 +1467,8 @@ export default function Settings() {
               className="settings-modal-label"
               htmlFor="settings-delete-confirm"
             >
-              {safeT("settings.typeDelete", "Nhập")} <strong>DELETE</strong>{" "}
-              {safeT("settings.toConfirm", "để xác nhận")}
+              {say("Nhập", "Type")} <strong>DELETE</strong>{" "}
+              {say("để xác nhận", "to confirm")}
             </label>
 
             <input

@@ -130,6 +130,13 @@ export default function AuthModal({ isOpen, onClose }) {
 
         googleButtonRef.current.innerHTML = "";
 
+        const renderedWidth = String(
+          Math.min(
+            380,
+            Math.max(220, Math.floor(googleButtonRef.current.clientWidth || 320)),
+          ),
+        );
+
         window.google.accounts.id.renderButton(googleButtonRef.current, {
           type: "standard",
           theme: "outline",
@@ -137,7 +144,7 @@ export default function AuthModal({ isOpen, onClose }) {
           text: "continue_with",
           shape: "rectangular",
           logo_alignment: "left",
-          width: "400",
+          width: renderedWidth,
           locale: "vi",
         });
 

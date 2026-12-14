@@ -269,7 +269,7 @@ function VariantForm({ product, onCancel, onSaved }) {
             </div>
             <div className="mt-2 flex justify-between gap-2">
               <label className="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" disabled={Number(v.is_default) === 1 || busy} checked={Number(v.is_active) === 1} onChange={() => update(v.variant_id, { is_active: !Number(v.is_active) })} /> {t("Kích hoạt", "Active")}</label>
-              <button type="button" disabled={busy} onClick={() => update(v.variant_id, { sku: v.sku, variant_name: v.variant_name, price: Number(v.price) })} className={`${buttonClass} bg-blue-50 text-blue-700 hover:bg-blue-100`}>{t("Lưu biến thể", "Save variant")}</button>
+              <button type="button" disabled={busy} onClick={() => { if (String(v.price ?? '').trim() === '' || !Number.isFinite(Number(v.price)) || Number(v.price) < 0) { setError(uiMessage("Vui lòng nhập giá hợp lệ cho biến thể.", "Please enter a valid variant price.")); return; } update(v.variant_id, { sku: v.sku, variant_name: v.variant_name, price: Number(v.price) }); }} className={`${buttonClass} bg-blue-50 text-blue-700 hover:bg-blue-100`}>{t("Lưu biến thể", "Save variant")}</button>
             </div>
           </div>
         ))}

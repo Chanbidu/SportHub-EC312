@@ -1381,7 +1381,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
 
   inset: 0;
 
-  z-index: 2000;
+  z-index: 3200;
 
   display: flex;
 
@@ -1719,7 +1719,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
   .settings-sidebar {
     position: fixed;
 
-    z-index: 1500;
+    z-index: 3200;
 
     top: 0;
     left: 0;
@@ -1751,7 +1751,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
   .settings-sidebar-backdrop {
     position: fixed;
 
-    z-index: 1400;
+    z-index: 3150;
 
     inset: 0;
 
@@ -2209,6 +2209,10 @@ html[data-theme="dark"] .settings-modal {
   background: #111827;
 
   border-color: var(--settings-border);
+}
+
+html[data-theme="dark"] .settings-modal-warning span {
+  color: #fedf89;
 }
 
 html[data-theme="dark"] .settings-modal-close:hover {

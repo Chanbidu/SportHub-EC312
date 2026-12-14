@@ -103,7 +103,8 @@ class CommunityController
         $page = $this->queryInt('page', 1, 1000000);
         $limit = $this->queryInt('limit', 10, 50);
 
-        $categoryId = isset($_GET['category_id'])
+        $rawCategoryId = $_GET['category_id'] ?? null;
+        $categoryId = ($rawCategoryId !== null && (!is_string($rawCategoryId) || trim($rawCategoryId) !== ''))
             ? $this->queryInt('category_id', 1, PHP_INT_MAX)
             : null;
 

@@ -326,6 +326,7 @@ export default function CartButton({
           (data?.message &&
             String(data.message).toLowerCase().includes("đăng nhập"))
         ) {
+          authStateRef.current = false;
           clearSessionData();
 
           return;
@@ -334,6 +335,8 @@ export default function CartButton({
         if (!response.ok || data?.success === false) {
           throw new Error(data?.message || text.error);
         }
+
+        authStateRef.current = true;
 
         const loadedCart = extractCart(data);
 
@@ -374,8 +377,9 @@ export default function CartButton({
       });
       const result = await response.json().catch(() => null);
       if (requestId !== bookingRequestRef.current || authGeneration !== authGenerationRef.current) return;
-      if (response.status === 401 || response.status === 403) { clearSessionData(); return; }
+      if (response.status === 401 || response.status === 403) { authStateRef.current = false; clearSessionData(); return; }
       if (!response.ok || result?.success !== true || !Array.isArray(result.data)) throw new Error('booking_list_unavailable');
+      authStateRef.current = true;
       setBookingRows(result.data); setBookingsError(false);
     } catch {
       if (requestId === bookingRequestRef.current && authGeneration === authGenerationRef.current && (!controller.signal.aborted || timedOut)) {
@@ -390,6 +394,8 @@ export default function CartButton({
   /* ==========================================================
      INITIAL LOAD
   ========================================================== */
+
+  const authStateRef = useRef(null);
 
   useEffect(() => {
     fetchCart({
@@ -406,10 +412,11 @@ export default function CartButton({
 
   useEffect(() => {
     const refresh = () => {
-      if (document.visibilityState === 'hidden') return;
+      if (document.visibilityState === 'hidden' || authStateRef.current === false) return;
       fetchBookings();
     };
     const onAuthChange = () => {
+      authStateRef.current = null;
       clearSessionData();
       fetchCart({ silent: true });
       fetchBookings();

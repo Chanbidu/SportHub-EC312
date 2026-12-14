@@ -187,7 +187,8 @@ final class AdminBookingController
             $params['status'] = $status;
         }
         if ($payment !== 'all') {
-            $where[] = 'p.status = :payment_status';
+            $effectivePayment = "CASE WHEN b.status = 'pending' AND b.expires_at IS NOT NULL AND b.expires_at <= NOW() AND COALESCE(p.status, 'pending') IN ('pending', 'unpaid') THEN 'expired' ELSE p.status END";
+            $where[] = "{$effectivePayment} = :payment_status";
             $params['payment_status'] = $payment;
         }
         if ($courtId > 0) {

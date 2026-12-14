@@ -115,6 +115,12 @@ class CommunityUploadController
                 throw new RuntimeException('Cannot create upload directory.');
             }
 
+            // Giới hạn tổng số ảnh mỗi người dùng để chống lạm dụng lưu trữ.
+            $existingFiles = glob($directory . '/*.{jpg,png,webp}', GLOB_BRACE) ?: [];
+            if (count($existingFiles) >= 100) {
+                sendError('Bạn đã đạt giới hạn 100 ảnh tải lên cộng đồng.', 429);
+            }
+
             // Không sử dụng tên file do người dùng cung cấp.
             $filename = bin2hex(random_bytes(16))
                 . '.'
@@ -122,7 +128,31 @@ class CommunityUploadController
 
             $destination = $directory . '/' . $filename;
 
-            if (!move_uploaded_file($temporaryPath, $destination)) {
+            // Tái mã hóa ảnh bằng GD (nếu có) để loại bỏ EXIF/GPS và payload ẩn.
+            $reencoded = false;
+            if ($mime === 'image/jpeg' && function_exists('imagecreatefromjpeg') && function_exists('imagejpeg')) {
+                $img = @imagecreatefromjpeg($temporaryPath);
+                if ($img !== false) {
+                    $reencoded = @imagejpeg($img, $destination, 88);
+                    imagedestroy($img);
+                }
+            } elseif ($mime === 'image/png' && function_exists('imagecreatefrompng') && function_exists('imagepng')) {
+                $img = @imagecreatefrompng($temporaryPath);
+                if ($img !== false) {
+                    imagesavealpha($img, true);
+                    $reencoded = @imagepng($img, $destination, 6);
+                    imagedestroy($img);
+                }
+            } elseif ($mime === 'image/webp' && function_exists('imagecreatefromwebp') && function_exists('imagewebp')) {
+                $img = @imagecreatefromwebp($temporaryPath);
+                if ($img !== false) {
+                    imagesavealpha($img, true);
+                    $reencoded = @imagewebp($img, $destination, 86);
+                    imagedestroy($img);
+                }
+            }
+
+            if (!$reencoded && !move_uploaded_file($temporaryPath, $destination)) {
                 throw new RuntimeException('Cannot move uploaded image.');
             }
 

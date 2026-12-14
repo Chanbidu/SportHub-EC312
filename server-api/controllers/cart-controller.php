@@ -134,16 +134,19 @@ $port =
 
 $database =
     getenv('DB_DATABASE')
+    ?: getenv('DB_NAME')
     ?: getenv('MYSQL_DATABASE')
     ?: 'zosan_community';
 
 $username =
     getenv('DB_USERNAME')
+    ?: getenv('DB_USER')
     ?: getenv('MYSQL_USER')
     ?: 'root';
 
 $password =
     getenv('DB_PASSWORD')
+    ?: getenv('DB_PASS')
     ?: getenv('MYSQL_ROOT_PASSWORD')
     ?: 'rootpassword';
 
@@ -175,13 +178,10 @@ $password =
     } catch (
         Throwable $error
     ) {
+        error_log('[ZoSan Cart DB] ' . $error->getMessage());
         cartJsonError(
             500,
-            'Không thể kết nối cơ sở dữ liệu.',
-            [
-                'internal_error' =>
-                $error->getMessage(),
-            ]
+            'Không thể kết nối cơ sở dữ liệu.'
         );
     }
 }
@@ -819,6 +819,8 @@ function cartGetLockedVariant(
             INNER JOIN products p
                 ON p.product_id = pv.product_id
             WHERE pv.variant_id = :variant_id
+              AND pv.is_active = 1
+              AND p.deleted_at IS NULL
             LIMIT 1
             FOR UPDATE
             "
@@ -994,11 +996,14 @@ function cartGetItems(
                 pv.product_id,
                 pv.sku,
                 pv.variant_name,
+                pv.price AS variant_price,
+                pv.is_active AS variant_is_active,
 
                 p.product_name,
                 p.product_slug,
                 p.base_price,
                 p.status AS product_status,
+                p.deleted_at AS product_deleted_at,
 
                 b.brand_id,
                 b.brand_name,
@@ -1043,6 +1048,16 @@ function cartGetItems(
 
             WHERE cart.user_id = :user_id
               AND cart.status = 'active'
+              AND cart.cart_id = (
+                  SELECT c_latest.cart_id
+                  FROM carts c_latest
+                  WHERE c_latest.user_id = :user_id_latest
+                    AND c_latest.status = 'active'
+                  ORDER BY c_latest.cart_id DESC
+                  LIMIT 1
+              )
+              AND pv.is_active = 1
+              AND p.deleted_at IS NULL
 
             ORDER BY
                 ci.cart_item_id ASC
@@ -1054,6 +1069,8 @@ function cartGetItems(
     $statement->execute(
         [
             ':user_id' =>
+            $userId,
+            ':user_id_latest' =>
             $userId,
         ]
     );
@@ -1150,9 +1167,16 @@ function cartGetItems(
                 $row['quantity']
             );
 
+        $livePrice =
+            ($row['variant_price'] !== null && (float)$row['variant_price'] > 0)
+            ? (float)$row['variant_price']
+            : (($row['base_price'] !== null && (float)$row['base_price'] > 0)
+                ? (float)$row['base_price']
+                : (float)$row['unit_price']);
+
         $unitPrice =
             cartMoney(
-                $row['unit_price']
+                $livePrice
             );
 
         $lineTotal =
@@ -2540,6 +2564,32 @@ function handleCartController(): never
         )
     ) {
         handleUpdateCartItem();
+    }
+
+
+    if (
+        $method === 'DELETE' &&
+        preg_match(
+            '#/cart/?$#',
+            $path
+        )
+    ) {
+        $userId = cartRequireUserId();
+        $pdo = cartDatabase();
+        try {
+            $pdo->beginTransaction();
+            $cart = cartGetOrCreate($pdo, $userId);
+            $cartId = (int)$cart['cart_id'];
+            $pdo->prepare('DELETE FROM cart_items WHERE cart_id = :cart_id')->execute([':cart_id' => $cartId]);
+            $pdo->commit();
+            cartJsonSuccess('Đã xóa toàn bộ sản phẩm trong giỏ hàng.', cartBuildPayload($pdo, $userId));
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('[ZoSan clearCart] ' . $e->getMessage());
+            cartJsonError(500, 'Không thể xóa giỏ hàng lúc này.');
+        }
     }
 
 

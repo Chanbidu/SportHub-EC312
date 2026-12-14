@@ -1,625 +1,734 @@
 /* ============================================================
-   SportHub — theme tokens
+   ZOSAN × YONEX SHB 65Z4 WIDE 2025 — CINEMATIC 3D EDITION
+   Modeled on jordans.peachworlds.com:
+   Full-Viewport Sunset Sky · 5-Chapter Macro-to-Wide · Minimal Editorial
    ============================================================ */
-.zosan-home {
-  --bg: #030711;
-  --bg-soft: #060c1c;
-  --cyan: #35d0ff;
-  --cyan-soft: rgba(53, 208, 255, 0.35);
-  --green: #37e39a;
-  --ink: #e8f2ff;
-  --ink-dim: #8ea3c2;
-  --card-bg: rgba(10, 22, 45, 0.55);
-  --card-border: rgba(80, 190, 255, 0.28);
+
+.jordan-page {
+  --jordan-sheet-bg: #08080a;
+  --jordan-border-strong: rgba(245, 239, 231, 0.14);
+
+  /* Shared Home E-Commerce Ecosystem Tokens (Obsidian Editorial Dark Mode) */
+  --home-ink: #f5efe7;
+  --home-ink-soft: #b8afa5;
+  --home-muted: #847d75;
+  --home-surface: rgba(17, 17, 20, 0.92);
+  --home-surface-soft: rgba(24, 23, 28, 0.85);
+  --home-surface-solid: #111114;
+  --home-border: rgba(245, 239, 231, 0.11);
+  --home-border-strong: rgba(230, 155, 58, 0.42);
+  --home-cyan: #e69b3a;
+  --home-emerald: #22c55e;
+  --home-rose: #d4504c;
+  --home-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+  --home-shadow-hover: 0 26px 56px -16px rgba(230, 155, 58, 0.22);
+
+  --font-condensed: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  --font-serif: "Lora", Georgia, serif;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   position: relative;
   min-height: 100vh;
-  padding-top: 100px; /* Thêm padding-top 100px để tránh bị Header fixed đè lên */
-  background: radial-gradient(
-    ellipse at 75% 30%,
-    #06162e 0%,
-    var(--bg) 55%,
-    #010308 100%
-  );
-  color: var(--ink);
+  background: #08080a;
+  color: #f5efe7;
+  font-family: var(--font-sans);
   overflow-x: clip;
-  font-family: "Inter", "Segoe UI", sans-serif;
 }
 
-/* ============================================================
-   Hero layout
-   ============================================================ */
-.zosan-hero {
-  position: relative;
-  z-index: 10;
-  display: grid;
-  grid-template-columns: minmax(340px, 560px) 1fr;
-  gap: 40px;
-  align-items: center;
-  padding: 20px 48px 20px 68px;
-  max-width: 1600px;
-  margin: 0 auto;
-}
-.hero-left {
-  margin-top: -40px;
-}
-.hero-left h1 {
-  font-size: clamp(34px, 4.2vw, 52px);
-  line-height: 1.1;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  margin: 0 0 20px;
+.jordan-page.is-light {
+  --jordan-sheet-bg: #f6f2ec;
+  --jordan-border-strong: rgba(18, 17, 16, 0.12);
+
+  /* Shared Home E-Commerce Ecosystem Tokens (Warm Alabaster Light Mode) */
+  --home-ink: #121110;
+  --home-ink-soft: #4e4944;
+  --home-muted: #7c756d;
+  --home-surface: rgba(255, 255, 255, 0.94);
+  --home-surface-soft: #efe9e0;
+  --home-surface-solid: #ffffff;
+  --home-border: rgba(18, 17, 16, 0.1);
+  --home-border-strong: rgba(196, 122, 30, 0.36);
+  --home-cyan: #c47a1e;
+  --home-emerald: #059669;
+  --home-rose: #c23b3b;
+  --home-shadow: 0 14px 34px -18px rgba(18, 17, 16, 0.12);
+  --home-shadow-hover: 0 22px 44px -14px rgba(196, 122, 30, 0.18);
+
+  background: #f6f2ec;
+  color: #121110;
 }
 
-.hero-desc {
-  color: var(--ink-dim);
-  font-size: 15.5px;
-  line-height: 1.7;
-  max-width: 480px;
-  margin-bottom: 32px;
+.jordan-page,
+.jordan-page *,
+.jordan-page *::before,
+.jordan-page *::after {
+  box-sizing: border-box;
 }
 
-.hero-cta {
-  display: flex;
-  gap: 14px;
-  margin-bottom: 44px;
+/* Keep Header cleanly transparent over the ENTIRE pink 3D showcase until Ecommerce enters (NO blue box on pink hero!) */
+.jordan-page .zosan-header.is-home.is-top {
+  background: transparent !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: #fff;
-  color: #06101f;
-  font-weight: 600;
-  font-size: 14.5px;
-  padding: 14px 22px;
-  border-radius: 12px;
-  border: none;
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-.btn-primary:hover {
-  transform: translateY(-1px);
+.jordan-page .zosan-header.is-home.is-top .zosan-brand,
+.jordan-page .zosan-header.is-home.is-top .zosan-brand-name,
+.jordan-page .zosan-header.is-home.is-top .zosan-nav-link,
+.jordan-page .zosan-header.is-home.is-top .zosan-language-button,
+.jordan-page .zosan-header.is-home.is-top .zosan-header-login-button,
+.jordan-page .zosan-header.is-home.is-top .zosan-store-btn,
+.jordan-page .zosan-header.is-home.is-top .zosan-track-order-btn,
+.jordan-page .zosan-header.is-home.is-top .zosan-mobile-menu-button {
+  color: #ffffff !important;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.36);
 }
 
-.btn-outline {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  background: transparent;
-  color: var(--ink);
-  font-weight: 600;
-  font-size: 14.5px;
-  padding: 12px 20px 12px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--green);
-  cursor: pointer;
-}
-.play-dot {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  background: var(--green);
-  color: #06101f;
-}
-
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 40px;
-}
-.feature-item {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.feature-icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: rgba(53, 208, 255, 0.08);
-  border: 1px solid var(--card-border);
-  color: var(--cyan);
-}
-.feature-label {
-  font-size: 12.5px;
-  color: var(--ink-dim);
-  line-height: 1.4;
-}
-
-.stats-row {
-  display: flex;
-  gap: 40px;
-  margin-bottom: 34px;
-}
-.stat-item {
-  display: flex;
-  flex-direction: column;
-}
-.stat-value {
-  font-size: 24px;
-  font-weight: 800;
-  color: var(--green);
-}
-.stat-label {
-  font-size: 12px;
-  color: var(--ink-dim);
-  margin-top: 2px;
-}
-
-.partners-row {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding-top: 22px;
-}
-.partners-label {
-  display: block;
-  font-size: 12px;
-  color: var(--ink-dim);
-  margin-bottom: 12px;
-}
-.partners-logos {
-  display: flex;
-  gap: 26px;
-  flex-wrap: wrap;
-}
-.partner-logo {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: #5c6d88;
-}
-
-/* ============================================================
-   Rotating cylinder rig (Hệ thống Khối trụ 3D)
-   ============================================================ */
-.hero-rig {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-top: 15px;
-  padding-bottom: 10px;
-  margin-top: -40px;
-  perspective: 1600px;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 15%,
-    black 85%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 15%,
-    black 85%,
-    transparent 100%
-  );
-}
-
-.rig-stack {
-  position: relative;
-  width: 680px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0px;
-  /* Nghiêng trục X xuống -6 độ để nhìn thấy rõ nắp và đáy của khối trụ */
-  transform: scale(0.9) rotateX(-7deg);
-  transform-origin: top center;
-  transform-style: preserve-3d;
-}
-
-.rig-ring-block {
-  position: relative;
-  width: 100%;
-  height: 330px;
-  border-radius: 24px;
-  transform-style: preserve-3d;
-}
-
-.ring-label {
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  /* Đẩy nhãn ra phía trước 60px để không bị khối 3D chém vào */
-  transform: translateX(-50%) translateZ(60px);
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--ink);
-  background: rgba(4, 12, 26, 0.55);
-  border: 1px solid var(--card-border);
-  padding: 8px 18px;
-  border-radius: 999px;
-  backdrop-filter: blur(6px);
-  pointer-events: none;
-}
-
-.ring-nav {
-  pointer-events: auto;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--ink-dim);
-  cursor: pointer;
-}
-
-.ring-viewport {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-}
-
-/* === BỘ KHUNG ĐỒ HỌA HÌNH TRỤ 3D === */
-.cylinder-glass {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 100%;
-  height: 100%;
-  transform: translate(-50%, -50%);
-  transform-style: preserve-3d;
-  pointer-events: none;
-}
-
-.cylinder-rim {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  border-radius: 50%;
-  border: 2px solid rgba(53, 208, 255, 0.5);
-  box-shadow:
-    0 0 20px rgba(53, 208, 255, 0.3),
-    inset 0 0 20px rgba(53, 208, 255, 0.3);
-  transform-style: preserve-3d;
-}
-
-/* Lật vuông góc 90 độ để biến hình tròn thành mặt nắp nằm ngang */
-.rim-top {
-  transform: translate(-50%, -50%) translateY(-145px) rotateX(90deg);
-}
-.rim-bottom {
-  transform: translate(-50%, -50%) translateY(145px) rotateX(90deg);
-}
-
-.cylinder-body {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  height: 290px;
-  transform: translate(-50%, -50%);
-  background: linear-gradient(
-    90deg,
-    rgba(53, 208, 255, 0) 0%,
-    rgba(53, 208, 255, 0.05) 15%,
-    rgba(53, 208, 255, 0.15) 50%,
-    rgba(53, 208, 255, 0.05) 85%,
-    rgba(53, 208, 255, 0) 100%
-  );
-  border-left: 1px solid rgba(53, 208, 255, 0.15);
-  border-right: 1px solid rgba(53, 208, 255, 0.15);
-  border-radius: 12px;
-}
-
-.ring {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  transform-style: preserve-3d;
-}
-
-.ring-card {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-/* Các Glass Card giữ nguyên thiết kế cũ của bạn */
-.glass-card {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 18px;
+.jordan-page .zosan-header.is-home.is-top .zosan-store-btn,
+.jordan-page .zosan-header.is-home.is-top .zosan-live-search-form,
+.jordan-page .zosan-header.is-home.is-top .zosan-track-order-btn,
+.jordan-page .zosan-header.is-home.is-top .zosan-header-login-button {
+  background: rgba(16, 10, 18, 0.24) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
   backdrop-filter: blur(10px);
-  box-shadow:
-    0 0 30px rgba(53, 208, 255, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(10px);
 }
 
-/* Product card */
-.product-card {
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-}
-.brand-tag {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--cyan);
-}
-.product-name {
-  font-size: 14px;
-  font-weight: 700;
-  margin: 4px 0 2px;
-}
-.product-desc {
-  font-size: 11.5px;
-  color: var(--ink-dim);
-  margin-bottom: 10px;
-}
-.product-img {
-  height: 140px;
-  border-radius: 12px;
-  background: radial-gradient(
-    circle at 50% 40%,
-    rgba(53, 208, 255, 0.12),
-    transparent 70%
-  );
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 12px;
-  overflow: hidden;
+.jordan-page .zosan-header.is-home.is-top .zosan-live-search-form input {
+  color: #ffffff !important;
 }
 
-.product-img img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  padding: 8px;
-}
-.product-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.product-price {
-  font-size: 13.5px;
-  font-weight: 700;
-}
-.product-rating {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--green);
-}
-.star-filled {
-  color: var(--green);
-}
-.star-empty {
-  color: rgba(255, 255, 255, 0.2);
-}
-.rating-count {
-  font-size: 10.5px;
-  color: var(--ink-dim);
-  margin-left: 4px;
+.jordan-page .zosan-header.is-home.is-top .zosan-live-search-form input::placeholder,
+.jordan-page .zosan-header.is-home.is-top .zosan-live-search-icon {
+  color: rgba(255, 255, 255, 0.72) !important;
 }
 
-/* Court card */
-.court-card {
-  height: 230px;
-  background-size: cover;
-  background-position: center;
-  overflow: hidden;
+/* Harmonize scrolled Ecommerce Header with Obsidian Editorial palette (no harsh cold blue bar!) */
+.jordan-page:not(.is-light) .zosan-header.is-home.is-scrolled {
+  background: rgba(10, 10, 12, 0.92) !important;
+  border-bottom-color: rgba(245, 239, 231, 0.1) !important;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.52) !important;
+}
+
+.jordan-page:not(.is-light) .zosan-header.is-home.is-scrolled .zosan-store-btn,
+.jordan-page:not(.is-light) .zosan-header.is-home.is-scrolled .zosan-live-search-form,
+.jordan-page:not(.is-light) .zosan-header.is-home.is-scrolled .zosan-track-order-btn {
+  background: rgba(245, 239, 231, 0.06) !important;
+  border-color: rgba(245, 239, 231, 0.16) !important;
+  color: #f5efe7 !important;
+}
+
+.jordan-page.is-light .zosan-header.is-home.is-scrolled {
+  background: rgba(246, 242, 236, 0.94) !important;
+  border-bottom-color: rgba(18, 17, 16, 0.1) !important;
+}
+
+/* ============================================================
+   1. FULL-VIEWPORT SUNSET 3D STAGE (0% ULTRAWIDE CLIPPING)
+   ============================================================ */
+.jordan-stage-fixed {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  transition: opacity 0.28s ease-out;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.jordan-stage-fixed:active {
+  cursor: grabbing;
+}
+
+.jordan-stage-fixed.is-paused {
+  pointer-events: none;
+}
+
+.jordan-stage-fixed canvas {
   position: relative;
+  z-index: 2;
 }
-.court-overlay {
+
+/* Warm Crimson-Navy-Amber Sunset Gradient matching jordans.peachworlds.com + Yonex 65Z4 palette */
+.jordan-stage-sky {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 14px;
+  z-index: 0;
   background: linear-gradient(
     180deg,
-    rgba(3, 8, 18, 0.15) 0%,
-    rgba(3, 8, 18, 0.15) 40%,
-    rgba(3, 8, 18, 0.92) 100%
+    #1c0914 0%,
+    #78122b 26%,
+    #c6474c 54%,
+    #e5b69f 78%,
+    #f2dfd0 100%
   );
-}
-.court-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.court-name {
-  font-size: 13.5px;
-  font-weight: 700;
-}
-.court-status {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--green);
-  background: rgba(55, 227, 154, 0.12);
-  border: 1px solid rgba(55, 227, 154, 0.4);
-  padding: 3px 8px;
-  border-radius: 999px;
-}
-.court-time,
-.court-location {
-  font-size: 10.5px;
-  color: var(--ink-dim);
-  margin: 0 0 2px;
-}
-.court-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 8px;
-}
-.court-price {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--cyan);
-}
-.court-btn {
-  font-size: 11.5px;
-  font-weight: 700;
-  background: var(--green);
-  color: #06101f;
-  border: none;
-  padding: 7px 14px;
-  border-radius: 8px;
-  cursor: pointer;
+  transition: filter 0.4s ease;
 }
 
-/* Nền đổ bóng dưới sàn */
-.rig-base {
-  width: 640px;
-  height: 90px;
-  margin-top: 10px;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(53, 208, 255, 0.4) 0%,
-    rgba(53, 208, 255, 0.05) 50%,
-    transparent 70%
+.jordan-stage-fixed.is-light .jordan-stage-sky {
+  background: linear-gradient(
+    180deg,
+    #351221 0%,
+    #9c223f 24%,
+    #db635a 52%,
+    #f1ccb7 78%,
+    #faf0e6 100%
   );
-  filter: blur(4px);
-  transform: rotateX(70deg);
 }
 
-/* Side icon rails */
-.rail {
+/* Heavy Dark Corner Vignette framing the editorial sunset */
+.jordan-stage-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 76% 72% at 50% 48%, transparent 46%, rgba(8, 5, 10, 0.56) 100%),
+    linear-gradient(180deg, rgba(6, 5, 10, 0.42) 0%, transparent 18%);
+}
+
+.jordan-stage-fixed.is-light .jordan-stage-vignette {
+  background:
+    radial-gradient(ellipse 78% 74% at 50% 48%, transparent 50%, rgba(18, 8, 14, 0.34) 100%),
+    linear-gradient(180deg, rgba(16, 8, 14, 0.32) 0%, transparent 16%);
+}
+
+/* ============================================================
+   2. MINIMAL EDITORIAL STORY OVERLAY (1 CORNER BLOCK PER CHAPTER)
+   ============================================================ */
+.jordan-editorial-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  transition: opacity 0.22s ease-out, transform 0.24s ease-out;
+  will-change: opacity, transform;
+}
+
+.jordan-editorial-layer.is-hidden {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden;
+}
+
+.jordan-editorial-layer.is-hidden * {
+  pointer-events: none !important;
+}
+
+.jordan-copy-block {
+  position: absolute;
+  bottom: clamp(32px, 5.5vh, 62px);
+  max-width: min(560px, 46vw);
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1), transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.jordan-copy-block.is-left {
+  left: clamp(24px, 4.5vw, 68px);
+  text-align: left;
+}
+
+.jordan-copy-block.is-right {
+  right: clamp(24px, 4.5vw, 68px);
+  bottom: clamp(92px, 12vh, 118px);
+  text-align: right;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  z-index: 25;
-}
-.rail-btn {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  border: 1px solid var(--card-border);
-  background: rgba(6, 14, 30, 0.6);
-  color: var(--ink-dim);
-  backdrop-filter: blur(6px);
-  cursor: pointer;
-  transition:
-    color 0.2s,
-    border-color 0.2s;
-}
-.rail-btn:hover {
-  color: var(--cyan);
-  border-color: var(--cyan-soft);
+  align-items: flex-end;
 }
 
-/* Dừng xoay khi hover chuột */
-.rig-ring-block:hover .ring {
-  animation-play-state: paused;
+.jordan-copy-block.is-active {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-/* ============================================================
-   Responsive
-   ============================================================ */
-@media (max-width: 1100px) {
-  .zosan-hero {
-    grid-template-columns: 1fr;
-  }
-  .hero-rig {
-    display: none;
-  }
-  .feature-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.jordan-eyebrow {
+  display: block;
+  margin-bottom: 18px;
+  font-family: var(--font-sans);
+  font-size: clamp(11.5px, 0.92vw, 13px);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #181316;
 }
-/* ============================================================
-   Banner Section
-   ============================================================ */
-.home-banner-section {
-  width: 100%;
-  max-width: 1200px;
-  margin: 40px auto 60px;
-  padding: 0 48px;
+
+.jordan-display {
+  margin: 0;
+  padding-top: 2px;
+  font-family: var(--font-condensed);
+  font-size: clamp(3.15rem, 6.0vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #09090b;
+  font-synthesis-weight: none;
+}
+
+.jordan-display-line {
+  display: block;
+}
+
+.jordan-serif-sub {
+  margin: 14px 0 0;
+  max-width: 390px;
+  font-family: var(--font-serif);
+  font-size: clamp(0.96rem, 1.2vw, 1.14rem);
+  font-weight: 500;
+  line-height: 1.48;
+  color: #181417;
+}
+
+/* Finale CTA Row (Chapter 5 — 100%) */
+.jordan-finale-actions {
+  margin-top: 22px;
   display: flex;
-  justify-content: center;
-}
-
-.home-banner-img {
-  width: 100%;
-  height: auto;
-  border-radius: 28px;
-  object-fit: cover;
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
-}
-
-/* Responsive cho màn hình điện thoại/tablet */
-@media (max-width: 768px) {
-  .home-banner-section {
-    padding: 0 24px;
-    margin: 30px auto 40px;
-  }
-  .home-banner-img {
-    border-radius: 20px;
-  }
-}
-
-/* Container bọc 2 nút bấm */
-.action-buttons {
-  display: flex;
-  align-items: center;
-  flex-direction: row;
   flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 24px;
-  margin-bottom: 40px;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
 }
 
-/* Nút "Khám phá ngay" màu trắng */
-.btn-explore {
-  background-color: #ffffff;
-  color: #05102b;
-  border: none;
-  border-radius: 12px;
-  padding: 14px 28px;
-  font-weight: 600;
-  font-size: 1rem;
-  cursor: pointer;
-  display: flex;
+.jordan-copy-block:not(.is-active) .jordan-finale-actions {
+  pointer-events: none;
+}
+
+.jordan-buy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 26px;
+  border-radius: 999px;
+  background: #0a0a0c;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+  box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.55);
+  transition: transform 0.24s ease, background-color 0.24s ease;
+}
+
+.jordan-buy-pill:hover {
+  background: #18181c;
+  transform: translateY(-2px);
+}
+
+.jordan-sec-pill {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: opacity 0.2s;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.66);
+  border: 1px solid rgba(10, 10, 12, 0.18);
+  backdrop-filter: blur(12px);
+  color: #0a0a0c;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.22s ease, background-color 0.22s ease;
 }
 
-/* Nút "Đăng nhập" viền xanh lá */
-.btn-login-hero {
-  background-color: transparent;
-  color: #ffffff;
-  border: 1px solid #10b981;
-  border-radius: 12px;
-  padding: 12px 28px;
-  font-weight: 600;
-  font-size: 1rem;
+.jordan-sec-pill:hover {
+  background: rgba(255, 255, 255, 0.9);
+  transform: translateY(-2px);
+}
+
+.jordan-store-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 14px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #181417;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.jordan-store-link:hover {
+  opacity: 0.72;
+  transform: translateY(1px);
+}
+
+/* Subtle Hero Scroll Cue (bottom-right above Hỗ trợ 24/7 FAB, fades out on scroll) */
+.jordan-scroll-cue {
+  position: absolute;
+  right: clamp(24px, 4.5vw, 68px);
+  bottom: 92px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(10, 10, 12, 0.18);
+  background: rgba(255, 248, 242, 0.56);
+  backdrop-filter: blur(10px);
+  color: #0a0a0c;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 0.35s ease, transform 0.24s ease;
+}
+
+.jordan-scroll-cue.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.jordan-scroll-cue:hover {
+  transform: translateY(2px);
+  background: rgba(255, 255, 255, 0.85);
+}
+
+/* Minimal 5-Dot Progress Navigation (Bottom Center) */
+.jordan-chapter-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(12, 10, 14, 0.2);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.jordan-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: 999px;
+  border: none;
+  background: rgba(15, 12, 16, 0.38);
+  cursor: pointer;
+  transition: width 0.28s ease, background-color 0.24s ease;
+}
+
+.jordan-dot.is-active {
+  width: 24px;
+  background: #0a0a0c;
+}
+
+/* ============================================================
+   3. 5-CHAPTER SCROLL SPACER TRACK & O2O COMMERCE SHEET
+   ============================================================ */
+.home-main-content {
+  position: relative;
+  /* Do NOT trap .flight-commerce-sheet inside a low z-index stacking context! */
+}
+
+.jordan-story-track {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.jordan-spacer-section {
+  height: 100vh;
+  width: 100%;
+  pointer-events: none;
+}
+
+.flight-commerce-sheet {
+  position: relative;
+  z-index: 24;
+  background: var(--jordan-sheet-bg);
+  border-top: 1px solid var(--jordan-border-strong);
+  border-radius: 32px 32px 0 0;
+  box-shadow: 0 -24px 64px rgba(0, 0, 0, 0.35);
+}
+
+.jordan-page.is-light .flight-commerce-sheet {
+  box-shadow: 0 -18px 48px rgba(15, 23, 42, 0.08);
+}
+
+.flight-footer-wrap {
+  position: relative;
+  z-index: 24;
+  background: var(--jordan-sheet-bg);
+}
+
+/* ============================================================
+   4. SHARED 3D TILT SPOTLIGHT & REVEAL (FOR O2O STORE BELOW)
+   ============================================================ */
+.zosan-tilt-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+  will-change: transform;
+}
+
+.zosan-tilt-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(56, 189, 248, 0.16),
+    transparent 68%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.zosan-tilt-card:hover::after {
+  opacity: 1;
+}
+
+.zosan-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.zosan-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ============================================================
+   5. CINEMATIC PRELOADER & MINIMAL MAGNETIC CURSOR
+   ============================================================ */
+.flight-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  background: #0d070c;
+  color: #faf3ec;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  transition: transform 0.56s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.42s ease;
+  will-change: transform;
+}
+
+.flight-preloader.is-lifting {
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+.flight-preloader-grid {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(198, 71, 76, 0.22), transparent 65%);
+}
+
+.flight-preloader-inner {
+  position: relative;
+  width: min(1240px, 100%);
+  padding: 28px 32px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.flight-preloader-top {
   display: flex;
   align-items: center;
-  gap: 12px;
-  transition: all 0.2s;
+  justify-content: space-between;
 }
 
-.btn-explore:hover,
-.btn-login-hero:hover {
-  opacity: 0.8;
+.flight-preloader-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: rgba(250, 243, 236, 0.72);
+}
+
+.flight-preloader-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #f59e0b;
+  box-shadow: 0 0 12px #f59e0b;
+}
+
+.flight-preloader-skip {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 240, 224, 0.24);
+  background: rgba(255, 255, 255, 0.06);
+  color: #faf3ec;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.flight-preloader-center {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.flight-preloader-count {
+  font-family: var(--font-condensed);
+  font-size: clamp(4.8rem, 12vw, 9.2rem);
+  font-weight: 900;
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  background: linear-gradient(120deg, #ffffff 15%, #f2b79f 65%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.flight-preloader-pct {
+  font-size: 0.34em;
+  font-family: var(--font-mono);
+  margin-left: 6px;
+}
+
+.flight-preloader-tagline {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: rgba(250, 243, 236, 0.65);
+}
+
+.flight-preloader-bar-wrap {
+  width: 100%;
+  height: 2px;
+  background: rgba(255, 240, 224, 0.16);
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.flight-preloader-bar-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #c6474c, #f59e0b);
+}
+
+.flight-cursor-dot,
+.flight-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 9995;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  will-change: transform;
+}
+
+.flight-cursor-dot.is-visible,
+.flight-cursor-ring.is-visible {
+  opacity: 1;
+}
+
+.flight-cursor-dot {
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  margin-top: -3px;
+  border-radius: 999px;
+  background: #f59e0b;
+}
+
+.flight-cursor-ring {
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  margin-top: -13px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(245, 158, 11, 0.65);
+  transition: width 0.2s ease, height 0.2s ease, margin 0.2s ease, opacity 0.2s ease;
+}
+
+.flight-cursor-ring.is-interactive {
+  width: 36px;
+  height: 36px;
+  margin-left: -18px;
+  margin-top: -18px;
+  border-color: #ffffff;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.flight-cursor-ring.is-down {
+  scale: 0.88;
+}
+
+.flight-magnetic-wrap {
+  display: inline-flex;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* ============================================================
+   6. RESPONSIVE (TABLET & MOBILE)
+   ============================================================ */
+@media (max-width: 820px) {
+  .jordan-copy-block {
+    max-width: calc(100vw - 32px);
+    bottom: 62px;
+  }
+
+  .jordan-copy-block.is-left,
+  .jordan-copy-block.is-right {
+    left: 16px;
+    right: 16px;
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  .jordan-display {
+    font-size: clamp(2.55rem, 11vw, 3.6rem);
+  }
+
+  .jordan-serif-sub {
+    font-size: 0.94rem;
+    max-width: 100%;
+  }
+
+  .jordan-scroll-cue {
+    display: none;
+  }
+
+  .jordan-chapter-dots {
+    left: 16px;
+    bottom: 22px;
+    transform: none;
+  }
+
+  .flight-commerce-sheet {
+    border-radius: 22px 22px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flight-preloader,
+  .flight-cursor-dot,
+  .flight-cursor-ring {
+    display: none !important;
+  }
 }

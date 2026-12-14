@@ -129,7 +129,7 @@ const TEXT = {
     allBrands: "Tất cả thương hiệu",
     allCategories: "Tất cả danh mục",
     imageAngles: "3 góc nhìn",
-    missingImage: "Bạn có thể thêm 1.png / 2.png / 3.png vào thư mục sản phẩm.",
+    missingImage: "Hình ảnh sản phẩm đang được cập nhật.",
   },
 
   en: {
@@ -186,7 +186,7 @@ const TEXT = {
     allBrands: "All brands",
     allCategories: "All categories",
     imageAngles: "3 views",
-    missingImage: "Add 1.png / 2.png / 3.png to the product folder.",
+    missingImage: "Product image coming soon.",
   },
 };
 
@@ -1002,7 +1002,7 @@ export default function Products() {
       brand: getBrandName(product),
       category: getCategoryName(product),
       rating: getRating(product),
-      inStock: isAvailable(product),
+      inStock: isProductAvailable(product),
       description: getProductDescription(product, language),
     };
   }
@@ -1368,7 +1368,7 @@ export default function Products() {
     }
 
     if (inStockOnly) {
-      list = list.filter((product) => isAvailable(product));
+      list = list.filter((product) => isProductAvailable(product));
     }
 
     if (minRating > 0) {
@@ -1756,10 +1756,10 @@ export default function Products() {
      ========================================================== */
 
   useEffect(() => {
-    if (currentPage > totalPages) {
+    if (!loading && apiProducts.length > 0 && currentPage > totalPages) {
       updateFilters({ page: 1 });
     }
-  }, [currentPage, totalPages, updateFilters]);
+  }, [loading, apiProducts.length, currentPage, totalPages, updateFilters]);
 
 
   /* ==========================================================
@@ -2348,7 +2348,7 @@ export default function Products() {
                     </div>
                   )}
 
-                {!loading && visibleProducts.length === 0 && (
+                {!loading && !error && visibleProducts.length === 0 && (
                   <div className="zosan-products-state">
                     <div className="zosan-products-state-icon">
                       <Search size={28} />
@@ -2635,7 +2635,7 @@ export default function Products() {
         brand={quickViewProduct ? getBrandName(quickViewProduct) : ""}
         category={quickViewProduct ? getCategoryName(quickViewProduct) : ""}
         rating={quickViewProduct ? getRating(quickViewProduct) : 4.8}
-        inStock={quickViewProduct ? isAvailable(quickViewProduct) : true}
+        inStock={quickViewProduct ? isProductAvailable(quickViewProduct) : true}
         selectedStoreName={selectedStore?.location_name}
         compared={
           quickViewProduct

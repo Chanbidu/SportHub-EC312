@@ -58,7 +58,7 @@
 }
 
 .zosan-cart-button:hover {
-  background: var(--header-hover-bg, var(--theme-surface-soft, #f8fafc));
+  background: var(--header-hover, var(--theme-surface-soft, #f8fafc));
 
   border-color: var(
     --header-border,
@@ -69,7 +69,7 @@
 }
 
 .zosan-cart-button.is-open {
-  background: var(--header-hover-bg, var(--theme-surface-soft, #f8fafc));
+  background: var(--header-hover, var(--theme-surface-soft, #f8fafc));
 
   border-color: var(
     --header-border,
@@ -132,7 +132,7 @@
 
   color: #ffffff;
 
-  font-size: 8px;
+  font-size: 10.5px;
 
   line-height: 1;
 
@@ -208,7 +208,7 @@
 
   box-shadow: 0 10px 28px rgba(5, 16, 43, 0.1);
 
-  font-size: 8px;
+  font-size: 10.5px;
 
   font-weight: 800;
 
@@ -304,7 +304,7 @@
 
   color: var(--theme-blue, #2563eb);
 
-  font-size: 7px;
+  font-size: 10px;
 
   line-height: 1;
 
@@ -377,7 +377,7 @@
 
   color: var(--theme-muted, #667085);
 
-  font-size: 9px;
+  font-size: 11px;
 
   font-weight: 650;
 }
@@ -519,7 +519,7 @@
 
   color: var(--theme-muted, #667085);
 
-  font-size: 8px;
+  font-size: 10.5px;
 
   line-height: 1.3;
 
@@ -531,7 +531,7 @@
 .zosan-cart-preview-item-info > span {
   color: var(--theme-primary, #05102b);
 
-  font-size: 8px;
+  font-size: 10.5px;
 
   line-height: 1.2;
 
@@ -547,7 +547,7 @@
 
   color: var(--theme-muted, #667085);
 
-  font-size: 8px;
+  font-size: 10.5px;
 
   font-weight: 700;
 
@@ -587,7 +587,7 @@
 
   font: inherit;
 
-  font-size: 9px;
+  font-size: 11px;
 
   font-weight: 850;
 
@@ -670,7 +670,7 @@
 
   font: inherit;
 
-  font-size: 8px;
+  font-size: 10.5px;
 
   font-weight: 800;
 
@@ -787,7 +787,7 @@ html.reduce-motion .zosan-cart-preview {
 .zosan-cart-booking-item .zosan-cart-booking-info > small { white-space: normal; line-height: 1.5; }
 .zosan-cart-booking-info .zosan-cart-booking-payment { display: flex; flex-direction: column; gap: 4px; line-height: 1.5; }
 .zosan-cart-booking-payment b { font-size: 10px; font-weight: 850; }
-.zosan-cart-booking-payment > span { font-size: 8px; font-weight: 600; color: var(--theme-muted, #667085); }
+.zosan-cart-booking-payment > span { font-size: 10.5px; font-weight: 600; color: var(--theme-muted, #667085); }
 .zosan-cart-booking-payment > .is-paid { color: var(--theme-green, #14865f); }
 .zosan-cart-booking-arrow { color: var(--theme-muted, #667085); }
 
@@ -805,7 +805,7 @@ html.reduce-motion .zosan-cart-preview {
   color: var(--theme-text, #101828);
   background: var(--theme-surface, #fff);
   font: inherit;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 750;
   cursor: pointer;
 }

@@ -965,16 +965,49 @@ export default function ProductDetail() {
       [optionId]: valueId,
     };
 
-    setSelectedOptions(nextSelection);
-
-    const matched = variants.find((variant) =>
+    const exactMatch = variants.find((variant) =>
       variantMatchesSelection(variant, nextSelection),
     );
 
-    if (matched) {
-      setSelectedVariantId(matched.variant_id);
+    if (exactMatch) {
+      setSelectedOptions(nextSelection);
+      setSelectedVariantId(exactMatch.variant_id);
     } else {
-      setSelectedVariantId(null);
+      // Auto-pivot to an available variant containing the clicked option value so users never hit a deadlock.
+      const fallbackMatch =
+        variants.find(
+          (variant) =>
+            isVariantAvailable(variant) &&
+            Array.isArray(variant.options) &&
+            variant.options.some(
+              (item) =>
+                String(item?.option_id) === optionId &&
+                String(item?.option_value_id) === valueId,
+            ),
+        ) ||
+        variants.find(
+          (variant) =>
+            Array.isArray(variant.options) &&
+            variant.options.some(
+              (item) =>
+                String(item?.option_id) === optionId &&
+                String(item?.option_value_id) === valueId,
+            ),
+        );
+
+      if (fallbackMatch && Array.isArray(fallbackMatch.options)) {
+        const syncedSelection = {};
+        fallbackMatch.options.forEach((item) => {
+          if (item?.option_id != null && item?.option_value_id != null) {
+            syncedSelection[String(item.option_id)] = String(item.option_value_id);
+          }
+        });
+        setSelectedOptions(syncedSelection);
+        setSelectedVariantId(fallbackMatch.variant_id);
+      } else {
+        setSelectedOptions(nextSelection);
+        setSelectedVariantId(null);
+      }
     }
 
     setQuantity(1);
@@ -1016,28 +1049,6 @@ export default function ProductDetail() {
 
       if (!Array.isArray(variant.options)) {
         return true;
-      }
-
-      /*
-       * The selected values of OTHER
-       * options must still match.
-       */
-
-      const otherSelections = Object.entries(selectedOptions).filter(
-        ([selectedOptionId]) => selectedOptionId !== optionId,
-      );
-
-      const matchesOtherOptions = otherSelections.every(
-        ([selectedOptionId, selectedValueId]) =>
-          variant.options.some(
-            (item) =>
-              String(item?.option_id) === String(selectedOptionId) &&
-              String(item?.option_value_id) === String(selectedValueId),
-          ),
-      );
-
-      if (!matchesOtherOptions) {
-        return false;
       }
 
       return variant.options.some(
@@ -1226,6 +1237,17 @@ export default function ProductDetail() {
 
   useEffect(() => {
     const handleKeyDown = (event) => {
+      const target = event.target;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
       if (event.key === "ArrowLeft") {
         handlePreviousImage();
       }
@@ -1992,6 +2014,11 @@ export default function ProductDetail() {
             <ProductConversionSuite
               product={product}
               currentPrice={selectedVariant?.price ?? product?.base_price ?? 0}
+              inStock={
+                selectedVariant
+                  ? Number(selectedVariant.available_stock ?? selectedVariant.stock ?? 0) > 0
+                  : Number(product?.available_stock ?? product?.stock ?? 0) > 0
+              }
             />
 
             <ProductProInsights product={product} />

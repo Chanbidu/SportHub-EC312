@@ -145,7 +145,7 @@
   top: 0;
   right: 0;
   height: 100%;
-  background-image: url("../../assets/bg-auth.png");
+  background-image: url("../../../assets/bg-auth.png");
   background-size: cover;
   background-position: 60% center;
   z-index: 3;
@@ -647,7 +647,8 @@
     display: none;
   }
   .auth-side {
-    width: 100%;
+    width: 100% !important;
+    flex: 0 0 100% !important;
   }
   .sign-up-side {
     right: -100%;
@@ -660,6 +661,96 @@
   }
   .modal-xl {
     max-width: 500px;
+  }
+}
+
+/* The login modal is rendered outside Bootstrap's .modal/.modal-dialog sizing. */
+#loginModal {
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+#loginModal .modal-dialog {
+  box-sizing: border-box;
+  width: min(100%, 1000px) !important;
+  max-width: 1000px;
+  max-height: 100%;
+}
+
+#loginModal .auth-modal-content,
+#loginModal .auth-wrapper {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 767px) {
+  #loginModal {
+    padding: 12px !important;
+  }
+
+  #loginModal .modal-dialog {
+    width: 100% !important;
+    max-width: 520px;
+    margin: auto;
+  }
+
+  #loginModal .auth-form-side {
+    box-sizing: border-box;
+    width: 100% !important;
+    flex-basis: 100% !important;
+    padding: 32px 24px;
+  }
+
+  #loginModal .auth-wrapper {
+    min-height: 0 !important;
+  }
+
+  #loginModal .auth-header h1 {
+    font-size: clamp(2rem, 8vw, 2.5rem);
+    margin-bottom: 20px;
+  }
+
+  #loginModal .auth-header p {
+    margin-bottom: 28px;
+  }
+
+  #loginModal .auth-form,
+  #loginModal .auth-container,
+  #loginModal .input-group-glass,
+  #loginModal .input-wrapper {
+    min-width: 0;
+    width: 100%;
+  }
+
+  #loginModal .auth-form .row {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  #loginModal .auth-form .col-6 {
+    width: 100%;
+  }
+
+  #loginModal .input-wrapper input {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  #loginModal .auth-options {
+    margin-bottom: 20px;
+  }
+
+  #loginModal .btn-auth-submit,
+  #loginModal .btn-google-auth {
+    min-height: 48px;
+    margin-bottom: 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  #loginModal .auth-form-side {
+    padding: 28px 18px;
   }
 }
 .auth-form .row {

@@ -817,7 +817,7 @@ final class ChatAdvisorService
 
         $matched = [];
         foreach ($specificTerms as $term) {
-            if (strpos($norm, $term) !== false) {
+            if (preg_match('/(?<![a-z0-9])' . preg_quote($term, '/') . '(?![a-z0-9])/', $norm) === 1) {
                 $matched[] = $term;
             }
         }
@@ -1117,6 +1117,7 @@ final class ChatAdvisorService
                  WHERE is_active = 1
                    AND (starts_at IS NULL OR starts_at <= NOW())
                    AND (expires_at IS NULL OR expires_at >= NOW())
+                   AND (usage_limit IS NULL OR used_count < usage_limit)
                  ORDER BY coupon_id ASC
                  LIMIT 6"
             );

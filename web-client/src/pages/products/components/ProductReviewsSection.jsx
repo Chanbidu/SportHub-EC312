@@ -118,7 +118,7 @@ export default function ProductReviewsSection({ productSlug }) {
         {/* Rating Summary */}
         <div className="zosan-reviews-summary">
           <div className="zosan-reviews-score">
-            <strong>{total > 0 ? avg.toFixed(1) : "5.0"}</strong>
+            <strong>{total > 0 ? avg.toFixed(1) : "0.0"}</strong>
             <span>/ 5.0</span>
           </div>
           <div className="zosan-reviews-stars">
@@ -126,7 +126,7 @@ export default function ProductReviewsSection({ productSlug }) {
               <Star
                 key={n}
                 size={18}
-                fill={n <= Math.round(total > 0 ? avg : 5) ? "currentColor" : "none"}
+                fill={total > 0 && n <= Math.round(avg) ? "currentColor" : "none"}
               />
             ))}
           </div>

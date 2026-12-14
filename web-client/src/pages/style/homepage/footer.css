@@ -258,6 +258,14 @@ html[data-theme="dark"] .zosan-footer-brand,
   border: 0 !important;
 
   background: transparent !important;
+
+  filter: brightness(0) saturate(100%);
+}
+
+:root[data-theme="dark"] .zosan-footer-logo,
+:root.theme-dark .zosan-footer-logo,
+.zosan-footer.theme-dark .zosan-footer-logo {
+  filter: none;
 }
 
 /* ============================================================

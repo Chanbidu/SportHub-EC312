@@ -23,6 +23,7 @@ final class AdminCouponController
         requireAdmin();
         $this->pdo = (new Database())->getConnection();
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $this->pdo->exec("SET time_zone = '+07:00'");
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
     }
@@ -383,6 +384,9 @@ final class AdminCouponController
             $existingUsage = max((int) $existing['used_count'], $historyCount, (int) $orderRefs->fetchColumn());
             if ($existingUsage > 0) {
                 foreach (['code', 'discount_type', 'discount_value', 'maximum_discount', 'minimum_order_amount'] as $key) {
+                    if ($key === 'maximum_discount' && $fields['discount_type'] === 'fixed' && $fields['maximum_discount'] === null) {
+                        continue;
+                    }
                     $old = $existing[$key];
                     $new = $fields[$key];
                     if (($old === null) !== ($new === null) || ($old !== null && ($key === 'code' || $key === 'discount_type' ? (string)$old !== (string)$new : (float)$old !== (float)$new))) {

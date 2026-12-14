@@ -60,9 +60,10 @@
 .sh-admin :where(main) tbody tr { border-bottom: 1px solid var(--sh-line); transition: background .15s ease; }
 .sh-admin :where(main) tbody tr:hover { background-color: var(--sh-paper-hover) !important; }
 .sh-admin :where(main) th { font-weight: 700; letter-spacing: .025em; }
-.sh-admin :where(main) input:not([type='checkbox']):not([type='radio']),
+.sh-admin :where(main) input:not([type='checkbox']):not([type='radio']):not([class~='border-0']),
 .sh-admin :where(main) textarea,
 .sh-admin :where(main) select { border: 1px solid var(--sh-line) !important; background-color: var(--sh-input) !important; color: var(--sh-ink) !important; border-radius: 12px; min-height: 40px; transition: border-color .17s ease, box-shadow .17s ease, background .17s ease; }
+.sh-admin :where(main) input[class~='border-0'] { color: var(--sh-ink) !important; background-color: transparent !important; border: 0 !important; box-shadow: none !important; outline: 0; }
 .sh-admin :where(main) input:not([type='checkbox']):not([type='radio']):focus,
 .sh-admin :where(main) textarea:focus, .sh-admin :where(main) select:focus { border-color: var(--sh-primary) !important; box-shadow: 0 0 0 4px var(--sh-ring) !important; outline: 0; }
 .sh-admin :where(main) input::placeholder, .sh-admin :where(main) textarea::placeholder { color: var(--sh-subtle) !important; opacity: 1; }

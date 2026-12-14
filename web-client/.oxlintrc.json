@@ -1,7 +1,14 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["public/draco/**", "dist/**"],
   "plugins": ["react", "oxc"],
+  "env": {
+    "browser": true,
+    "es2022": true,
+    "node": true
+  },
   "rules": {
+    "no-undef": "error",
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
   }

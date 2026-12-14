@@ -13,7 +13,7 @@ const MAX_CONTENT_BYTES = 200000;
 
 function openLogin() {
   window.dispatchEvent(
-    new CustomEvent('SportHub:open-auth', {
+    new CustomEvent('zosan:open-auth', {
       detail: { mode: 'login' },
     })
   );
@@ -125,10 +125,10 @@ function CommunityWriteForm({ postId }) {
       setRevision((value) => value + 1);
     }
 
-    window.addEventListener('SportHub:auth-change', onAuthChange);
+    window.addEventListener('zosan:auth-change', onAuthChange);
 
     return () => {
-      window.removeEventListener('SportHub:auth-change', onAuthChange);
+      window.removeEventListener('zosan:auth-change', onAuthChange);
     };
   }, [postId]);
 

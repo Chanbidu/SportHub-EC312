@@ -1,47 +1,71 @@
-import React from "react";
-import { Routes, Route } from "react-router-dom";
+import React, { Suspense, lazy } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
 
-// Import của Admin
-import AdminLayout from "./layout/AdminLayout";
-import DashboardAdmin from "./pages/admin/DashboardAdmin";
-import AdminProducts from "./pages/admin/Products";
-import AdminBookingPayments from "./pages/admin/BookingPayments";
-import AdminCommunityPosts from "./pages/admin/CommunityPosts.jsx";
-import AdminCoupons from "./pages/admin/Coupons.jsx";
-// Import của User
+// Import của Admin (lazy-loaded để tách bundle Recharts/Tiptap khỏi trang người dùng)
+const AdminLayout = lazy(() => import("./layout/AdminLayout"));
+const DashboardAdmin = lazy(() => import("./pages/admin/DashboardAdmin"));
+const AdminProducts = lazy(() => import("./pages/admin/Products"));
+const AdminBookingPayments = lazy(() => import("./pages/admin/BookingPayments"));
+const AdminCommunityPosts = lazy(() => import("./pages/admin/CommunityPosts.jsx"));
+const AdminCoupons = lazy(() => import("./pages/admin/Coupons.jsx"));
+const AdminOrders = lazy(() => import("./pages/admin/Orders.jsx"));
+const AdminCustomers = lazy(() => import("./pages/admin/Customers.jsx"));
+const AdminCourts = lazy(() => import("./pages/admin/Courts.jsx"));
+const AdminBookings = lazy(() => import("./pages/admin/Bookings.jsx"));
+const AdminRoute = lazy(() => import("./pages/components/AdminRoute.jsx"));
+
+// Import của User (Home tải trực tiếp để vào trang chủ tức thì, không nháy màn hình Đang tải;
+// riêng cảnh WebGL 3D HomeArena3D đã được lazy-load tách chunk bên trong home.jsx)
 import Home from "./pages/home.jsx";
-import About from "./pages/about.jsx";
-import RedirectPage from "./pages/redirect.jsx";
-import Profile from "./pages/profile.jsx";
-import Settings from "./pages/settings.jsx";
-import Products from "./pages/products/Products.jsx";
-import ProductDetail from "./pages/products/ProductDetail.jsx";
-import Cart from "./pages/products/Cart.jsx";
-import Checkout from "./pages/products/Checkout.jsx";
-import Orders from "./pages/products/Orders.jsx";
-import OrderTracking from "./pages/products/OrderTracking.jsx";
-import PaymentResult from "./pages/products/PaymentResult.jsx";
-import Chatbox from "./pages/components/ChatBox.jsx";
-import Courts from "./pages/courts/Courts.jsx";
-import OwnerCourts from "./pages/courts/OwnerCourts.jsx";
-import CourtBookingDetails from "./pages/courts/CourtBookingDetails.jsx";
-import CourtBookingPaymentResult from "./pages/courts/CourtBookingPaymentResult.jsx";
-import CourtBookings from "./pages/courts/CourtBookings.jsx";
+const About = lazy(() => import("./pages/about.jsx"));
+const RedirectPage = lazy(() => import("./pages/redirect.jsx"));
+const Profile = lazy(() => import("./pages/profile.jsx"));
+const Settings = lazy(() => import("./pages/settings.jsx"));
+const Products = lazy(() => import("./pages/products/Products.jsx"));
+const ProductDetail = lazy(() => import("./pages/products/ProductDetail.jsx"));
+const Cart = lazy(() => import("./pages/products/Cart.jsx"));
+const Checkout = lazy(() => import("./pages/products/Checkout.jsx"));
+const Orders = lazy(() => import("./pages/products/Orders.jsx"));
+const OrderTracking = lazy(() => import("./pages/products/OrderTracking.jsx"));
+const PaymentResult = lazy(() => import("./pages/products/PaymentResult.jsx"));
+const Chatbox = lazy(() => import("./pages/components/ChatBox.jsx"));
+const Courts = lazy(() => import("./pages/courts/Courts.jsx"));
+const OwnerCourts = lazy(() => import("./pages/courts/OwnerCourts.jsx"));
+const CourtBookingDetails = lazy(() => import("./pages/courts/CourtBookingDetails.jsx"));
+const CourtBookingPaymentResult = lazy(() => import("./pages/courts/CourtBookingPaymentResult.jsx"));
+const CourtBookings = lazy(() => import("./pages/courts/CourtBookings.jsx"));
 
 // Import của Community
-import CommunityFeed from "./pages/community/CommunityFeed.jsx";
-import CommunityPostDetail from "./pages/community/CommunityPostDetail.jsx";
-import CommunityWrite from "./pages/community/CommunityWrite.jsx";
-import CommunityMyPosts from "./pages/community/CommunityMyPosts.jsx";
+const CommunityFeed = lazy(() => import("./pages/community/CommunityFeed.jsx"));
+const CommunityPostDetail = lazy(() => import("./pages/community/CommunityPostDetail.jsx"));
+const CommunityWrite = lazy(() => import("./pages/community/CommunityWrite.jsx"));
+const CommunityMyPosts = lazy(() => import("./pages/community/CommunityMyPosts.jsx"));
 
-import AdminRoute from "./pages/components/AdminRoute.jsx";
-import AdminOrders from "./pages/admin/Orders.jsx";
-import AdminCustomers from "./pages/admin/Customers.jsx";
-import AdminCourts from "./pages/admin/Courts.jsx";
-import AdminBookings from "./pages/admin/Bookings.jsx";
+function RouteFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "var(--theme-bg, #070b14)",
+        color: "var(--theme-muted, #94a3b8)",
+        fontSize: "14px",
+        fontWeight: 600,
+      }}
+    >
+      Đang tải…
+    </div>
+  );
+}
+
 export default function Web() {
   return (
-    <Routes>
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
       {/* === CÁC ROUTE CỦA USER BÌNH THƯỜNG === */}
       <Route path="/" element={<Home />} />
       <Route path="/redirect" element={<RedirectPage />} />
@@ -60,7 +84,7 @@ export default function Web() {
       <Route path="/orders" element={<Orders />} />
       <Route path="/order-tracking" element={<OrderTracking />} />
       <Route path="/payment-result" element={<PaymentResult />} />
-      <Route path="/chat" element={<Chatbox />} />
+      <Route path="/chat" element={<Chatbox initiallyOpen />} />
 
       {/* === CÁC ROUTE CỦA COMMUNITY === */}
       <Route path="/community" element={<CommunityFeed />} />
@@ -133,23 +157,30 @@ export default function Web() {
             </AdminLayout>
           }
         />
+
+        <Route
+          path="/admin/courts"
+          element={
+            <AdminLayout>
+              <AdminCourts />
+            </AdminLayout>
+          }
+        />
+
+        <Route
+          path="/admin/bookings"
+          element={
+            <AdminLayout>
+              <AdminBookings />
+            </AdminLayout>
+          }
+        />
       </Route>
-      <Route
-        path="/admin/courts"
-        element={
-          <AdminLayout>
-            <AdminCourts />
-          </AdminLayout>
-        }
-      />
-      <Route
-        path="/admin/bookings"
-        element={
-          <AdminLayout>
-            <AdminBookings />
-          </AdminLayout>
-        }
-      />
-    </Routes>
+
+      <Route path="/blog" element={<Navigate to="/community" replace />} />
+      <Route path="/notifications" element={<Navigate to="/settings" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }

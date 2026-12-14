@@ -579,12 +579,20 @@ export default function ChatBox({
 
     window.addEventListener("storage", handleStorage);
 
+    const handleOpenChat = () => {
+      setIsOpen(true);
+      setIsMinimized(false);
+    };
+    window.addEventListener("zosan:open-chat", handleOpenChat);
+
     return () => {
       window.removeEventListener("zosan-language-change", handleLanguageChange);
 
       window.removeEventListener("zosan:language-change", handleLanguageChange);
 
       window.removeEventListener("storage", handleStorage);
+
+      window.removeEventListener("zosan:open-chat", handleOpenChat);
     };
   }, []);
 
@@ -898,10 +906,6 @@ export default function ChatBox({
         }
       } catch (requestError) {
         if (requestError?.name === "AbortError") {
-          if (mountedRef.current) {
-            setError(text.genericError);
-          }
-
           return;
         }
 

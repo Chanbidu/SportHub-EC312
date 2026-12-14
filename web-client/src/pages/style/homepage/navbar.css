@@ -1116,27 +1116,53 @@
    30. HOME TOP FORCE WHITE
    ============================================================ */
 
-.zosan-header.is-home.is-top .zosan-brand,
-.zosan-header.is-home.is-top .zosan-brand-name,
-.zosan-header.is-home.is-top .zosan-nav-link,
-.zosan-header.is-home.is-top .zosan-language-button,
-.zosan-header.is-home.is-top .zosan-user-dropdown,
-.zosan-header.is-home.is-top .zosan-mobile-menu-button {
+.zosan-header.is-home.is-top.theme-dark .zosan-brand,
+.zosan-header.is-home.is-top.theme-dark .zosan-brand-name,
+.zosan-header.is-home.is-top.theme-dark .zosan-nav-link,
+.zosan-header.is-home.is-top.theme-dark .zosan-language-button,
+.zosan-header.is-home.is-top.theme-dark .zosan-user-dropdown,
+.zosan-header.is-home.is-top.theme-dark .zosan-mobile-menu-button,
+.zosan-header.is-home.is-top.theme-dark .zosan-header-login-button {
   color: #ffffff !important;
 }
 
-.zosan-header.is-home.is-top .zosan-brand-name::after {
+.zosan-header.is-home.is-top.theme-dark .zosan-brand-name::after,
+.zosan-header.is-home.is-top.theme-dark .zosan-nav-indicator {
   background: #ffffff !important;
 }
 
-.zosan-header.is-home.is-top .zosan-nav-indicator {
-  background: #ffffff !important;
-}
-
-.zosan-header.is-home.is-top .zosan-language-button:hover {
+.zosan-header.is-home.is-top.theme-dark .zosan-language-button:hover {
   background: rgba(255, 255, 255, 0.08);
-
   border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Light Mode on Home Top — crisp dark ink over light athletic arena */
+.zosan-header.is-home.is-top.theme-light {
+  --header-text: #05102b;
+  --header-muted: #475569;
+  --header-border: rgba(5, 16, 43, 0.14);
+  --header-hover: rgba(5, 16, 43, 0.06);
+  --header-accent: #05102b;
+  color: #05102b !important;
+}
+
+.zosan-header.is-home.is-top.theme-light .zosan-brand,
+.zosan-header.is-home.is-top.theme-light .zosan-brand-name,
+.zosan-header.is-home.is-top.theme-light .zosan-nav-link,
+.zosan-header.is-home.is-top.theme-light .zosan-language-button,
+.zosan-header.is-home.is-top.theme-light .zosan-user-dropdown,
+.zosan-header.is-home.is-top.theme-light .zosan-mobile-menu-button,
+.zosan-header.is-home.is-top.theme-light .zosan-header-login-button {
+  color: #05102b !important;
+}
+
+.zosan-header.is-home.is-top.theme-light .zosan-brand-name::after,
+.zosan-header.is-home.is-top.theme-light .zosan-nav-indicator {
+  background: #05102b !important;
+}
+
+.zosan-header.is-home.is-top.theme-light .zosan-logo {
+  filter: brightness(0) saturate(100%);
 }
 
 /* ============================================================
@@ -1211,21 +1237,69 @@
    35. TABLET
    ============================================================ */
 
-@media (max-width: 1100px) {
-  .zosan-header-inner {
-    width: calc(100% - 28px);
+.zosan-header.is-other-page.theme-light .zosan-logo,
+.zosan-header.is-home.is-scrolled.theme-light .zosan-logo {
+  filter: brightness(0) saturate(100%);
+}
 
-    gap: 16px;
+@media (max-width: 1360px) {
+  .zosan-header-inner {
+    width: calc(100% - 24px);
+    gap: 10px;
+  }
+
+  .zosan-nav {
+    gap: 1px;
   }
 
   .zosan-nav-link {
-    padding: 0 10px;
-
-    font-size: 13px;
+    padding: 0 8px;
+    font-size: 12.5px;
   }
 
   .zosan-brand-name {
-    font-size: 19px;
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .zosan-nav-link {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+
+  .zosan-header-actions {
+    gap: 5px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .zosan-header-inner {
+    width: calc(100% - 24px);
+    gap: 10px;
+  }
+
+  .zosan-nav-link {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+
+  .zosan-brand-name {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 980px) {
+  .zosan-header-inner {
+    justify-content: space-between;
+  }
+
+  .zosan-nav {
+    display: none;
+  }
+
+  .zosan-mobile-menu-button {
+    display: inline-flex;
   }
 }
 
@@ -1492,4 +1566,85 @@ html.reduce-motion .zosan-header *::after {
   .zosan-header-cart .zosan-cart-preview {
     right: -8px;
   }
+}
+
+.zosan-header-login-button {
+  flex: 0 0 auto;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--header-border);
+  background: transparent;
+  color: var(--header-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.zosan-header-login-button:hover {
+  background: var(--header-hover);
+  border-color: var(--header-accent);
+}
+
+.zosan-header-login-button:focus-visible {
+  outline: 2px solid var(--header-accent);
+  outline-offset: 2px;
+}
+
+.zosan-mobile-account-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.zosan-mobile-account-links a,
+.zosan-mobile-account-links button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--header-border);
+  background: transparent;
+  color: var(--header-text);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.zosan-mobile-account-links button.is-danger {
+  grid-column: 1 / -1;
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+.zosan-mobile-lang-button {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--header-border);
+  background: transparent;
+  color: var(--header-text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
 }

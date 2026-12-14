@@ -284,11 +284,11 @@ function zosan_chat_normalize_conversation(mixed $conversation): array
             'role' => $role,
             'content' => $content,
         ];
+    }
 
-        // Keep the payload small and predictable.
-        if (count($normalized) >= 12) {
-            break;
-        }
+    // Keep the most recent 12 turns so active context is never dropped.
+    if (count($normalized) > 12) {
+        $normalized = array_slice($normalized, -12);
     }
 
     return $normalized;
@@ -497,8 +497,8 @@ function zosan_chat_call_groq(
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
-            CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_TIMEOUT => 45,
+            CURLOPT_CONNECTTIMEOUT => 6,
+            CURLOPT_TIMEOUT => 18,
             CURLOPT_HTTPHEADER => [
                 'Authorization: Bearer ' . $apiKey,
                 'Content-Type: application/json',
@@ -624,8 +624,8 @@ function zosan_chat_call_gemini(
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
-        CURLOPT_CONNECTTIMEOUT => 8,
-        CURLOPT_TIMEOUT => 18,
+        CURLOPT_CONNECTTIMEOUT => 6,
+        CURLOPT_TIMEOUT => 12,
         CURLOPT_HTTPHEADER => [
             'Content-Type: application/json',
             'Accept: application/json',
@@ -761,6 +761,42 @@ function handleChat(): never
         );
     }
 
+    // Sliding-window rate limit per IP (max 20 chat requests / 60s) to protect LLM quota.
+    $clientIp = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $rateKey = hash('sha256', 'zosan_chat_rl_' . $clientIp);
+    $rateFile = sys_get_temp_dir() . '/zosan_chat_rl_' . $rateKey . '.json';
+    $nowTs = time();
+    $rlFp = @fopen($rateFile, 'c+');
+    if ($rlFp) {
+        if (flock($rlFp, LOCK_EX)) {
+            $rawRl = stream_get_contents($rlFp);
+            $timestamps = is_string($rawRl) && $rawRl !== '' ? json_decode($rawRl, true) : [];
+            if (!is_array($timestamps)) {
+                $timestamps = [];
+            }
+            $timestamps = array_values(array_filter(
+                $timestamps,
+                static fn($ts): bool => is_int($ts) && ($nowTs - $ts) < 60
+            ));
+            if (count($timestamps) >= 20) {
+                flock($rlFp, LOCK_UN);
+                fclose($rlFp);
+                zosan_chat_json_response(
+                    429,
+                    false,
+                    'Bạn đang gửi tin nhắn quá nhanh. Vui lòng thử lại sau ít phút.',
+                    []
+                );
+            }
+            $timestamps[] = $nowTs;
+            ftruncate($rlFp, 0);
+            rewind($rlFp);
+            fwrite($rlFp, json_encode($timestamps));
+            flock($rlFp, LOCK_UN);
+        }
+        fclose($rlFp);
+    }
+
 
     /* --------------------------------------------------------
      * B. BODY
@@ -838,13 +874,17 @@ function handleChat(): never
         'total_tokens' => null,
     ];
 
+    // Release PHP session file lock before making external LLM HTTP calls.
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+
     $geminiKey = zosan_chat_env('GEMINI_API_KEY');
-    $geminiEnvModel = (string)zosan_chat_env('GEMINI_MODEL', 'gemini-3.5-flash-lite');
+    $geminiEnvModel = (string)zosan_chat_env('GEMINI_MODEL', 'gemini-2.5-flash');
 
     $geminiModels = array_values(array_unique(array_filter([
-        'gemini-3.5-flash-lite',
-        'gemini-3.8-flash',
         $geminiEnvModel,
+        'gemini-2.5-flash',
         'gemini-flash-latest',
     ])));
 

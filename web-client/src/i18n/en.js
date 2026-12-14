@@ -302,7 +302,7 @@ const en = {
       ],
 
       doi_tra: [
-        "60-Day Return Policy (Sports Products)",
+        "30-Day Return Policy (Sports Products)",
         "Court Booking Cancellation & Refund Policy",
         "3-Step Door-to-Door Return Process",
         "Refund Timeline & Rules",
@@ -594,9 +594,9 @@ const en = {
         lead: "To provide an excellent shopping and service experience, SportHub applies a flexible return policy designed to put the interests of the sports community first.",
 
         section1: {
-          title: "1. 60-Day Return Policy (Sports Products)",
+          title: "1. 30-Day Return Policy (Sports Products)",
           paragraphs: [
-            "For sports equipment and apparel purchased from SportHub, within 60 days from receipt, you may request a return or exchange for any reason, up to 3 times per order until you are satisfied, including products that have been washed or used.",
+            "For sports equipment and apparel purchased from SportHub, within 30 days from receipt, you may request a return or exchange for any reason, up to 3 times per order until you are satisfied, including products that have been washed or used.",
           ],
           bullets: [
             {

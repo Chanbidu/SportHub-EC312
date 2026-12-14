@@ -1,594 +1,1875 @@
 /* ============================================================
-   ZoSan Home E-Commerce Showcase — Dark Navy Glassmorphism
+   ZOSAN EDITORIAL LOOKBOOK & ASYMMETRIC MAGAZINE E-COMMERCE
+   Obsidian Matte (#08080a) × Warm Alabaster (#f5efe7) × Amber (#e69b3a)
+   Inspired by On Running, Salomon, ROA Hiking & Awwwards Flagship Retail
    ============================================================ */
 
-.zosan-ecom-wrap {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 28px 20px 16px;
+.ed-ecom-root {
+  --ed-bg: #08080a;
+  --ed-surface: #111114;
+  --ed-surface-hi: #18171c;
+  --ed-alabaster: #ebe4da;
+  --ed-alabaster-hi: #f3ede4;
+  --ed-ink: #f5efe7;
+  --ed-ink-soft: #b8afa5;
+  --ed-muted: #847d75;
+  --ed-hairline: rgba(245, 239, 231, 0.11);
+  --ed-hairline-hi: rgba(245, 239, 231, 0.24);
+  --ed-amber: #e69b3a;
+  --ed-crimson: #d4504c;
+  --ed-emerald: #22c55e;
+  --ed-display: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  --ed-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --ed-serif: "Lora", Georgia, serif;
+  --ed-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  background: var(--ed-bg);
+  color: var(--ed-ink);
+  font-family: var(--ed-sans);
+  padding-bottom: 40px;
+}
+
+/* Harmonious Editorial Warm Light Mode when user switches theme */
+.jordan-page.is-light .ed-ecom-root {
+  --ed-bg: #f6f2ec;
+  --ed-surface: #ffffff;
+  --ed-surface-hi: #efe9e0;
+  --ed-alabaster: #ece5db;
+  --ed-alabaster-hi: #f5f0e8;
+  --ed-ink: #121110;
+  --ed-ink-soft: #4e4944;
+  --ed-muted: #7c756d;
+  --ed-hairline: rgba(18, 17, 16, 0.12);
+  --ed-hairline-hi: rgba(18, 17, 16, 0.28);
+  --ed-amber: #c47a1e;
+  --ed-crimson: #c23b3b;
+}
+
+/* ============================================================
+   0. KINETIC MONUMENTAL BRAND TICKER
+   ============================================================ */
+.ed-marquee {
+  overflow: hidden;
+  border-bottom: 1px solid var(--ed-hairline);
+  padding: 20px 0;
+  position: relative;
+}
+
+.ed-marquee::before,
+.ed-marquee::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 90px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ed-marquee::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--ed-bg), transparent);
+}
+
+.ed-marquee::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--ed-bg), transparent);
+}
+
+.ed-marquee-track {
   display: flex;
-  flex-direction: column;
-  gap: 44px;
-  color: #f8fafc;
+  width: max-content;
+  align-items: center;
+  animation: ed-marquee-scroll 34s linear infinite;
 }
 
-.zosan-ecom-section {
-  width: 100%;
+.ed-marquee:hover .ed-marquee-track {
+  animation-play-state: paused;
 }
 
-.zosan-ecom-head {
+@keyframes ed-marquee-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.ed-marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 28px;
+  text-decoration: none;
+  font-family: var(--ed-display);
+  font-size: clamp(1.35rem, 2.2vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: rgba(245, 239, 231, 0.36);
+  transition: color 0.25s ease;
+}
+
+.jordan-page.is-light .ed-marquee-item {
+  color: rgba(18, 17, 16, 0.34);
+}
+
+.ed-marquee-item:hover {
+  color: var(--ed-ink);
+}
+
+.ed-marquee-diamond {
+  width: 6px;
+  height: 6px;
+  background: var(--ed-amber);
+  transform: rotate(45deg);
+  opacity: 0.72;
+}
+
+/* ============================================================
+   SHARED SECTION ARCHITECTURE & EDITORIAL TYPOGRAPHY
+   ============================================================ */
+.ed-section {
+  width: min(1360px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: clamp(42px, 4.8vw, 64px) 0;
+  border-bottom: 1px solid var(--ed-hairline);
+}
+
+.ed-section:last-of-type {
+  border-bottom: none;
+}
+
+.ed-section-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: 24px;
   flex-wrap: wrap;
+  margin-bottom: clamp(20px, 2.6vw, 30px);
 }
 
-.zosan-ecom-eyebrow {
-  display: inline-block;
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #38bdf8;
-  margin-bottom: 4px;
-}
-
-.zosan-ecom-head h2 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 800;
-  color: #f8fafc;
-}
-
-.zosan-ecom-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #38bdf8;
-  text-decoration: none;
-}
-
-.zosan-ecom-more:hover {
-  text-decoration: underline;
-}
-
-/* Smart Gear Finder Banner CTA */
-.zosan-finder-cta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 22px 26px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(37, 99, 235, 0.24) 50%, rgba(15, 23, 42, 0.92) 100%);
-  border: 1px solid rgba(56, 189, 248, 0.38);
-  box-shadow: 0 18px 40px rgba(2, 132, 199, 0.18);
-  flex-wrap: wrap;
-}
-
-.zosan-finder-cta h3 {
-  margin: 4px 0 6px;
-  font-size: 20px;
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.zosan-finder-cta p {
-  margin: 0;
-  font-size: 13.5px;
-  color: #bae6fd;
-}
-
-.zosan-finder-cta-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 22px;
-  border-radius: 12px;
-  border: none;
-  background: linear-gradient(135deg, #0ea5e9, #2563eb);
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 10px 25px rgba(14, 165, 233, 0.35);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-}
-
-.zosan-finder-cta-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 32px rgba(14, 165, 233, 0.5);
-}
-
-/* Quick Categories */
-.zosan-quick-cat-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 14px;
-}
-
-.zosan-quick-cat-card {
-  background: rgba(15, 23, 42, 0.78);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 16px;
-  padding: 16px;
-  text-decoration: none;
-  color: #f8fafc;
+.ed-head-left {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  gap: 10px;
 }
 
-.zosan-quick-cat-card:hover {
-  transform: translateY(-4px);
-  border-color: #38bdf8;
-  box-shadow: 0 16px 34px rgba(14, 165, 233, 0.2);
-}
-
-.zosan-quick-cat-badge {
-  align-self: flex-start;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 999px;
-}
-
-.zosan-quick-cat-card h3 {
-  margin: 2px 0 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: #f8fafc;
-}
-
-.zosan-quick-cat-card p {
-  margin: 0;
-  font-size: 12px;
-  color: #94a3b8;
-}
-
-/* Flash Sale */
-.zosan-flash-box {
-  background: linear-gradient(135deg, rgba(136, 19, 55, 0.36) 0%, rgba(15, 23, 42, 0.92) 60%, rgba(124, 45, 18, 0.3) 100%);
-  border: 1px solid rgba(251, 113, 133, 0.35);
-  border-radius: 22px;
-  padding: 24px;
-}
-
-.zosan-flash-header {
+.ed-head-right {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: 24px;
   flex-wrap: wrap;
 }
 
-.zosan-flash-title {
+.ed-index-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--ed-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ed-amber);
+}
+
+.ed-index-tag.is-hot {
+  color: var(--ed-crimson);
+}
+
+.ed-display-h2 {
+  margin: 0;
+  font-family: var(--ed-display);
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  color: var(--ed-ink);
+}
+
+.ed-editorial-lead {
+  margin: 14px 0 0;
+  font-family: var(--ed-serif);
+  font-size: clamp(0.98rem, 1.15vw, 1.08rem);
+  line-height: 1.65;
+  color: var(--ed-ink-soft);
+  max-width: 470px;
+}
+
+.ed-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--ed-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ed-ink);
+  text-decoration: none;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--ed-hairline-hi);
+  transition: color 0.2s ease, border-color 0.2s ease, gap 0.2s ease;
+}
+
+.ed-text-link:hover {
+  color: var(--ed-amber);
+  border-color: var(--ed-amber);
+  gap: 9px;
+}
+
+/* Signature Editorial Pill Buttons */
+.ed-cream-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 24px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--ed-ink);
+  color: var(--ed-bg);
+  font-family: var(--ed-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease;
+}
+
+.ed-cream-pill.is-sm {
+  padding: 10px 18px;
+  font-size: 12.5px;
+}
+
+.ed-cream-pill.is-lg {
+  padding: 15px 30px;
+  font-size: 14px;
+}
+
+.ed-cream-pill:hover {
+  background: var(--ed-amber);
+  color: #0b0a09;
+  transform: translateY(-2px);
+}
+
+.ed-ghost-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border-radius: 999px;
+  border: 1px solid var(--ed-hairline-hi);
+  background: transparent;
+  color: var(--ed-ink);
+  font-family: var(--ed-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.22s ease;
+}
+
+.ed-ghost-pill.is-sm {
+  padding: 10px 18px;
+  font-size: 12.5px;
+}
+
+.ed-ghost-pill.is-lg {
+  padding: 14px 28px;
+  font-size: 14px;
+}
+
+.ed-ghost-pill:hover {
+  border-color: var(--ed-amber);
+  background: rgba(230, 155, 58, 0.08);
+  transform: translateY(-2px);
+}
+
+/* Minimalist Underline Tabs (Replaces Heavy Pill Buttons) */
+.ed-underline-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.ed-underline-tabs button {
+  position: relative;
+  border: none;
+  background: transparent;
+  padding: 6px 0 10px;
+  font-family: var(--ed-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ed-muted);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.ed-underline-tabs button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--ed-amber);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ed-underline-tabs button:hover {
+  color: var(--ed-ink);
+}
+
+.ed-underline-tabs button.is-active {
+  color: var(--ed-ink);
+}
+
+.ed-underline-tabs button.is-active::after {
+  transform: scaleX(1);
+}
+
+/* ============================================================
+   1. EDITORIAL DEPARTMENT INDEX + AI CONCIERGE
+   ============================================================ */
+.ed-dept-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: stretch;
+}
+
+.ed-dept-concierge {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(28px, 3.2vw, 44px);
+  border-radius: 24px;
+  background: linear-gradient(155deg, rgba(24, 18, 22, 0.96) 0%, rgba(16, 15, 18, 0.98) 65%, rgba(28, 16, 18, 0.95) 100%);
+  border: 1px solid var(--ed-hairline);
+  overflow: hidden;
+}
+
+.jordan-page.is-light .ed-dept-concierge {
+  background: linear-gradient(155deg, #ffffff 0%, #f5efe6 100%);
+}
+
+.ed-concierge-glow {
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  right: -110px;
+  top: -110px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(212, 80, 76, 0.22) 0%, rgba(230, 155, 58, 0.1) 42%, transparent 72%);
+  pointer-events: none;
+}
+
+.ed-concierge-actions {
+  margin-top: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  position: relative;
+  z-index: 2;
+}
+
+.ed-dept-index {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--ed-hairline);
+}
+
+.ed-dept-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto 28px;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 10px;
+  border-bottom: 1px solid var(--ed-hairline);
+  text-decoration: none;
+  color: var(--ed-ink);
+  transition: background-color 0.24s ease, padding-left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ed-dept-row:hover {
+  background: rgba(245, 239, 231, 0.035);
+  padding-left: 18px;
+}
+
+.jordan-page.is-light .ed-dept-row:hover {
+  background: rgba(18, 17, 16, 0.04);
+}
+
+.ed-dept-num {
+  font-family: var(--ed-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ed-amber);
+  letter-spacing: 0.08em;
+}
+
+.ed-dept-copy h3 {
+  margin: 0;
+  font-family: var(--ed-sans);
+  font-size: clamp(1rem, 1.25vw, 1.16rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ed-ink);
+}
+
+.ed-dept-copy p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--ed-muted);
+}
+
+.ed-dept-meta {
+  font-family: var(--ed-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ed-ink-soft);
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ed-hairline);
+  white-space: nowrap;
+}
+
+.ed-dept-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ed-muted);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+}
+
+.ed-dept-row:hover .ed-dept-arrow {
+  color: var(--ed-amber);
+  transform: translate(3px, -3px);
+}
+
+/* ============================================================
+   SHARED EDITORIAL PRODUCT IMAGE STAGE (3 STUDIO TIERS — ZERO WHITE BOXES!)
+   1. is-cutout       -> Verified Transparent RGBA PNGs on Sculpted Cyclorama + Silhouette Shadow
+   2. is-alabaster    -> Pure-White .webp Court Shoes on Warm Stone + multiply melt
+   3. is-studio-photo -> Moody Dark Studio Shots (Pickleball / Table Tennis)
+   ============================================================ */
+.ed-card-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3.4;
+  border-radius: 18px;
+  overflow: hidden;
   display: flex;
   align-items: center;
+  justify-content: center;
+  padding: 20px;
+  isolation: isolate;
+}
+
+.ed-card-stage.is-tall {
+  aspect-ratio: auto;
+  min-height: 410px;
+  flex: 1 1 auto;
+  padding: 28px;
+}
+
+/* TIER 1: Sculpted Studio Cyclorama for Transparent RGBA PNG Cutouts */
+.ed-card-stage.is-cutout {
+  background: radial-gradient(
+    ellipse 86% 78% at 50% 44%,
+    #453f3c 0%,
+    #262429 52%,
+    #131317 100%
+  );
+  border: 1px solid rgba(245, 239, 231, 0.09);
+}
+
+.jordan-page.is-light .ed-card-stage.is-cutout {
+  background: radial-gradient(
+    ellipse 86% 78% at 50% 44%,
+    #efe9e0 0%,
+    #dfd6c9 56%,
+    #cfc4b5 100%
+  );
+  border: 1px solid rgba(18, 17, 16, 0.08);
+}
+
+.ed-cutout-aura {
+  position: absolute;
+  width: 78%;
+  height: 78%;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(245, 230, 210, 0.2) 0%,
+    rgba(230, 155, 58, 0.09) 44%,
+    transparent 72%
+  );
+  z-index: 0;
+  pointer-events: none;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+}
+
+.jordan-page.is-light .ed-cutout-aura {
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(230, 155, 58, 0.08) 48%,
+    transparent 74%
+  );
+}
+
+.ed-cutout-aura.is-sm {
+  width: 88%;
+  height: 88%;
+}
+
+.ed-cutout-floor {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 58%;
+  height: 16px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.56) 0%, transparent 72%);
+  z-index: 0;
+  pointer-events: none;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+
+.jordan-page.is-light .ed-cutout-floor {
+  background: radial-gradient(ellipse at center, rgba(24, 18, 12, 0.24) 0%, transparent 72%);
+}
+
+.ed-card-stage.is-cutout img {
+  position: relative;
+  z-index: 1;
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  filter:
+    drop-shadow(0 22px 26px rgba(0, 0, 0, 0.6))
+    drop-shadow(0 4px 10px rgba(0, 0, 0, 0.34));
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, filter;
+}
+
+.jordan-page.is-light .ed-card-stage.is-cutout img {
+  filter:
+    drop-shadow(0 18px 20px rgba(24, 18, 12, 0.24))
+    drop-shadow(0 4px 8px rgba(24, 18, 12, 0.14));
+}
+
+a:hover .ed-card-stage.is-cutout img {
+  transform: translateY(-7px) scale(1.065) rotate(-1.5deg);
+  filter:
+    drop-shadow(0 30px 34px rgba(0, 0, 0, 0.72))
+    drop-shadow(0 8px 14px rgba(230, 155, 58, 0.16));
+}
+
+a:hover .ed-card-stage.is-cutout .ed-cutout-aura {
+  transform: scale(1.14);
+  opacity: 1;
+}
+
+a:hover .ed-card-stage.is-cutout .ed-cutout-floor {
+  transform: translateX(-50%) scale(0.86);
+  opacity: 0.65;
+}
+
+/* TIER 2: Warm Gallery Stone Pedestal -> mix-blend-mode:multiply melts white-bg .webp shoe photos seamlessly! */
+.ed-card-stage.is-alabaster {
+  background: radial-gradient(circle at 50% 42%, var(--ed-alabaster-hi) 0%, var(--ed-alabaster) 74%, #ded5c8 100%);
+}
+
+.ed-card-stage.is-alabaster img {
+  mix-blend-mode: multiply;
+  filter: contrast(1.03) saturate(1.04);
+}
+
+/* TIER 3: Full-bleed Moody Dark Studio Shots (Pickleball / Table Tennis) */
+.ed-card-stage.is-studio-photo {
+  background: radial-gradient(circle at 50% 42%, #232229 0%, #141418 72%, #0e0e11 100%);
+  border: 1px solid var(--ed-hairline);
+  padding: 0;
+}
+
+.ed-card-stage img {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.42s ease;
+  will-change: transform, opacity;
+}
+
+.ed-card-stage.is-studio-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 16px;
+}
+
+.ed-card-stage .ed-img-alt {
+  position: absolute;
+  inset: 20px;
+  width: calc(100% - 40px);
+  height: calc(100% - 40px);
+  object-fit: contain;
+  opacity: 0;
+  transform: scale(0.98);
+}
+
+/* Smooth 2nd-Angle Hover Crossfade + Subtle Studio Zoom */
+a:hover .ed-card-stage.has-alt .ed-img-primary {
+  opacity: 0;
+  transform: scale(1.05);
+}
+
+a:hover .ed-card-stage.has-alt .ed-img-alt {
+  opacity: 1;
+  transform: scale(1.04);
+}
+
+a:hover .ed-card-stage:not(.has-alt):not(.is-cutout) .ed-img-primary {
+  transform: scale(1.055);
+}
+
+.ed-stage-pill {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 3;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-family: var(--ed-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ed-stage-pill.is-hot {
+  background: var(--ed-crimson);
+  color: #fffaf5;
+}
+
+.ed-stage-pill.is-amber {
+  background: #141210;
+  color: var(--ed-amber);
+  border: 1px solid rgba(230, 155, 58, 0.45);
+}
+
+.ed-stage-pill.is-neutral {
+  background: rgba(12, 12, 14, 0.8);
+  color: #f5efe7;
+  backdrop-filter: blur(8px);
+}
+
+.ed-stage-hover-cta {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(10, 10, 12, 0.86);
+  color: #f5efe7;
+  backdrop-filter: blur(10px);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+a:hover .ed-stage-hover-cta {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ============================================================
+   2. COMPACT FLASH DROP STAGE — DEAL HOT
+      Contained Sunset-Obsidian Chamber · Widescreen Banner + 3-Col Ticket Strip
+      (100% distinct silhouette & surface from Section 03!)
+   ============================================================ */
+.ed-drop-shell {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: clamp(22px, 2.8vw, 34px);
+  background: linear-gradient(
+    145deg,
+    rgba(30, 14, 19, 0.96) 0%,
+    rgba(16, 15, 19, 0.98) 54%,
+    rgba(24, 17, 13, 0.96) 100%
+  );
+  border: 1px solid rgba(212, 80, 76, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.jordan-page.is-light .ed-drop-shell {
+  background: linear-gradient(145deg, #fffaf6 0%, #f5ece4 58%, #f8eee6 100%);
+  border-color: rgba(194, 59, 59, 0.2);
+}
+
+.ed-drop-shell-glow {
+  position: absolute;
+  width: 460px;
+  height: 460px;
+  left: -120px;
+  top: -220px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(212, 80, 76, 0.24) 0%,
+    rgba(230, 155, 58, 0.1) 46%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+
+.ed-drop-head {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 6px;
+}
+
+/* TOP TIER: Compact Widescreen Spotlight Feature Bar (~220px tall) */
+.ed-drop-banner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 24px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 20px;
+  background: rgba(11, 11, 14, 0.72);
+  border: 1px solid var(--ed-hairline);
+  text-decoration: none;
+  color: var(--ed-ink);
+  transition: border-color 0.26s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jordan-page.is-light .ed-drop-banner {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.ed-drop-banner:hover {
+  border-color: rgba(230, 155, 58, 0.5);
+  transform: translateY(-2px);
+}
+
+.ed-drop-banner-visual {
+  position: relative;
+  width: 100%;
+  height: 215px;
+  border-radius: 15px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  isolation: isolate;
+}
+
+.ed-drop-banner-visual.is-cutout {
+  background: radial-gradient(
+    ellipse 86% 78% at 50% 44%,
+    #493d3a 0%,
+    #262328 54%,
+    #141317 100%
+  );
+  border: 1px solid rgba(245, 239, 231, 0.09);
+}
+
+.jordan-page.is-light .ed-drop-banner-visual.is-cutout {
+  background: radial-gradient(
+    ellipse 86% 78% at 50% 44%,
+    #f1eae1 0%,
+    #e2d8cb 56%,
+    #d2c6b6 100%
+  );
+}
+
+.ed-drop-banner-visual img {
+  position: relative;
+  z-index: 1;
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  filter:
+    drop-shadow(0 18px 22px rgba(0, 0, 0, 0.6))
+    drop-shadow(0 4px 8px rgba(0, 0, 0, 0.32));
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jordan-page.is-light .ed-drop-banner-visual img {
+  filter: drop-shadow(0 14px 16px rgba(24, 18, 12, 0.22));
+}
+
+.ed-drop-banner:hover .ed-drop-banner-visual img {
+  transform: translateY(-5px) scale(1.06) rotate(-2deg);
+}
+
+.ed-drop-banner-copy {
+  padding: 4px 12px 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ed-drop-hero-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
 }
 
-.zosan-flash-icon {
-  color: #fb7185;
-  flex-shrink: 0;
+.ed-brand-mono {
+  font-family: var(--ed-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ed-amber);
 }
 
-.zosan-flash-title h2 {
+.ed-verified-mono {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--ed-mono);
+  font-size: 11px;
+  color: var(--ed-ink-soft);
+}
+
+.ed-drop-banner-copy h3 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 900;
-  color: #fda4af;
+  font-family: var(--ed-sans);
+  font-size: clamp(1.2rem, 1.75vw, 1.5rem);
+  font-weight: 800;
+  line-height: 1.26;
+  letter-spacing: -0.015em;
+  color: var(--ed-ink);
 }
 
-.zosan-flash-title p {
-  margin: 2px 0 0;
-  font-size: 13px;
-  color: #fecdd3;
-}
-
-.zosan-flash-timer {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #fecdd3;
-}
-
-.zosan-flash-timer b {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 30px;
-  height: 28px;
-  border-radius: 7px;
-  background: #e11d48;
-  color: #ffffff;
-  font-size: 13px;
-}
-
-/* Product Cards */
-.zosan-product-grid-4 {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.zosan-retail-card {
-  background: rgba(15, 23, 42, 0.84);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 16px;
-  overflow: hidden;
-  text-decoration: none;
-  color: #f8fafc;
+.ed-drop-spec-strip {
   display: flex;
-  flex-direction: column;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  flex-wrap: wrap;
+  gap: 7px;
 }
 
-.zosan-retail-card:hover {
-  transform: translateY(-4px);
-  border-color: #38bdf8;
-  box-shadow: 0 18px 36px rgba(2, 132, 199, 0.22);
+.ed-drop-spec-strip span {
+  font-family: var(--ed-mono);
+  font-size: 10.5px;
+  color: var(--ed-ink-soft);
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(245, 239, 231, 0.05);
+  border: 1px solid var(--ed-hairline);
 }
 
-.zosan-retail-thumb {
+.ed-drop-hero-foot {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ed-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ed-price-stack,
+.ed-price-inline {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ed-price-stack strong {
+  font-family: var(--ed-display);
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--ed-ink);
+  line-height: 1;
+}
+
+.ed-price-inline strong {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--ed-ink);
+}
+
+.ed-price-stack del,
+.ed-price-inline del {
+  font-size: 0.82rem;
+  color: var(--ed-muted);
+}
+
+/* BOTTOM TIER: 3 Compact Horizontal Drop Tickets in 1 Crisp Row */
+.ed-drop-strip {
   position: relative;
-  aspect-ratio: 4 / 3;
-  background: rgba(30, 41, 59, 0.72);
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ed-drop-mini {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 14px;
+  padding: 11px;
+  border-radius: 16px;
+  background: rgba(11, 11, 14, 0.72);
+  border: 1px solid var(--ed-hairline);
+  text-decoration: none;
+  color: var(--ed-ink);
+  align-items: center;
+  transition: border-color 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.24s ease;
+}
+
+.jordan-page.is-light .ed-drop-mini {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.ed-drop-mini:hover {
+  border-color: rgba(230, 155, 58, 0.45);
+  background: var(--ed-surface-hi);
+  transform: translateY(-2px);
+}
+
+.ed-drop-mini-thumb {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  border-radius: 12px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  color: #64748b;
+  padding: 8px;
+  isolation: isolate;
 }
 
-.zosan-retail-thumb img {
+.ed-drop-mini-thumb.is-cutout {
+  background: radial-gradient(
+    ellipse 88% 82% at 50% 45%,
+    #453f3c 0%,
+    #252328 54%,
+    #131317 100%
+  );
+  border: 1px solid rgba(245, 239, 231, 0.08);
+}
+
+.jordan-page.is-light .ed-drop-mini-thumb.is-cutout {
+  background: radial-gradient(
+    ellipse 88% 82% at 50% 45%,
+    #efe9e0 0%,
+    #dfd6c9 56%,
+    #cfc4b5 100%
+  );
+}
+
+.ed-drop-mini-thumb.is-cutout img {
+  position: relative;
+  z-index: 1;
+  width: 94%;
+  height: 94%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jordan-page.is-light .ed-drop-mini-thumb.is-cutout img {
+  filter: drop-shadow(0 6px 8px rgba(24, 18, 12, 0.22));
+}
+
+.ed-drop-mini-thumb.is-alabaster {
+  background: radial-gradient(circle at 50% 45%, var(--ed-alabaster-hi), var(--ed-alabaster));
+}
+
+.ed-drop-mini-thumb.is-alabaster img {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.ed-drop-mini-thumb.is-studio-photo {
+  background: #141418;
+  padding: 0;
+}
+
+.ed-drop-mini-thumb.is-studio-photo img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  padding: 12px;
-  transition: transform 0.25s ease;
+  object-fit: cover;
 }
 
-.zosan-retail-card:hover .zosan-retail-thumb img {
-  transform: scale(1.06);
+.ed-drop-mini:hover .ed-drop-mini-thumb img {
+  transform: translateY(-3px) scale(1.07);
 }
 
-.zosan-discount-pill,
-.zosan-new-pill {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  color: #ffffff;
-  background: #e11d48;
-}
-
-.zosan-new-pill {
-  background: #0284c7;
-}
-
-.zosan-verified-pill {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 700;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  color: #7dd3fc;
-}
-
-.zosan-retail-body {
-  padding: 14px;
+.ed-drop-mini-body {
   display: flex;
   flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ed-drop-side-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 6px;
-  flex: 1;
 }
 
-.zosan-retail-brand {
-  font-size: 11px;
+.ed-disc-tag {
+  font-family: var(--ed-mono);
+  font-size: 10.5px;
   font-weight: 700;
-  text-transform: uppercase;
-  color: #38bdf8;
+  color: #fffaf5;
+  background: var(--ed-crimson);
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 
-.zosan-retail-body h3 {
+.ed-drop-mini-body h4 {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.88rem;
   font-weight: 700;
-  line-height: 1.38;
-  color: #f8fafc;
+  line-height: 1.35;
+  color: var(--ed-ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 38px;
 }
 
-.zosan-retail-prices {
+.ed-drop-side-foot {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin-top: auto;
+  margin-top: 2px;
 }
 
-.zosan-retail-prices strong {
-  font-size: 16px;
-  font-weight: 800;
-  color: #fb7185;
-}
-
-.zosan-retail-prices del {
-  font-size: 12px;
-  color: #64748b;
-}
-
-.zosan-sold-bar {
-  position: relative;
-  height: 18px;
+.ed-side-arrow {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
   border-radius: 999px;
-  background: rgba(244, 63, 94, 0.22);
+  border: 1px solid var(--ed-hairline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ed-ink-soft);
+  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+}
+
+.ed-drop-mini:hover .ed-side-arrow {
+  background: var(--ed-ink);
+  color: var(--ed-bg);
+  border-color: var(--ed-ink);
+}
+
+/* ============================================================
+   3. COMPACT 4-COLUMN FLOATING STUDIO GALLERY — SẢN PHẨM NỔI BẬT
+      Open frameless Swiss / On-Running catalog rhythm (0 outer boxes!)
+   ============================================================ */
+.ed-studio-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 18px;
+}
+
+.ed-studio-item {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: var(--ed-ink);
+  background: transparent;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ed-studio-item:hover {
+  transform: translateY(-3px);
+}
+
+.ed-studio-item .ed-card-stage {
+  aspect-ratio: 4 / 3.05;
+  border-radius: 16px;
+  padding: 16px;
+  transition: border-color 0.26s ease, box-shadow 0.28s ease;
+}
+
+.ed-studio-item .ed-card-stage.is-studio-photo {
+  padding: 0;
+}
+
+.ed-studio-item:hover .ed-card-stage {
+  border-color: rgba(230, 155, 58, 0.45);
+  box-shadow: 0 16px 34px -18px rgba(0, 0, 0, 0.72);
+}
+
+.ed-studio-meta {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ed-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ed-mag-meta-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ed-rating-mono,
+.ed-ship-mono {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--ed-mono);
+  font-size: 10.5px;
+  color: var(--ed-ink-soft);
+}
+
+.ed-rating-mono {
+  color: var(--ed-amber);
+}
+
+.ed-studio-meta h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--ed-ink);
+  min-height: 2.54em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  margin-top: 4px;
 }
 
-.zosan-sold-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #f43f5e, #e11d48);
+.ed-studio-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.ed-studio-arrow {
+  color: var(--ed-muted);
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.22s ease, color 0.2s ease;
+}
+
+.ed-studio-item:hover .ed-studio-arrow {
+  color: var(--ed-amber);
+  transform: translate(2px, -2px);
+}
+
+.ed-section-foot-cta {
+  margin-top: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ============================================================
+   4. INTERACTIVE SPLIT ARENA SHOWCASE (LIVE COURTS)
+   ============================================================ */
+.ed-arena-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.ed-arena-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--ed-hairline);
+}
+
+.ed-arena-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 14px;
+  border: none;
+  border-bottom: 1px solid var(--ed-hairline);
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--ed-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.22s ease, border-left-color 0.22s ease, padding-left 0.24s ease;
+}
+
+.ed-arena-row:hover {
+  background: rgba(245, 239, 231, 0.035);
+}
+
+.ed-arena-row.is-active {
+  background: rgba(230, 155, 58, 0.075);
+  border-left-color: var(--ed-amber);
+  padding-left: 18px;
+}
+
+.ed-arena-num {
+  font-family: var(--ed-mono);
+  font-size: 12px;
+  color: var(--ed-muted);
+}
+
+.ed-arena-row.is-active .ed-arena-num {
+  color: var(--ed-amber);
+  font-weight: 700;
+}
+
+.ed-arena-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ed-arena-row-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ed-arena-sport-pill {
+  font-family: var(--ed-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ed-ink-soft);
+}
+
+.ed-arena-live-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--ed-mono);
+  font-size: 10.5px;
+  color: var(--ed-emerald);
+}
+
+.ed-arena-live-dot i {
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
+  background: var(--ed-emerald);
+  box-shadow: 0 0 8px var(--ed-emerald);
 }
 
-.zosan-sold-bar span {
+.ed-arena-row-info h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ed-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ed-arena-addr {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ed-muted);
+}
+
+.ed-arena-row-price {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ed-arena-row-price strong {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--ed-ink);
+}
+
+.ed-arena-row-price small {
+  font-size: 11px;
+  color: var(--ed-muted);
+}
+
+/* Right Giant Cinema Court Stage */
+.ed-arena-stage {
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--ed-hairline);
+  background: var(--ed-surface);
+  min-height: 440px;
+}
+
+.ed-arena-stage-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 440px;
+}
+
+.ed-arena-stage-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: ed-stage-fade 0.4s ease;
+}
+
+@keyframes ed-stage-fade {
+  from {
+    opacity: 0.4;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ed-arena-stage-fallback {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #ffffff;
+  color: var(--ed-muted);
 }
 
-.zosan-retail-meta {
+.ed-arena-stage-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 8, 10, 0.32) 0%,
+    rgba(8, 8, 10, 0.08) 42%,
+    rgba(8, 8, 10, 0.92) 100%
+  );
+}
+
+.ed-arena-stage-top {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  right: 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
-  color: #94a3b8;
-  padding-top: 6px;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  gap: 10px;
+  z-index: 2;
 }
 
-.zosan-retail-rating {
+.ed-arena-badge-glass,
+.ed-arena-badge-live {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-weight: 700;
-  color: #fbbf24;
-}
-
-/* Voucher Center */
-.zosan-voucher-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-}
-
-.zosan-voucher-card {
-  display: flex;
-  background: rgba(15, 23, 42, 0.84);
-  border: 1px dashed rgba(56, 189, 248, 0.45);
-  border-radius: 14px;
-  overflow: hidden;
-}
-
-.zosan-voucher-left {
-  width: 96px;
-  background: linear-gradient(160deg, #0284c7, #1d4ed8);
-  color: #ffffff;
-  padding: 12px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
   gap: 6px;
-  text-align: center;
-  flex-shrink: 0;
-}
-
-.zosan-voucher-left strong {
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  word-break: break-all;
-}
-
-.zosan-voucher-right {
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-}
-
-.zosan-voucher-right h4 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: #f8fafc;
-}
-
-.zosan-voucher-right p {
-  margin: 0;
-  font-size: 11.5px;
-  color: #94a3b8;
-  line-height: 1.4;
-}
-
-.zosan-voucher-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 8px;
-}
-
-.zosan-voucher-copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 9px;
-  border-radius: 8px;
-  border: 1px solid #38bdf8;
-  background: rgba(14, 165, 233, 0.16);
-  color: #7dd3fc;
-  font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.zosan-voucher-copy.is-copied {
-  background: #16a34a;
-  border-color: #16a34a;
-  color: #ffffff;
-}
-
-.zosan-voucher-use {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #e2e8f0;
-  text-decoration: none;
-}
-
-.zosan-voucher-use:hover {
-  color: #38bdf8;
-}
-
-/* Sport Tabs */
-.zosan-sport-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.zosan-sport-tab {
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: rgba(30, 41, 59, 0.65);
-  color: #cbd5e1;
-  font-size: 13px;
+  background: rgba(10, 10, 12, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  color: #f5efe7;
+  font-family: var(--ed-mono);
+  font-size: 11px;
   font-weight: 600;
-  cursor: pointer;
-  transition: all 0.18s ease;
+  letter-spacing: 0.06em;
 }
 
-.zosan-sport-tab.is-active,
-.zosan-sport-tab:hover {
-  background: #0284c7;
-  border-color: #38bdf8;
+.ed-arena-badge-live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ed-emerald);
+  box-shadow: 0 0 10px var(--ed-emerald);
+}
+
+.ed-arena-stage-foot {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.ed-arena-stage-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ed-arena-stage-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: rgba(245, 239, 231, 0.78);
+}
+
+.ed-arena-stage-meta h3 {
+  margin: 0;
+  font-family: var(--ed-display);
+  font-size: clamp(1.7rem, 2.8vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
   color: #ffffff;
+  line-height: 1.05;
 }
 
-.zosan-shelf-loading,
-.zosan-shelf-empty {
-  padding: 32px;
+.ed-arena-stage-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.ed-arena-stage-price span {
+  font-size: 12px;
+  color: rgba(245, 239, 231, 0.7);
+}
+
+.ed-arena-stage-price strong {
+  font-family: var(--ed-mono);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ed-amber);
+}
+
+.ed-arena-stage-price em {
+  font-style: normal;
+  font-size: 0.8rem;
+  color: rgba(245, 239, 231, 0.72);
+}
+
+.ed-arena-empty {
+  padding: 48px 24px;
+  border-radius: 20px;
+  border: 1px dashed var(--ed-hairline-hi);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
   text-align: center;
-  border-radius: 16px;
-  background: rgba(15, 23, 42, 0.8);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  color: #94a3b8;
-  font-size: 14px;
+  color: var(--ed-ink-soft);
+}
+
+/* ============================================================
+   5. PERFORATED VIP MATCH PASS VOUCHERS
+   ============================================================ */
+.ed-ticket-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.ed-ticket-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: var(--ed-surface);
+  border: 1px solid var(--ed-hairline);
+  overflow: hidden;
+  transition: border-color 0.24s ease, transform 0.24s ease;
+}
+
+.ed-ticket-card:hover {
+  border-color: rgba(230, 155, 58, 0.45);
+  transform: translateY(-3px);
+}
+
+.ed-ticket-stub {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  gap: 9px;
+  padding: 15px 18px;
+  background: linear-gradient(110deg, rgba(230, 155, 58, 0.14), rgba(212, 80, 76, 0.08));
+  color: var(--ed-amber);
 }
 
-.zosan-spin {
-  animation: zosanSpin 1s linear infinite;
+.ed-ticket-stub strong {
+  font-family: var(--ed-mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--ed-ink);
 }
 
-@keyframes zosanSpin {
-  to {
-    transform: rotate(360deg);
-  }
+/* Real ticket side circular notches + dashed tear line */
+.ed-ticket-perf {
+  position: relative;
+  height: 1px;
+  border-top: 1px dashed var(--ed-hairline-hi);
 }
 
-/* O2O Pillars */
-.zosan-o2o-pillars {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+.ed-ticket-perf::before,
+.ed-ticket-perf::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--ed-bg);
+  border: 1px solid var(--ed-hairline);
 }
 
-.zosan-o2o-pillar {
-  background: rgba(15, 23, 42, 0.84);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 16px;
+.ed-ticket-perf::before {
+  left: -9px;
+}
+
+.ed-ticket-perf::after {
+  right: -9px;
+}
+
+.ed-ticket-main {
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex: 1 1 auto;
 }
 
-.zosan-o2o-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: rgba(14, 165, 233, 0.16);
-  color: #38bdf8;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.zosan-o2o-pillar h3 {
+.ed-ticket-main h4 {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 0.96rem;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--ed-ink);
 }
 
-.zosan-o2o-pillar p {
+.ed-ticket-main p {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.5;
-  color: #94a3b8;
+  color: var(--ed-muted);
+  flex: 1 1 auto;
 }
 
-@media (max-width: 1024px) {
-  .zosan-quick-cat-grid {
-    grid-template-columns: repeat(3, 1fr);
+.ed-ticket-actions {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ed-ticket-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--ed-hairline-hi);
+  background: transparent;
+  color: var(--ed-ink);
+  font-family: var(--ed-mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ed-ticket-copy:hover {
+  border-color: var(--ed-amber);
+  color: var(--ed-amber);
+}
+
+.ed-ticket-copy.is-copied {
+  background: var(--ed-amber);
+  border-color: var(--ed-amber);
+  color: #0b0a09;
+}
+
+.ed-ticket-shop {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ed-ink-soft);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.ed-ticket-shop:hover {
+  color: var(--ed-ink);
+}
+
+/* ============================================================
+   6. SWISS EDITORIAL O2O PROMISE GRID (NO BOXES — HAIRLINE SPEC)
+   ============================================================ */
+.ed-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.ed-pillar-col {
+  padding-top: 22px;
+  border-top: 1px solid var(--ed-hairline-hi);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ed-pillar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ed-pillar-num {
+  font-family: var(--ed-display);
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ed-amber);
+}
+
+.ed-pillar-label {
+  font-family: var(--ed-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--ed-muted);
+}
+
+.ed-pillar-col h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ed-ink);
+}
+
+.ed-pillar-col p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.62;
+  color: var(--ed-ink-soft);
+}
+
+/* ============================================================
+   7. SUNSET-OBSIDIAN CLOSING BANNER (ECHOES 3D HERO SKY!)
+   ============================================================ */
+.ed-closing-wrap {
+  padding-bottom: 64px;
+}
+
+.ed-closing-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: clamp(36px, 5vw, 68px);
+  background: linear-gradient(135deg, #1b0c14 0%, #141115 48%, #211410 100%);
+  border: 1px solid rgba(245, 239, 231, 0.14);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 36px;
+  flex-wrap: wrap;
+}
+
+.ed-closing-glow {
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  right: -120px;
+  top: -220px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(212, 80, 76, 0.34) 0%, rgba(230, 155, 58, 0.16) 44%, transparent 72%);
+  pointer-events: none;
+}
+
+.ed-closing-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ed-closing-copy h2 {
+  margin: 0;
+  font-family: var(--ed-display);
+  font-size: clamp(2.4rem, 4.6vw, 4.1rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.005em;
+  color: #f5efe7;
+  text-transform: uppercase;
+}
+
+.ed-closing-copy p {
+  margin: 0;
+  font-family: var(--ed-serif);
+  font-size: 1.04rem;
+  line-height: 1.6;
+  color: rgba(245, 239, 231, 0.78);
+  max-width: 560px;
+}
+
+.ed-closing-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ed-closing-banner .ed-cream-pill {
+  background: #f5efe7;
+  color: #09090b;
+}
+
+.ed-closing-banner .ed-cream-pill:hover {
+  background: #e69b3a;
+  color: #09090b;
+}
+
+.ed-closing-banner .ed-ghost-pill {
+  color: #f5efe7;
+  border-color: rgba(245, 239, 231, 0.28);
+}
+
+.ed-closing-banner .ed-text-link {
+  color: rgba(245, 239, 231, 0.85);
+}
+
+/* Skeleton pulse */
+.ed-skeleton-block {
+  border-radius: 20px;
+  background: linear-gradient(90deg, var(--ed-surface) 25%, var(--ed-surface-hi) 50%, var(--ed-surface) 75%);
+  background-size: 200% 100%;
+  animation: ed-shimmer 1.5s infinite;
+}
+
+@keyframes ed-shimmer {
+  0% {
+    background-position: 200% 0;
   }
-  .zosan-product-grid-4,
-  .zosan-voucher-grid,
-  .zosan-o2o-pillars {
-    grid-template-columns: repeat(2, 1fr);
+  100% {
+    background-position: -200% 0;
   }
 }
 
-@media (max-width: 640px) {
-  .zosan-quick-cat-grid,
-  .zosan-product-grid-4,
-  .zosan-voucher-grid,
-  .zosan-o2o-pillars {
+/* ============================================================
+   RESPONSIVE BREAKPOINTS
+   ============================================================ */
+@media (max-width: 1120px) {
+  .ed-dept-grid,
+  .ed-drop-banner,
+  .ed-arena-split {
     grid-template-columns: 1fr;
+  }
+
+  .ed-drop-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .ed-studio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ed-ticket-grid,
+  .ed-pillars-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .ed-section {
+    width: calc(100% - 28px);
+    padding: 36px 0;
+  }
+
+  .ed-dept-row {
+    grid-template-columns: 32px minmax(0, 1fr) 24px;
+    gap: 12px;
+  }
+
+  .ed-dept-meta {
+    display: none;
+  }
+
+  .ed-drop-shell {
+    padding: 18px;
+    border-radius: 20px;
+  }
+
+  .ed-drop-banner-visual {
+    height: 180px;
+  }
+
+  .ed-drop-mini {
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .ed-drop-mini-thumb {
+    width: 82px;
+    height: 82px;
+  }
+
+  .ed-studio-grid,
+  .ed-ticket-grid,
+  .ed-pillars-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ed-arena-stage,
+  .ed-arena-stage-media {
+    min-height: 320px;
   }
 }

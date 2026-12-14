@@ -122,9 +122,11 @@ export default function CourtSelect({ children, value, defaultValue, onChange, n
   const close = () => { setOpen(false); triggerRef.current?.focus({ preventScroll: true }); };
   const choose = (option) => {
     if (!option || option.disabled) return;
-    if (value === undefined) setInternalValue(option.value);
-    setInvalid(false);
-    onChange?.({ target: { value: option.value, name }, currentTarget: { value: option.value, name } });
+    if (option.value !== selectedValue) {
+      if (value === undefined) setInternalValue(option.value);
+      setInvalid(false);
+      onChange?.({ target: { value: option.value, name }, currentTarget: { value: option.value, name } });
+    }
     close();
   };
   const keyboard = (event, inSearch = false) => {

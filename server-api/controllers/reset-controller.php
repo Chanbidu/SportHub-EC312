@@ -32,6 +32,8 @@ declare(strict_types=1);
  */
 
 
+date_default_timezone_set('Asia/Ho_Chi_Minh');
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -337,7 +339,8 @@ function handleForgotPassword(): never
                     user_id,
                     first_name,
                     last_name,
-                    email
+                    email,
+                    is_banned
                  FROM users
                  WHERE email = :email
                  LIMIT 1'
@@ -354,10 +357,10 @@ function handleForgotPassword(): never
             $stmt->fetch();
 
         /*
-         * Email không tồn tại:
-         * vẫn trả success giả lập.
+         * Email không tồn tại hoặc tài khoản bị khóa:
+         * vẫn trả success giả lập để tránh lộ trạng thái tài khoản.
          */
-        if (!$user) {
+        if (!$user || !empty($user['is_banned'])) {
 
             sendResetJsonResponse(
                 true,
@@ -616,8 +619,9 @@ function handleUpdatePassword(): never
     }
 
     if (
-        strlen(
-            $newPassword
+        mb_strlen(
+            $newPassword,
+            'UTF-8'
         ) < 8
     ) {
         sendResetJsonResponse(
@@ -631,11 +635,12 @@ function handleUpdatePassword(): never
     if (
         strlen(
             $newPassword
-        ) > 255
+        ) > 72
+        || str_contains($newPassword, "\0")
     ) {
         sendResetJsonResponse(
             false,
-            'Mật khẩu mới quá dài.',
+            'Mật khẩu mới quá dài (tối đa 72 byte) hoặc chứa ký tự không hợp lệ.',
             [],
             400
         );
@@ -658,19 +663,17 @@ function handleUpdatePassword(): never
         $conn =
             $db->getConnection();
 
-        /*
-         * Token phải:
-         * - tồn tại
-         * - chưa hết hạn
-         */
+        $conn->beginTransaction();
+
         $stmt =
             $conn->prepare(
-                'SELECT user_id
+                'SELECT user_id, is_banned
                  FROM users
                  WHERE reset_token_hash = :token_hash
                    AND reset_token_expires_at IS NOT NULL
                    AND reset_token_expires_at > NOW()
-                 LIMIT 1'
+                 LIMIT 1
+                 FOR UPDATE'
             );
 
         $stmt->execute(
@@ -683,7 +686,8 @@ function handleUpdatePassword(): never
         $user =
             $stmt->fetch();
 
-        if (!$user) {
+        if (!$user || !empty($user['is_banned'])) {
+            $conn->rollBack();
 
             sendResetJsonResponse(
                 false,
@@ -705,19 +709,14 @@ function handleUpdatePassword(): never
         if (
             $passwordHash === false
         ) {
+            $conn->rollBack();
             throw new RuntimeException(
                 'Không thể tạo password hash.'
             );
         }
 
         /*
-         * Cập nhật password.
-         *
-         * Token được NULL ngay sau khi dùng,
-         * vì vậy link chỉ dùng một lần.
-         *
-         * account_activation_hash cũng NULL
-         * vì user vừa kiểm soát được email reset.
+         * Cập nhật password, tăng session_version và thu hồi toàn bộ phiên cũ.
          */
         $update =
             $conn->prepare(
@@ -725,8 +724,10 @@ function handleUpdatePassword(): never
                  SET password_hash = :password_hash,
                      reset_token_hash = NULL,
                      reset_token_expires_at = NULL,
-                     account_activation_hash = NULL
-                 WHERE user_id = :user_id'
+                     account_activation_hash = NULL,
+                     session_version = session_version + 1
+                 WHERE user_id = :user_id
+                   AND reset_token_hash = :token_hash'
             );
 
         $update->execute(
@@ -737,8 +738,21 @@ function handleUpdatePassword(): never
                 'user_id' =>
                 (int)
                 $user['user_id'],
+
+                'token_hash' =>
+                $tokenHash,
             ]
         );
+
+        $revoke = $conn->prepare(
+            'UPDATE user_sessions
+             SET revoked_at = NOW()
+             WHERE user_id = :user_id
+               AND revoked_at IS NULL'
+        );
+        $revoke->execute(['user_id' => (int)$user['user_id']]);
+
+        $conn->commit();
 
         /*
          * Hủy session hiện tại.

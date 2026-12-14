@@ -18,7 +18,7 @@ const MAX_COMMENT_LENGTH = 2000;
 
 function openLogin() {
   window.dispatchEvent(
-    new CustomEvent('SportHub:open-auth', {
+    new CustomEvent('zosan:open-auth', {
       detail: { mode: 'login' },
     })
   );
@@ -110,11 +110,11 @@ export default function CommunityInteractions({
       setAuthRevision((value) => value + 1);
     }
 
-    window.addEventListener('SportHub:auth-change', handleAuthChange);
+    window.addEventListener('zosan:auth-change', handleAuthChange);
 
     return () => {
       window.removeEventListener(
-        'SportHub:auth-change',
+        'zosan:auth-change',
         handleAuthChange
       );
     };

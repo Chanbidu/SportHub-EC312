@@ -48,7 +48,16 @@ export default function OwnerCourts() {
   useEffect(() => {
     if (!active) return;
     const next = emptyHours();
-    for (const item of active.operating_hours || []) next[Number(item.day_of_week)] = { ...item, day_of_week: Number(item.day_of_week), is_closed: Number(item.is_closed) === 1 };
+    for (const item of active.operating_hours || []) {
+      const closed = Number(item.is_closed) === 1;
+      next[Number(item.day_of_week)] = {
+        ...item,
+        day_of_week: Number(item.day_of_week),
+        is_closed: closed,
+        opens_at: closed ? null : String(item.opens_at || "06:00").slice(0, 5),
+        closes_at: closed ? null : String(item.closes_at || "22:00").slice(0, 5),
+      };
+    }
     setHours(next);
   }, [active]);
 
@@ -137,7 +146,7 @@ export default function OwnerCourts() {
             <label className="owner-field-wide">Địa chỉ<input name="address_line" required defaultValue={active.address_line} /></label>
             <label>Quận / huyện<input name="district" defaultValue={active.district || ""} /></label><label>Tỉnh / thành phố<input name="province" defaultValue={active.province || ""} /></label>
             <label>Vĩ độ<input name="latitude" type="number" step="any" defaultValue={active.latitude || ""} /></label><label>Kinh độ<input name="longitude" type="number" step="any" defaultValue={active.longitude || ""} /></label>
-            <label>Giá mỗi giờ (VND)<input name="price_per_hour" type="number" min="1" required defaultValue={active.price_per_hour} /></label><label className="owner-field-wide">Ảnh sân (URL)<input name="image_url" type="url" defaultValue={active.image_url || ""} /></label>
+            <label>Giá mỗi giờ (VND)<input name="price_per_hour" type="number" min="1" required defaultValue={active.price_per_hour} /></label><label className="owner-field-wide">Ảnh sân (URL)<input name="image_url" type="text" defaultValue={active.image_url || ""} placeholder="https://... hoặc /courts/..." /></label>
             <label className="owner-field-wide">Mô tả<textarea name="description" rows="3" defaultValue={active.description || ""} /></label>
           </div>
         </form>
@@ -164,7 +173,7 @@ export default function OwnerCourts() {
           </>}
         </form>
         <section className="owner-panel"><div className="owner-panel-title"><div><span className="court-eyebrow court-eyebrow-dark">LỊCH ĐẶT SÂN</span><h2><Clock3 size={20} /> Giờ hoạt động hàng tuần</h2></div><button disabled={saving} className="owner-save-button" onClick={saveHours}><Save size={16} />Lưu lịch</button></div>
-          <div className="owner-hours-list">{hours.map((item) => <div className="owner-hour-row" key={item.day_of_week}><strong>{WEEKDAYS[item.day_of_week]}</strong><label className="owner-closed-toggle"><input type="checkbox" checked={item.is_closed} onChange={(event) => setHours((current) => current.map((day) => day.day_of_week === item.day_of_week ? { ...day, is_closed: event.target.checked } : day))} /> Nghỉ</label><input type="time" aria-label={`Mở cửa ${WEEKDAYS[item.day_of_week]}`} value={item.opens_at || "06:00"} disabled={item.is_closed} onChange={(event) => setHours((current) => current.map((day) => day.day_of_week === item.day_of_week ? { ...day, opens_at: event.target.value } : day))} /><span>đến</span><input type="time" aria-label={`Đóng cửa ${WEEKDAYS[item.day_of_week]}`} value={item.closes_at || "22:00"} disabled={item.is_closed} onChange={(event) => setHours((current) => current.map((day) => day.day_of_week === item.day_of_week ? { ...day, closes_at: event.target.value } : day))} /></div>)}</div>
+          <div className="owner-hours-list">{hours.map((item) => <div className="owner-hour-row" key={item.day_of_week}><strong>{WEEKDAYS[item.day_of_week]}</strong><label className="owner-closed-toggle"><input type="checkbox" checked={item.is_closed} onChange={(event) => { const checked = event.target.checked; setHours((current) => current.map((day) => day.day_of_week === item.day_of_week ? { ...day, is_closed: checked, opens_at: checked ? null : (day.opens_at ? String(day.opens_at).slice(0, 5) : "06:00"), closes_at: checked ? null : (day.closes_at ? String(day.closes_at).slice(0, 5) : "22:00") } : day)); }} /> Nghỉ</label><input type="time" aria-label={`Mở cửa ${WEEKDAYS[item.day_of_week]}`} value={item.opens_at ? String(item.opens_at).slice(0, 5) : "06:00"} disabled={item.is_closed} onChange={(event) => setHours((current) => current.map((day) => day.day_of_week === item.day_of_week ? { ...day, opens_at: event.target.value } : day))} /><span>đến</span><input type="time" aria-label={`Đóng cửa ${WEEKDAYS[item.day_of_week]}`} value={item.closes_at ? String(item.closes_at).slice(0, 5) : "22:00"} disabled={item.is_closed} onChange={(event) => setHours((current) => current.map((day) => day.day_of_week === item.day_of_week ? { ...day, closes_at: event.target.value } : day))} /></div>)}</div>
           <p className="owner-hours-note">Hệ thống tự mở các khung một tiếng trong giờ hoạt động; booking đã thanh toán sẽ chặn slot tương ứng.</p>
         </section>
       </div>}

@@ -211,10 +211,34 @@ function checkout(): void
         $vnp_Url = $config['VNPAY_URL'];
         $vnp_ReturnUrl = $config['VNPAY_RETURN_URL'];
         $vnp_Amount = zosanPaymentMinorUnits((string)$order['total_amount']);
-        if ($vnp_Amount === '0' || strlen($vnp_Amount) > 12) {
+        if ($vnp_Amount === '0') {
+            $zeroTxnCode = 'ZERO-' . $orderId . '-' . bin2hex(random_bytes(8));
+            $pdo->prepare(
+                "INSERT INTO payment_transactions (order_id, amount, currency, payment_method, status, transaction_code, paid_at)
+                 VALUES (:order_id, 0, 'VND', 'vnpay', 'paid', :code, NOW())"
+            )->execute(['order_id' => $orderId, 'code' => $zeroTxnCode]);
+            $transactionId = (int)$pdo->lastInsertId();
+            $pdo->prepare(
+                "UPDATE orders SET payment_status = 'paid', paid_amount = 0, updated_at = CURRENT_TIMESTAMP WHERE order_id = :id"
+            )->execute(['id' => $orderId]);
+            $pdo->commit();
+            sendResponse(true, 'Đơn hàng 0đ đã được xác nhận thanh toán.', [
+                'payment_url' => null,
+                'already_paid' => true,
+                'transaction_id' => $transactionId,
+                'vnp_TxnRef' => $zeroTxnCode,
+            ]);
+        }
+        if (strlen($vnp_Amount) > 12) {
             $pdo->rollBack();
             sendResponse(false, 'Số tiền phải lớn hơn 0 và số tiền nhân 100 không được vượt quá 12 chữ số.', [], 400);
         }
+        // Cancel stale pending attempts for this order before creating a new attempt
+        $pdo->prepare(
+            "UPDATE payment_transactions
+             SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP
+             WHERE order_id = :order_id AND payment_method = 'vnpay' AND status = 'pending'"
+        )->execute(['order_id' => $orderId]);
         $vnp_TxnRef = 'ORD' . $orderId . bin2hex(random_bytes(16)); // unique reference
         $vnp_OrderInfo = 'Thanh toan don hang ' . $orderId;
         $vnp_IpAddr = getClientIp();
@@ -339,6 +363,9 @@ function ipn(): void
         zosanVnpayReply(false, 'Missing or invalid callback amount/transaction number', [], '99');
     }
     $callbackPaid = $params['vnp_ResponseCode'] === '00' && $params['vnp_TransactionStatus'] === '00';
+    if ($callbackPaid && ltrim((string)($params['vnp_TransactionNo'] ?? ''), '0') === '') {
+        zosanVnpayReply(false, 'Invalid VNPAY transaction number for successful payment', [], '99');
+    }
     // Unfinished, reversed, refund or fraud states must not become a failed payment.
     if (!$callbackPaid && $params['vnp_TransactionStatus'] !== '02') {
         zosanVnpayReply(false, 'Payment pending or requires reconciliation', [], '99');
@@ -424,6 +451,25 @@ function ipn(): void
             if ($newStatus === 'paid' && $order['payment_status'] === 'paid') {
                 $pdo->rollBack();
                 zosanVnpayReply(false, 'Order already paid by another transaction; reconciliation required', [], '99');
+            }
+            // Reject duplicate gateway transaction number across different orders.
+            if ($newStatus === 'paid') {
+                $dupStmt = $pdo->prepare(
+                    "SELECT transaction_id FROM payment_transactions
+                     WHERE payment_method = 'vnpay'
+                       AND provider_transaction_id = :pid
+                       AND order_id <> :oid
+                       AND status IN ('paid', 'success')
+                     LIMIT 1 FOR UPDATE"
+                );
+                $dupStmt->execute([
+                    'pid' => $params['vnp_TransactionNo'],
+                    'oid' => $orderId,
+                ]);
+                if ($dupStmt->fetchColumn()) {
+                    $pdo->rollBack();
+                    zosanVnpayReply(false, 'Duplicate gateway transaction number; reconciliation required', [], '99');
+                }
             }
             $update = $pdo->prepare(
                 "UPDATE payment_transactions SET status = :status,

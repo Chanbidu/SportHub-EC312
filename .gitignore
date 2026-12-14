@@ -66,6 +66,10 @@ tools/image-cleaner/restore_product_images_exact.sql
 
 # Local files
 curl
+/git
+zosan-before-*.sql
+zosan_before_*.sql
+tools/image-cleaner/zosan_before_*.sql
 *VNPAY*sandbox*.txt
 *SANDBOX*.txt
 *.docx

@@ -8,7 +8,7 @@ import { VIETNAM_REGIONS } from "./vietnamLocations.js";
 import "./courts.css";
 
 const API = "/api";
-const BOOKING_SPORTS = ["Pickleball", "Cầu lông", "Bóng đá"];
+const BOOKING_SPORTS = ["Pickleball", "Cầu lông", "Bóng đá", "Tennis"];
 const VIETNAM_TIME_ZONE = "Asia/Ho_Chi_Minh";
 const vietnamDateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: VIETNAM_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
@@ -18,9 +18,18 @@ const vietnamToday = () => {
   const parts = Object.fromEntries(vietnamDateFormatter.formatToParts(new Date()).map(({ type, value }) => [type, value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
+const safeCssUrl = (raw) => {
+  const value = String(raw || "").trim();
+  if (!value || /[\r\n"'()\\]/.test(value)) return "";
+  if (value.startsWith("/") || /^https?:\/\//i.test(value)) return value;
+  return "";
+};
 
 export default function Courts() {
   const navigate = useNavigate();
+  useEffect(() => {
+    document.title = "Đặt sân thể thao - SportHub";
+  }, []);
   const [courts, setCourts] = useState([]);
   const [areas, setAreas] = useState([]);
   const [province, setProvince] = useState("");
@@ -250,10 +259,12 @@ export default function Courts() {
 
           {loading ? <div className="court-loading"><span className="court-spinner" />Đang tải danh sách sân...</div> : courts.length === 0 ? (
             <div className="court-empty"><div className="court-empty-icon"><MapPin size={24} /></div><h3>Chưa có sân phù hợp</h3><p>Thử đổi khu vực hoặc môn thể thao. Danh sách sẽ hiển thị khi có dữ liệu sân được thêm vào hệ thống.</p></div>
-          ) : <div className="court-grid">{courts.map((court) => (
+          ) : <div className="court-grid">{courts.map((court) => {
+            const safeImg = safeCssUrl(court.image_url);
+            return (
             <article className="court-listing-card" key={court.court_id}>
-              <div className="court-card-image" style={court.image_url ? { backgroundImage: `url("${court.image_url}")` } : undefined}>
-                {!court.image_url && <div className="court-card-image-placeholder"><Trophy size={38} /></div>}
+              <div className="court-card-image" style={safeImg ? { backgroundImage: `url("${safeImg}")` } : undefined}>
+                {!safeImg && <div className="court-card-image-placeholder"><Trophy size={38} /></div>}
                 <span className="court-sport-tag">{court.court_type}</span>
                 {location && court.distance_km != null && <span className="court-distance"><LocateFixed size={13} />{court.distance_km} km</span>}
               </div>
@@ -265,14 +276,15 @@ export default function Courts() {
                 {court.pricing_basis === "reference" && <p className="court-reference-label">Giá tham khảo · thay đổi theo khung giờ</p>}
               </div>
             </article>
-          ))}</div>}
+            );
+          })}</div>}
         </section>
       </main>
       <Footer />
 
-      {selectedCourt && !payment && <div className="court-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedCourt(null); }}>
+      {selectedCourt && !payment && <div className="court-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setSelectedCourt(null); setError(""); } }}>
         <section className="court-booking-modal" aria-labelledby="court-booking-title">
-          <button className="court-modal-close" onClick={() => setSelectedCourt(null)} aria-label="Đóng"><X size={20} /></button>
+          <button className="court-modal-close" onClick={() => { setSelectedCourt(null); setError(""); }} aria-label="Đóng"><X size={20} /></button>
           <span className="court-eyebrow court-eyebrow-dark">CHI TIẾT SÂN · {selectedCourt.court_type}</span><h2 id="court-booking-title">{selectedCourt.court_name}</h2>
           {(() => {
             const gallery = courtDetails?.images?.length ? courtDetails.images : (selectedCourt.image_url ? [selectedCourt.image_url] : []);
@@ -305,7 +317,7 @@ export default function Courts() {
             </CourtSelect>
             <span>{selectedSlot && Number.isFinite(selectedSlot.amount) ? <>Tổng khung giờ đã chọn <strong>{money.format(selectedSlot.amount)} ₫</strong></> : "Chọn khung giờ để xem giá chính xác"}</span>
           </label>
-          {slotLoading ? <div className="court-loading"><span className="court-spinner" />Đang kiểm tra lịch trống...</div> : slots.length === 0 ? <div className="court-slots-empty">Sân chưa có lịch hoạt động cho ngày này.</div> : <div className="court-slot-grid">{slots.map((slot) => <button key={slot.start_time} disabled={!slot.available} className={`court-slot ${slot.available ? "is-free" : "is-busy"} ${selectedSlot?.start_time === slot.start_time ? "is-selected" : ""}`} onClick={() => setSelectedSlot(slot)}>{slot.start_time.slice(11, 16)} – {slot.end_time.slice(11, 16)}{Number.isFinite(slot.amount) && <b className="court-slot-price">{money.format(slot.amount)} ₫</b>}<small>{selectedSlot?.start_time === slot.start_time ? "Đã chọn" : slot.available ? "Còn trống" : "Đã đặt"}</small></button>)}</div>}
+          {slotLoading ? <div className="court-loading"><span className="court-spinner" />Đang kiểm tra lịch trống...</div> : slots.length === 0 ? <div className="court-slots-empty">Sân chưa có lịch hoạt động cho ngày này.</div> : <div className="court-slot-grid">{slots.map((slot) => { const isPast = !slot.available && (slot.reason === "past" || slot.is_past || new Date(String(slot.start_time).replace(" ", "T") + "+07:00").getTime() <= Date.now()); return <button key={slot.start_time} disabled={!slot.available} className={`court-slot ${slot.available ? "is-free" : "is-busy"} ${selectedSlot?.start_time === slot.start_time ? "is-selected" : ""}`} onClick={() => setSelectedSlot(slot)}>{slot.start_time.slice(11, 16)} – {slot.end_time.slice(11, 16)}{Number.isFinite(slot.amount) && <b className="court-slot-price">{money.format(slot.amount)} ₫</b>}<small>{selectedSlot?.start_time === slot.start_time ? "Đã chọn" : slot.available ? "Còn trống" : isPast ? "Đã qua" : "Đã đặt"}</small></button>; })}</div>}
           {selectedSlot?.price_breakdown?.length > 0 && <div className="court-selected-price"><span><ShieldCheck size={15} /> {selectedSlot.pricing_basis === "reference" ? "Giá tham khảo cho lịch đã chọn" : "Giá cho lịch đã chọn"}</span><div>{selectedSlot.price_breakdown.map((item, index) => <p key={`${item.start_time}-${index}`}><span>{String(item.start_time).slice(11, 16)} – {String(item.end_time).slice(11, 16)} · {item.label}</span><b>{money.format(item.amount)} ₫</b></p>)}</div><small>Giá được tính theo từng khoảng giờ của sân và được kiểm tra lại khi xác nhận đặt.</small></div>}
           <button className="court-continue-booking" disabled={!selectedSlot || slotLoading} onClick={() => navigate(`/court-booking?court_id=${selectedCourt.court_id}&date=${date}&start_time=${selectedSlot.start_time.slice(11, 16)}&duration_hours=${durationHours}`)}>
             Xem đầy đủ thông tin và tiến hành đặt sân <ArrowRight size={18} />

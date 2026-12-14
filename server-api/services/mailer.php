@@ -28,6 +28,7 @@ $mail->Port =
         getenv('MAIL_PORT') ?: 587
     );
 
+$mail->Timeout = 15;
 $mail->CharSet = 'UTF-8';
 
 $mail->setFrom(

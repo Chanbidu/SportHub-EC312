@@ -1,10 +1,36 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ZoSan</title>
+    <title>ZoSan — SportHub 3D Arena</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem("zosan_theme");
+          if (mode !== "light" && mode !== "dark" && mode !== "system") mode = "system";
+          var resolved =
+            mode === "light" || mode === "dark"
+              ? mode
+              : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          var root = document.documentElement;
+          root.setAttribute("data-theme", resolved);
+          root.classList.toggle("theme-dark", resolved === "dark");
+          root.classList.toggle("theme-light", resolved === "light");
+          var lang = localStorage.getItem("zosan_language");
+          if (lang === "en" || lang === "vi") root.lang = lang;
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

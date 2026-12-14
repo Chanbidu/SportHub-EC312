@@ -432,15 +432,25 @@
   text-decoration: none;
 }
 
-@media (max-width: 1260px) {
+@media (max-width: 1360px) {
   .zosan-live-search {
     width: 155px;
   }
   .zosan-store-btn {
-    max-width: 125px;
+    max-width: 130px;
+    padding: 6px 9px;
   }
   .zosan-track-order-btn span {
     display: none;
+  }
+}
+
+@media (max-width: 1160px) {
+  .zosan-store-picker {
+    display: none;
+  }
+  .zosan-live-search {
+    width: 135px;
   }
 }
 
@@ -450,4 +460,40 @@
   .zosan-mega-menu {
     display: none;
   }
+}
+
+/* Light header surface contrast overrides (Home top, Home scrolled, and inner pages) */
+.zosan-header.theme-light .zosan-store-btn {
+  background: rgba(2, 132, 199, 0.1);
+  border-color: rgba(2, 132, 199, 0.34);
+  color: #0369a1;
+}
+
+.zosan-header.theme-light .zosan-store-btn:hover {
+  background: rgba(2, 132, 199, 0.18);
+  border-color: #0284c7;
+  color: #0c4a6e;
+}
+
+.zosan-header.theme-light .zosan-live-search-form {
+  background: rgba(241, 245, 249, 0.92);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+.zosan-header.theme-light .zosan-live-search-form input::placeholder,
+.zosan-header.theme-light .zosan-live-search-icon {
+  color: #475569;
+}
+
+.zosan-header.theme-light .zosan-track-order-btn {
+  background: rgba(241, 245, 249, 0.92);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+.zosan-header.theme-light .zosan-track-order-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
 }

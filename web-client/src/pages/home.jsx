@@ -1,352 +1,433 @@
-import React, { useState, useEffect } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import Lenis from "lenis";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ArrowDown, ArrowUpRight, CalendarCheck2, ShoppingBag } from "lucide-react";
+
+import "./style/home.css";
 import Header from "./components/header.jsx";
 import Footer from "./components/footer.jsx";
-import AuthModal from "./components/loginModal.jsx";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Play,
-  Star,
-  LayoutGrid,
-  Feather,
-  CircleDot,
-  Trophy,
-  Dumbbell,
-  Heart,
-  History,
-  Tag,
-  ArrowRight,
-} from "lucide-react";
-import "./style/home.css";
-
-// Import ảnh trực tiếp từ src/assets — BẮT BUỘC với Vite.
-import shoeImg from "../assets/shoe.png";
-import racketImg from "../assets/racket.png";
-import shirtImg from "../assets/shirt.png";
-import shoe2Img from "../assets/shoe2.png";
-import badmintonImg from "../assets/badminton.png";
-import tennisImg from "../assets/tennis.png";
-import fnbImg from "../assets/fnb.png";
-import pkImg from "../assets/pickleball.png";
-import bannerImg from "../assets/banner-large.png";
 import ChatBox from "./components/ChatBox.jsx";
 import HomeEcommerceShowcase from "./components/HomeEcommerceShowcase.jsx";
-/* ------------------------------------------------------------------ */
-/*  Dữ liệu mẫu — thay bằng dữ liệu thật / API của bạn                 */
-/* ------------------------------------------------------------------ */
+import CinematicPreloader from "./components/home/CinematicPreloader.jsx";
+import { MagneticWrap } from "./components/home/MagneticCursor.jsx";
 
-const productCards = [
+import { getLanguage } from "../i18n";
+import { useTheme } from "../context/ThemeContext.jsx";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const Yonex65Stage = lazy(() => import("./components/home/Yonex65Stage.jsx"));
+
+const LANGUAGE_EVENT = "zosan:language-change";
+const HERO_PRODUCT_SLUG = "giay-cau-long-yonex-shb-65z4-wide-2025";
+
+const EDITORIAL_CHAPTERS = [
   {
-    brand: "LI-NING",
-    name: "SHADOW 5",
-    desc: "Giày chạy bộ nam",
-    price: "2.590.000đ",
-    rating: 4,
-    reviews: 128,
-    img: shoeImg,
+    id: "chapter-hero",
+    align: "left",
+    vi: {
+      eyebrow: "YONEX SHB 65Z4 WIDE · 2025",
+      headline: ["BỨT PHÁ", "MỌI BƯỚC", "CHẠY."],
+      sub: "",
+    },
+    en: {
+      eyebrow: "YONEX SHB 65Z4 WIDE · 2025",
+      headline: ["GRAVITY’S", "WORST", "NIGHTMARE."],
+      sub: "",
+    },
   },
   {
-    brand: "YONEX",
-    name: "ASTROX 100 ZZ",
-    desc: "Vợt cầu lông",
-    price: "4.350.000đ",
-    rating: 4,
-    reviews: 96,
-    img: racketImg,
+    id: "chapter-sole",
+    align: "right",
+    vi: {
+      eyebrow: "02 · RADIAL BLADE SOLE",
+      headline: ["BÁM SÂN", "TUYỆT ĐỐI."],
+      sub: "Đế cao su vàng hổ phách Radial Blade tăng độ ma sát tức thì trong mọi pha xoay trở và đổi hướng gắt.",
+    },
+    en: {
+      eyebrow: "02 · RADIAL BLADE SOLE",
+      headline: ["BOLD", "TRACTION."],
+      sub: "Gum amber Radial Blade outsole locks onto court surfaces for razor-sharp cuts and explosive stops.",
+    },
   },
   {
-    brand: "NIKE",
-    name: "PRO DRI-FIT",
-    desc: "Áo thể thao nam",
-    price: "1.190.000đ",
-    rating: 4,
-    reviews: 75,
-    img: shirtImg,
+    id: "chapter-cushion",
+    align: "left",
+    vi: {
+      eyebrow: "03 · POWER CUSHION+",
+      headline: ["ÊM ÁI CẢ", "TRẬN ĐẤU."],
+      sub: "Lớp đệm Power Cushion+ hấp thụ chấn động khi tiếp đất và chuyển hóa thành sức bật tức thì.",
+    },
+    en: {
+      eyebrow: "03 · POWER CUSHION+",
+      headline: ["ALL-DAY", "COMFORT."],
+      sub: "Power Cushion+ shock absorption returns rebound energy on every jump smash and lunge.",
+    },
   },
   {
-    brand: "ADIDAS",
-    name: "Adizero Adios Pro 4",
-    desc: "Giày chạy bộ nam",
-    price: "5.333.000đ",
-    rating: 5,
-    reviews: 61,
-    img: shoe2Img,
+    id: "chapter-fit",
+    align: "right",
+    vi: {
+      eyebrow: "04 · TOE ASSIST SHAPE 4E",
+      headline: ["CHUẨN PHOM", "BẢN WIDE."],
+      sub: "Thiết kế mũi giày Wide giải phóng áp lực bàn chân bè, giữ gót chắc chắn từ sân tập đến giải đấu.",
+    },
+    en: {
+      eyebrow: "04 · TOE ASSIST SHAPE 4E",
+      headline: ["STAND OUT", "IN WIDE FIT."],
+      sub: "Wide 4E Toe Assist Shape relieves forefoot pressure while locking the heel counter steady.",
+    },
+  },
+  {
+    id: "chapter-finale",
+    align: "left",
+    isFinale: true,
+    vi: {
+      eyebrow: "YONEX SHB 65Z4 WIDE 2025",
+      headline: ["SỞ HỮU", "NGAY HÔM NAY."],
+      sub: "",
+    },
+    en: {
+      eyebrow: "YONEX SHB 65Z4 WIDE 2025",
+      headline: ["GRAB YOUR", "PAIR NOW."],
+      sub: "",
+    },
   },
 ];
 
-const courtCards = [
-  {
-    name: "Sân cầu lông",
-    status: "Còn trống",
-    time: "19:00 - 21:00 | 20/05/2025",
-    location: "Cụm sân B - Khu cầu lông",
-    price: "150.000đ/giờ",
-    img: badmintonImg,
-  },
-  {
-    name: "Sân tennis",
-    status: "Còn trống",
-    time: "18:00 - 20:00 | 20/05/2025",
-    location: "Cụm sân Khu A - Khu tennis",
-    price: "200.000đ/giờ",
-    img: tennisImg,
-  },
-  {
-    name: "Sân Pickleball",
-    status: "Còn trống",
-    time: "17:00 - 19:00 | 20/05/2025",
-    location: "Cụm sân D - Khu Pickleball",
-    price: "180.000đ/giờ",
-    img: pkImg,
-  },
-  {
-    name: "Quầy F&B",
-    status: "Đang phục vụ",
-    time: "06:00 - 22:00 | Cả tuần",
-    location: "Sảnh trung tâm",
-    price: "Từ 25.000đ/món",
-    img: fnbImg,
-  },
-];
-
-const features = [
-  { icon: Dumbbell, label: "Dụng cụ\nchính hãng" },
-  { icon: History, label: "Đặt sân\nnhanh chóng" },
-  { icon: LayoutGrid, label: "AI đề xuất\nthông minh" },
-  { icon: Trophy, label: "Quản lý IoT\nhiệu quả" },
-];
-
-const stats = [
-  { value: "100+", label: "Sản phẩm thể thao" },
-  { value: "25+", label: "Hệ thống sân bãi O2O" },
-  { value: "10k+", label: "Người dùng tin tưởng" },
-];
-
-/* ------------------------------------------------------------------ */
-/*  Ring: xếp children quanh 1 vòng tròn ảo trong không gian 3D        */
-/*  và cho cả vòng xoay đều bằng CSS animation                         */
-/* ------------------------------------------------------------------ */
-
-function Ring({ items, radius, duration, reverse, renderItem, cardWidth }) {
-  const angleStep = 360 / items.length;
-  // Kích thước vòng trụ sẽ lớn hơn quỹ đạo thẻ một chút để thẻ như nằm trên mặt trụ
-  const cylinderSize = radius * 2 + 20;
-
-  return (
-    <div className="ring-viewport">
-      {/* --- KHỐI HÌNH TRỤ ẢO (Tạo nắp trên, nắp dưới và thân kính) --- */}
-      <div className="cylinder-glass">
-        <div
-          className="cylinder-rim rim-top"
-          style={{ width: cylinderSize, height: cylinderSize }}
-        ></div>
-        <div
-          className="cylinder-rim rim-bottom"
-          style={{ width: cylinderSize, height: cylinderSize }}
-        ></div>
-        <div className="cylinder-body" style={{ width: cylinderSize }}></div>
-      </div>
-
-      {/* --- VÒNG XOAY THẺ SẢN PHẨM BÊN TRONG --- */}
-      <div
-        className="ring"
-        style={{
-          animation: `${reverse ? "spin-ccw" : "spin-cw"} ${duration}s linear infinite`,
-        }}
-      >
-        {items.map((item, i) => (
-          <div
-            key={i}
-            className="ring-card"
-            style={{
-              width: cardWidth,
-              transform: `translate(-50%, -50%) rotateY(${i * angleStep}deg) translateZ(${radius}px)`,
-            }}
-          >
-            {renderItem(item, i)}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+function formatVnd(amount) {
+  return `${new Intl.NumberFormat("vi-VN").format(Math.round(Number(amount) || 0))}đ`;
 }
-
-/* ------------------------------------------------------------------ */
-/*  Card renderers                                                     */
-/* ------------------------------------------------------------------ */
-
-function ProductCard({ brand, name, desc, price, rating, reviews, img }) {
-  return (
-    <div className="glass-card product-card">
-      <span className="brand-tag">{brand}</span>
-      <h4 className="product-name">{name}</h4>
-      <p className="product-desc">{desc}</p>
-      <div className="product-img">
-        <img
-          src={img}
-          alt={name}
-          onError={(e) => (e.currentTarget.style.opacity = 0)}
-        />
-      </div>
-      <div className="product-footer">
-        <span className="product-price">{price}</span>
-        <span className="product-rating">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Star
-              key={i}
-              size={12}
-              className={i < rating ? "star-filled" : "star-empty"}
-              fill={i < rating ? "currentColor" : "none"}
-            />
-          ))}
-          <span className="rating-count">({reviews})</span>
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function CourtCard({ name, status, time, location, price, img }) {
-  return (
-    <div
-      className="glass-card court-card"
-      style={
-        img
-          ? { backgroundImage: `url(${img})` }
-          : {
-              background:
-                "linear-gradient(160deg, #0d3350 0%, #0a2038 55%, #071427 100%)",
-            }
-      }
-    >
-      <div className="court-overlay">
-        <div className="court-header">
-          <span className="court-name">{name}</span>
-          {status && <span className="court-status">{status}</span>}
-        </div>
-        <div className="court-info">
-          <p className="court-time">{time}</p>
-          <p className="court-location">{location}</p>
-          <div className="court-footer">
-            <span className="court-price">{price}</span>
-            <Link className="court-btn" to="/courts">Đặt ngay</Link>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Page                                                                */
-/* ------------------------------------------------------------------ */
 
 export default function Home() {
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { theme } = useTheme();
+  const isLight = theme === "light";
+
+  const [language, setLanguage] = useState(() => getLanguage());
+  const isVi = language === "vi";
+
+  const [heroProduct, setHeroProduct] = useState({
+    product_name: "Giày cầu lông Yonex SHB 65Z4 Wide 2025",
+    product_slug: HERO_PRODUCT_SLUG,
+    base_price: 2565000,
+  });
+  const [courts, setCourts] = useState([]);
+  const [courtsLoading, setCourtsLoading] = useState(true);
+
+  const [activeChapter, setActiveChapter] = useState(0);
+  const [canvasActive, setCanvasActive] = useState(true);
+  const [canvasOpacity, setCanvasOpacity] = useState(1);
+  const [editorialOpacity, setEditorialOpacity] = useState(1);
+
+  const pageRef = useRef(null);
+  const storyTrackRef = useRef(null);
+  const lenisRef = useRef(null);
+  const scrollStateRef = useRef({ progress: 0, velocity: 0 });
+
   useEffect(() => {
-    document.title = "SportHub - Hệ sinh thái Thể thao O2O";
+    const syncLang = () => setLanguage(getLanguage());
+    window.addEventListener(LANGUAGE_EVENT, syncLang);
+    window.addEventListener("storage", syncLang);
+    return () => {
+      window.removeEventListener(LANGUAGE_EVENT, syncLang);
+      window.removeEventListener("storage", syncLang);
+    };
   }, []);
+
+  useEffect(() => {
+    document.title = isVi
+      ? "ZoSan | Yonex SHB 65Z4 Wide 2025 — Trải nghiệm 3D & Hệ sinh thái Thể thao O2O"
+      : "ZoSan | Yonex SHB 65Z4 Wide 2025 — 3D Showcase & O2O Sports Ecosystem";
+  }, [isVi]);
+
+  // Fetch real DB price for Yonex SHB 65Z4 Wide 2025 + live courts for Store below
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      fetch(`/api/products/${HERO_PRODUCT_SLUG}`, { headers: { Accept: "application/json" } })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+      fetch("/api/courts", { headers: { Accept: "application/json" } })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ]).then(([prodPayload, courtPayload]) => {
+      if (!alive) return;
+      const prod = prodPayload?.data?.product || prodPayload?.data || prodPayload?.product || null;
+      if (prod && (prod.product_name || prod.name)) {
+        setHeroProduct(prod);
+      }
+      const cList = Array.isArray(courtPayload?.data?.courts)
+        ? courtPayload.data.courts
+        : Array.isArray(courtPayload?.data)
+          ? courtPayload.data
+          : Array.isArray(courtPayload?.courts)
+            ? courtPayload.courts
+            : Array.isArray(courtPayload)
+              ? courtPayload
+              : [];
+      setCourts(cList);
+      setCourtsLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Lenis Smooth Scroll + GSAP ScrollTrigger driving 5-chapter macro-to-wide camera
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
+    const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    let lenis = null;
+    let rafCb = null;
+
+    if (!prefersReduced) {
+      lenis = new Lenis({
+        duration: 1.12,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+        touchMultiplier: 1.35,
+      });
+      lenisRef.current = lenis;
+
+      lenis.on("scroll", (e) => {
+        scrollStateRef.current.velocity = e.velocity || 0;
+        ScrollTrigger.update();
+      });
+
+      rafCb = (time) => {
+        lenis.raf(time * 1000);
+      };
+      gsap.ticker.add(rafCb);
+      gsap.ticker.lagSmoothing(0);
+    }
+
+    const ctx = gsap.context(() => {
+      const trackEl = storyTrackRef.current;
+      if (!trackEl) return;
+
+      let prevChapter = 0;
+      let prevActive = true;
+      let prevOpacityBucket = 100;
+      let prevEditorialBucket = 100;
+
+      ScrollTrigger.create({
+        trigger: trackEl,
+        start: "top top",
+        end: "bottom top",
+        scrub: true,
+        onUpdate: (self) => {
+          const p = self.progress;
+          // 500vh spacer track -> #home-commerce-stage enters bottom of viewport at EXACTLY p = 0.80 (400vh)!
+          // Map all 5 cinematic 3D chapters cleanly across p in [0.00 .. 0.76] so Chapter 5 shines BEFORE Ecommerce arrives.
+          const filmProgress = Math.min(1, p / 0.76);
+          scrollStateRef.current.progress = filmProgress;
+
+          // Fade editorial text & CTA buttons completely away RIGHT AS Ecommerce begins rising (p: 0.785 -> 0.82)
+          const edFade = p <= 0.785 ? 1 : Math.max(0, 1 - (p - 0.785) / 0.035);
+          const edBucket = Math.round(edFade * 20) * 5;
+          if (edBucket !== prevEditorialBucket) {
+            prevEditorialBucket = edBucket;
+            setEditorialOpacity(edBucket / 100);
+          }
+
+          const nextChapter =
+            p >= 0.82
+              ? 5
+              : filmProgress < 0.14
+                ? 0
+                : filmProgress < 0.38
+                  ? 1
+                  : filmProgress < 0.62
+                    ? 2
+                    : filmProgress < 0.84
+                      ? 3
+                      : 4;
+
+          if (nextChapter !== prevChapter) {
+            prevChapter = nextChapter;
+            setActiveChapter(nextChapter);
+          }
+
+          // Smoothly fade & pause WebGL as Ecommerce rises to fill the screen (p: 0.86 -> 0.98)
+          const fade = p <= 0.86 ? 1 : Math.max(0, 1 - (p - 0.86) / 0.12);
+          const opacityBucket = Math.round(fade * 20) * 5;
+          if (opacityBucket !== prevOpacityBucket) {
+            prevOpacityBucket = opacityBucket;
+            setCanvasOpacity(opacityBucket / 100);
+          }
+
+          const shouldBeActive = p < 0.99;
+          if (shouldBeActive !== prevActive) {
+            prevActive = shouldBeActive;
+            setCanvasActive(shouldBeActive);
+          }
+        },
+      });
+    }, pageRef);
+
+    return () => {
+      ctx.revert();
+      if (rafCb) gsap.ticker.remove(rafCb);
+      if (lenis) {
+        lenis.destroy();
+        lenisRef.current = null;
+      }
+    };
+  }, []);
+
+  const jumpToSection = useCallback((id) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(target, { offset: 0, duration: 1.15 });
+    } else {
+      target.scrollIntoView({ behavior: "smooth" });
+    }
+  }, []);
+
+  const livePrice = Number(
+    heroProduct?.sale_price > 0 && heroProduct.sale_price < heroProduct.base_price
+      ? heroProduct.sale_price
+      : heroProduct?.base_price ?? 2565000,
+  );
+
   return (
-    <main className="zosan-home">
+    <div
+      ref={pageRef}
+      className={`home-page jordan-page ${isLight ? "is-light" : "is-dark"}`}
+    >
+      <CinematicPreloader isVi={isVi} />
       <Header />
-      {/* ---------- Hero ---------- */}
-      <section className="zosan-hero">
-        <div className="hero-left">
-          <h1>
-            Kỷ nguyên mới
-            <br />
-            của thể thao
-          </h1>
-          <p className="hero-desc">
-            Mua sắm, đặt sân, kết nối và quản lý thông minh.
-          </p>
-          <div className="action-buttons">
-            <Link to="/products" className="btn-explore" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-              Khám phá ngay →
-            </Link>
-            <button
-              className="btn-login-hero"
-              onClick={() => setIsModalOpen(true)}
+
+      {/* Fixed Full-Bleed 3D Stage (Sunset Sky + Glowing 65Z4 + Real Yonex 65Z4 GLB + Glass Discs + Boulders) */}
+      <Suspense
+        fallback={
+          <div className={`jordan-stage-fixed ${isLight ? "is-light" : "is-dark"}`}>
+            <div className="jordan-stage-sky" />
+            <div className="jordan-stage-vignette" />
+          </div>
+        }
+      >
+        <Yonex65Stage
+          isLight={isLight}
+          scrollStateRef={scrollStateRef}
+          isActive={canvasActive}
+          canvasOpacity={canvasOpacity}
+        />
+      </Suspense>
+
+      {/* Fixed Editorial Story Overlay — Vanishes immediately as Ecommerce enters the viewport! */}
+      <div
+        className={`jordan-editorial-layer ${canvasActive && activeChapter <= 4 && editorialOpacity > 0 ? "is-visible" : "is-hidden"}`}
+        style={{
+          opacity: editorialOpacity,
+          transform: editorialOpacity < 1 ? `translateY(${Math.round((1 - editorialOpacity) * -28)}px)` : "translateY(0)",
+        }}
+        aria-live="polite"
+      >
+        {EDITORIAL_CHAPTERS.map((ch, idx) => {
+          const copy = isVi ? ch.vi : ch.en;
+          const isCurrent = activeChapter === idx;
+          return (
+            <div
+              key={ch.id}
+              className={`jordan-copy-block is-${ch.align} ${isCurrent ? "is-active" : ""}`}
             >
-              Đăng nhập
-            </button>
-          </div>
+              <span className="jordan-eyebrow">
+                {ch.isFinale ? `${copy.eyebrow} · ${formatVnd(livePrice)}` : copy.eyebrow}
+              </span>
 
-          <div className="feature-grid">
-            {features.map((f, i) => (
-              <div className="feature-item" key={i}>
-                <span className="feature-icon">
-                  <f.icon size={20} />
-                </span>
-                <span className="feature-label">
-                  {f.label.split("\n").map((line, j) => (
-                    <React.Fragment key={j}>
+              {idx === 0 ? (
+                <h1 className="jordan-display">
+                  {copy.headline.map((line) => (
+                    <span key={line} className="jordan-display-line">
                       {line}
-                      <br />
-                    </React.Fragment>
+                    </span>
                   ))}
-                </span>
-              </div>
-            ))}
-          </div>
+                </h1>
+              ) : (
+                <h2 className="jordan-display">
+                  {copy.headline.map((line) => (
+                    <span key={line} className="jordan-display-line">
+                      {line}
+                    </span>
+                  ))}
+                </h2>
+              )}
 
-          <div className="stats-row">
-            {stats.map((s, i) => (
-              <div className="stat-item" key={i}>
-                <span className="stat-value">{s.value}</span>
-                <span className="stat-label">{s.label}</span>
-              </div>
-            ))}
-          </div>
+              {copy.sub && <p className="jordan-serif-sub">{copy.sub}</p>}
+
+              {ch.isFinale && (
+                <div className="jordan-finale-actions">
+                  <MagneticWrap>
+                    <Link
+                      to={`/products/${heroProduct?.product_slug || HERO_PRODUCT_SLUG}`}
+                      className="jordan-buy-pill"
+                    >
+                      <ShoppingBag size={16} />
+                      <span>{isVi ? "Mua ngay" : "Buy Now"}</span>
+                      <ArrowUpRight size={16} />
+                    </Link>
+                  </MagneticWrap>
+                  <MagneticWrap>
+                    <Link to="/courts" className="jordan-sec-pill">
+                      <CalendarCheck2 size={15} />
+                      <span>{isVi ? "Đặt sân" : "Book Court"}</span>
+                    </Link>
+                  </MagneticWrap>
+                  <button
+                    type="button"
+                    className="jordan-store-link"
+                    onClick={() => jumpToSection("home-commerce-stage")}
+                  >
+                    <span>{isVi ? "Cửa hàng O2O" : "Full Store"}</span>
+                    <ArrowDown size={14} />
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {/* Minimal 5-Dot Chapter Indicator (bottom-center, super subtle) */}
+        <div className="jordan-chapter-dots" role="navigation" aria-label="3D Chapters">
+          {EDITORIAL_CHAPTERS.map((ch, idx) => (
+            <button
+              key={ch.id}
+              type="button"
+              className={`jordan-dot ${activeChapter === idx ? "is-active" : ""}`}
+              onClick={() => jumpToSection(ch.id)}
+              aria-label={`Chapter ${idx + 1}`}
+            />
+          ))}
+        </div>
+      </div>
+
+      <main className="home-main-content">
+        {/* 5 Clean Scroll Spacer Sections (500vh total — mirrors jordans.peachworlds.com) */}
+        <div ref={storyTrackRef} className="jordan-story-track">
+          {EDITORIAL_CHAPTERS.map((ch) => (
+            <section key={ch.id} id={ch.id} className="jordan-spacer-section" aria-hidden="true" />
+          ))}
         </div>
 
-        {/* ---------- Rotating cylinder rig ---------- */}
-        <div className="hero-rig">
-          <div className="rig-stack">
-            <div className="rig-ring-block">
-              <Ring
-                items={[...productCards, ...productCards]}
-                radius={240}
-                duration={40}
-                cardWidth={190}
-                renderItem={(item) => <ProductCard {...item} />}
-              />
-            </div>
-
-            <div className="rig-ring-block">
-              <Ring
-                items={[...courtCards, ...courtCards]}
-                radius={280} // Tăng bán kính lên để thẻ không bị chồng lên nhau
-                duration={50}
-                reverse
-                cardWidth={210}
-                cardHeight={230}
-                renderItem={(item) => <CourtCard {...item} />}
-              />
-            </div>
-            <div className="rig-base" />
-          </div>
+        {/* CHAPTER 06: FULL ZOSAN O2O E-COMMERCE ECOSYSTEM SHEET (0% WebGL GPU cost) */}
+        <div id="home-commerce-stage" className="flight-commerce-sheet">
+          <HomeEcommerceShowcase
+            language={language}
+            courts={courts}
+            courtsLoading={courtsLoading}
+          />
         </div>
-      </section>
-      <HomeEcommerceShowcase />
-      <section className="home-banner-section">
-        <img src={bannerImg} alt="SportHub Banner" className="home-banner-img" />
-      </section>
-      <AuthModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
-      <Footer />
+      </main>
+
+      <div className="flight-footer-wrap">
+        <Footer />
+      </div>
       <ChatBox />
-      {/* ---------- Keyframes ---------- */}
-      <style>{`
-        @keyframes spin-cw {
-          from { transform: rotateY(0deg); }
-          to   { transform: rotateY(360deg); }
-        }
-        @keyframes spin-ccw {
-          from { transform: rotateY(360deg); }
-          to   { transform: rotateY(0deg); }
-        }
-      `}</style>
-    </main>
+    </div>
   );
 }

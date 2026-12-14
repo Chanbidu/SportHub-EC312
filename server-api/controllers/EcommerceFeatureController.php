@@ -187,15 +187,30 @@ class EcommerceFeatureController
             $stmt->execute([$productId]);
             $reviews = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-            $dist = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
-            $sum = 0;
-            foreach ($reviews as $rev) {
-                $star = max(1, min(5, (int)$rev['rating']));
-                $dist[$star]++;
-                $sum += $star;
-            }
-            $count = count($reviews);
-            $avg = $count > 0 ? round($sum / $count, 2) : 0.0;
+            $aggStmt = $this->pdo->prepare("
+                SELECT
+                    COUNT(*) AS total_reviews,
+                    COALESCE(ROUND(AVG(rating), 2), 0) AS average_rating,
+                    SUM(CASE WHEN rating = 5 THEN 1 ELSE 0 END) AS star5,
+                    SUM(CASE WHEN rating = 4 THEN 1 ELSE 0 END) AS star4,
+                    SUM(CASE WHEN rating = 3 THEN 1 ELSE 0 END) AS star3,
+                    SUM(CASE WHEN rating = 2 THEN 1 ELSE 0 END) AS star2,
+                    SUM(CASE WHEN rating = 1 THEN 1 ELSE 0 END) AS star1
+                FROM product_reviews
+                WHERE product_id = ?
+                  AND review_status = 'approved'
+            ");
+            $aggStmt->execute([$productId]);
+            $agg = $aggStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+            $count = (int)($agg['total_reviews'] ?? 0);
+            $avg = $count > 0 ? (float)($agg['average_rating'] ?? 0) : 0.0;
+            $dist = [
+                5 => (int)($agg['star5'] ?? 0),
+                4 => (int)($agg['star4'] ?? 0),
+                3 => (int)($agg['star3'] ?? 0),
+                2 => (int)($agg['star2'] ?? 0),
+                1 => (int)($agg['star1'] ?? 0),
+            ];
 
             $this->send(200, true, 'Tải đánh giá thành công.', [
                 'summary' => [
@@ -236,14 +251,20 @@ class EcommerceFeatureController
         }
 
         try {
-            // Kiểm tra khách hàng đã từng mua sản phẩm này chưa
+            if (mb_strlen($content) > 2000) {
+                $this->send(400, false, 'Nội dung đánh giá tối đa 2000 ký tự.');
+            }
+
+            // Tìm đơn hàng đã mua sản phẩm này nhưng chưa được đánh giá
             $verifiedStmt = $this->pdo->prepare("
                 SELECT oi.order_item_id
                 FROM order_items oi
                 INNER JOIN orders o ON o.order_id = oi.order_id
+                LEFT JOIN product_reviews pr ON pr.order_item_id = oi.order_item_id
                 WHERE o.user_id = ?
                   AND oi.product_id = ?
-                  AND o.status IN ('confirmed', 'processing', 'packing', 'shipping', 'delivered', 'completed')
+                  AND o.status IN ('delivered', 'completed')
+                  AND pr.review_id IS NULL
                 ORDER BY oi.order_item_id DESC
                 LIMIT 1
             ");
@@ -251,6 +272,19 @@ class EcommerceFeatureController
             $orderItemId = $verifiedStmt->fetchColumn();
             $isVerified = $orderItemId ? 1 : 0;
 
+            if (!$orderItemId) {
+                $dupStmt = $this->pdo->prepare("
+                    SELECT review_id FROM product_reviews
+                    WHERE product_id = ? AND user_id = ?
+                    LIMIT 1
+                ");
+                $dupStmt->execute([$productId, $userId]);
+                if ($dupStmt->fetchColumn()) {
+                    $this->send(409, false, 'Bạn đã gửi đánh giá cho sản phẩm này rồi.');
+                }
+            }
+
+            $this->pdo->beginTransaction();
             $insertStmt = $this->pdo->prepare("
                 INSERT INTO product_reviews (
                     product_id, user_id, order_item_id, rating,
@@ -285,12 +319,16 @@ class EcommerceFeatureController
                 WHERE p.product_id = ?
             ");
             $aggStmt->execute([$productId]);
+            $this->pdo->commit();
 
             $this->send(201, true, 'Cảm ơn bạn đã gửi đánh giá!', [
                 'review_id'            => $reviewId,
                 'is_verified_purchase' => (bool)$isVerified,
             ]);
         } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             error_log('[ZoSan createProductReview] ' . $e->getMessage());
             $this->send(500, false, 'Không thể gửi đánh giá lúc này.');
         }
@@ -468,8 +506,12 @@ class EcommerceFeatureController
         if ($recipient === '' || $phone === '' || $line === '' || $province === '') {
             $this->send(400, false, 'Vui lòng điền đầy đủ họ tên, số điện thoại, địa chỉ và tỉnh/thành phố.');
         }
+        if (mb_strlen($recipient) > 150 || strlen($phone) > 20 || mb_strlen($line) > 255 || mb_strlen($province) > 100) {
+            $this->send(400, false, 'Thông tin địa chỉ vượt quá độ dài cho phép.');
+        }
 
         try {
+            $this->pdo->beginTransaction();
             if ($isDefault) {
                 $reset = $this->pdo->prepare('UPDATE user_addresses SET is_default = 0 WHERE user_id = ?');
                 $reset->execute([$userId]);
@@ -484,17 +526,22 @@ class EcommerceFeatureController
             ");
             $stmt->execute([
                 $userId, $recipient, $phone, $line,
-                $ward !== '' ? $ward : null,
-                $district !== '' ? $district : null,
+                $ward !== '' ? mb_substr($ward, 0, 100) : null,
+                $district !== '' ? mb_substr($district, 0, 100) : null,
                 $province,
-                $label !== '' ? $label : 'Nhà riêng',
+                $label !== '' ? mb_substr($label, 0, 50) : 'Nhà riêng',
                 $isDefault,
             ]);
+            $newId = (int)$this->pdo->lastInsertId();
+            $this->pdo->commit();
 
             $this->send(201, true, 'Đã lưu địa chỉ giao hàng.', [
-                'address_id' => (int)$this->pdo->lastInsertId(),
+                'address_id' => $newId,
             ]);
         } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             error_log('[ZoSan createAddress] ' . $e->getMessage());
             $this->send(500, false, 'Không thể lưu địa chỉ.');
         }
@@ -511,6 +558,9 @@ class EcommerceFeatureController
         try {
             $stmt = $this->pdo->prepare('DELETE FROM user_addresses WHERE address_id = ? AND user_id = ?');
             $stmt->execute([$addressId, $userId]);
+            if ($stmt->rowCount() === 0) {
+                $this->send(404, false, 'Không tìm thấy địa chỉ cần xóa.');
+            }
             $this->send(200, true, 'Đã xóa địa chỉ.');
         } catch (Throwable $e) {
             error_log('[ZoSan deleteAddress] ' . $e->getMessage());
@@ -546,13 +596,10 @@ class EcommerceFeatureController
             $stmt->execute([$orderNumber, $orderNumber]);
             $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if (!$order) {
-                $this->send(404, false, 'Không tìm thấy đơn hàng với mã này.');
-            }
-
             $storedPhone = preg_replace('/\D+/', '', (string)($order['shipping_phone'] ?? ''));
-            if ($storedPhone === '' || substr($storedPhone, -8) !== substr($phone, -8)) {
-                $this->send(404, false, 'Số điện thoại không khớp với mã đơn hàng.');
+            $cmpLen = min(8, strlen($storedPhone), strlen($phone));
+            if (!$order || $storedPhone === '' || $cmpLen < 6 || substr($storedPhone, -$cmpLen) !== substr($phone, -$cmpLen)) {
+                $this->send(404, false, 'Không tìm thấy đơn hàng khớp với mã đơn và số điện thoại đã nhập.');
             }
 
             // Lấy danh sách sản phẩm rút gọn
@@ -671,9 +718,15 @@ class EcommerceFeatureController
         if (mb_strlen($reasonDesc) < 10) {
             $this->send(400, false, 'Vui lòng mô tả lý do đổi trả/bảo hành tối thiểu 10 ký tự.');
         }
+        if (mb_strlen($reasonCode) > 100) {
+            $reasonCode = mb_substr($reasonCode, 0, 100);
+        }
+        if (mb_strlen($reasonDesc) > 2000) {
+            $this->send(400, false, 'Mô tả lý do tối đa 2000 ký tự.');
+        }
 
         try {
-            $check = $this->pdo->prepare('SELECT order_id, status FROM orders WHERE order_id = ? AND user_id = ? LIMIT 1');
+            $check = $this->pdo->prepare('SELECT order_id, status, payment_status FROM orders WHERE order_id = ? AND user_id = ? LIMIT 1');
             $check->execute([$orderId, $userId]);
             $order = $check->fetch(PDO::FETCH_ASSOC);
 
@@ -682,6 +735,19 @@ class EcommerceFeatureController
             }
             if (!in_array($order['status'], ['delivered', 'completed', 'shipping'], true)) {
                 $this->send(400, false, 'Chỉ hỗ trợ gửi yêu cầu đổi trả/bảo hành cho đơn đang giao hoặc đã nhận.');
+            }
+            if ($requestType === 'refund' && $order['payment_status'] !== 'paid') {
+                $this->send(400, false, 'Chỉ hỗ trợ yêu cầu hoàn tiền cho đơn hàng đã thanh toán.');
+            }
+
+            $dupStmt = $this->pdo->prepare("
+                SELECT return_request_id FROM return_requests
+                WHERE order_id = ? AND user_id = ? AND status IN ('pending', 'approved', 'received')
+                LIMIT 1
+            ");
+            $dupStmt->execute([$orderId, $userId]);
+            if ($dupStmt->fetchColumn()) {
+                $this->send(409, false, 'Đơn hàng này đã có yêu cầu đổi trả/bảo hành đang được xử lý.');
             }
 
             $stmt = $this->pdo->prepare("

@@ -369,7 +369,7 @@ export default function Footer() {
             <ul>
               <li>
                 <Link
-                  to="/about"
+                  to="/about#gioi-thieu"
                   state={{
                     tab: "gioi-thieu",
                   }}
@@ -380,7 +380,7 @@ export default function Footer() {
 
               <li>
                 <Link
-                  to="/about"
+                  to="/about#lien-he"
                   state={{
                     tab: "lien-he",
                   }}
@@ -391,7 +391,7 @@ export default function Footer() {
 
               <li>
                 <Link
-                  to="/about"
+                  to="/about#Size"
                   state={{
                     tab: "Size",
                   }}
@@ -402,7 +402,7 @@ export default function Footer() {
 
               <li>
                 <Link
-                  to="/about"
+                  to="/about#CSKH"
                   state={{
                     tab: "CSKH",
                   }}
@@ -434,7 +434,7 @@ export default function Footer() {
               </li>
 
               <li>
-                <Link to="/blog">{footer.links.blog}</Link>
+                <Link to="/community">{footer.links.blog}</Link>
               </li>
             </ul>
           </div>
@@ -449,7 +449,7 @@ export default function Footer() {
             <ul>
               <li>
                 <Link
-                  to="/about"
+                  to="/about#bao-mat"
                   state={{
                     tab: "bao-mat",
                   }}
@@ -460,7 +460,7 @@ export default function Footer() {
 
               <li>
                 <Link
-                  to="/about"
+                  to="/about#doi-tra"
                   state={{
                     tab: "doi-tra",
                   }}
@@ -471,7 +471,7 @@ export default function Footer() {
 
               <li>
                 <Link
-                  to="/about"
+                  to="/about#gia"
                   state={{
                     tab: "gia",
                   }}
@@ -482,7 +482,7 @@ export default function Footer() {
 
               <li>
                 <Link
-                  to="/about"
+                  to="/about#giao-hang"
                   state={{
                     tab: "giao-hang",
                   }}
@@ -493,7 +493,7 @@ export default function Footer() {
 
               <li>
                 <Link
-                  to="/about"
+                  to="/about#thanh-toan"
                   state={{
                     tab: "thanh-toan",
                   }}

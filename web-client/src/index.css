@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
+html,
 body {
-  background-color: #050B14; /* Màu nền tối tĩnh cho SportHub */
+  background-color: var(--theme-bg, #ffffff);
   margin: 0;
   padding: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 

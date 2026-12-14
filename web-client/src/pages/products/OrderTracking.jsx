@@ -192,7 +192,7 @@ export default function OrderTracking() {
             <Link to="/about?tab=CSKH" className="zosan-track-cskh-card">
               <Headphones size={22} />
               <div>
-                <strong>Tổng đài CSKH 1900 6868</strong>
+                <strong>Tổng đài CSKH 0945 669 525</strong>
                 <p>
                   <Phone size={12} style={{ verticalAlign: "middle" }} /> 08:00 – 22:00 hàng ngày · Hoặc bấm nút Hỗ trợ 24/7 góc phải.
                 </p>

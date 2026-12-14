@@ -29,6 +29,10 @@ export function setLanguage(language) {
     // Ignore storage error.
   }
 
+  if (typeof document !== "undefined" && document.documentElement) {
+    document.documentElement.lang = next;
+  }
+
   window.dispatchEvent(
     new CustomEvent(LANGUAGE_EVENT, {
       detail: next,

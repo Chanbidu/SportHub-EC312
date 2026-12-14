@@ -539,13 +539,15 @@ function handleRegister(): never
     }
 
     if (
-        strlen(
-            $data['password']
-        ) < 8
+        !is_string($data['password']) ||
+        !mb_check_encoding($data['password'], 'UTF-8') ||
+        mb_strlen($data['password'], 'UTF-8') < 8 ||
+        strlen($data['password']) > 72 ||
+        str_contains($data['password'], "\0")
     ) {
         sendJsonResponse(
             false,
-            'Mật khẩu phải có ít nhất 8 ký tự.',
+            'Mật khẩu phải có ít nhất 8 ký tự, tối đa 72 byte và không chứa ký tự rỗng.',
             [],
             400
         );
@@ -776,13 +778,13 @@ function handleRegister(): never
     }
 
     error_log(
-        'handleGoogleLogin: '
+        'handleRegister: '
             . $e->getMessage()
     );
 
     sendJsonResponse(
         false,
-        'Google Login error: ' . $e->getMessage(),
+        'Lỗi hệ thống khi đăng ký.',
         [],
         500
     );
@@ -854,22 +856,8 @@ function handleLogin(): never
         }
 
         /*
-         * Banned user.
-         */
-        if (
-            !empty($user['is_banned'])
-        ) {
-            sendJsonResponse(
-                false,
-                'Tài khoản của bạn đã bị khóa.',
-                [],
-                403
-            );
-        }
-
-        /*
-         * Google-only account may have
-         * password_hash = NULL.
+         * Verify password BEFORE checking banned status so unauthenticated
+         * callers cannot enumerate banned accounts.
          */
         if (
             empty($user['password_hash'])
@@ -884,6 +872,20 @@ function handleLogin(): never
                 'Email hoặc mật khẩu không đúng.',
                 [],
                 401
+            );
+        }
+
+        /*
+         * Banned user.
+         */
+        if (
+            !empty($user['is_banned'])
+        ) {
+            sendJsonResponse(
+                false,
+                'Tài khoản của bạn đã bị khóa.',
+                [],
+                403
             );
         }
 
@@ -939,13 +941,13 @@ function handleLogin(): never
     }
 
     error_log(
-        'handleGoogleLogin PDO: '
+        'handleLogin PDO: '
             . $e->getMessage()
     );
 
     sendJsonResponse(
         false,
-        'Google Login PDO error: ' . $e->getMessage(),
+        'Lỗi hệ thống khi đăng nhập.',
         [],
         500
     );
@@ -1096,10 +1098,7 @@ function handleGoogleLogin(): never
             );
 
         $emailVerified =
-            (bool)(
-                $payload['email_verified']
-                ?? false
-            );
+            ($payload['email_verified'] ?? false) === true;
 
         $givenName =
             trim(
@@ -1237,19 +1236,32 @@ function handleGoogleLogin(): never
                     );
                 }
 
+                if (
+                    !empty($userByEmail['google_id'])
+                    && (string)$userByEmail['google_id'] !== $googleId
+                ) {
+                    $conn->rollBack();
+
+                    sendJsonResponse(
+                        false,
+                        'Email này đã được liên kết với một tài khoản Google khác.',
+                        [],
+                        409
+                    );
+                }
+
                 /*
                  * Gắn Google vào account hiện tại.
-                 *
-                 * Chỉ cập nhật avatar nếu Google
-                 * có picture.
+                 * Giữ nguyên avatar tùy chỉnh nếu người dùng đã tải lên; xóa activation hash vì email Google đã xác thực.
                  */
                 $update =
     $conn->prepare(
-        'UPDATE users
+        "UPDATE users
          SET google_id = :google_id,
              auth_provider = :auth_provider,
-             avatar_url = COALESCE(NULLIF(:avatar_url, ""), avatar_url)
-         WHERE user_id = :user_id'
+             account_activation_hash = NULL,
+             avatar_url = COALESCE(NULLIF(avatar_url, ''), NULLIF(:avatar_url, ''))
+         WHERE user_id = :user_id"
     );
                 $update->execute(
                     [
@@ -1402,7 +1414,7 @@ function handleGoogleLogin(): never
 
     sendJsonResponse(
         false,
-        'Google Login PDO error: ' . $e->getMessage(),
+        'Lỗi hệ thống khi đăng nhập bằng Google.',
         [],
         500
     );
@@ -1426,7 +1438,7 @@ function handleGoogleLogin(): never
 
     sendJsonResponse(
         false,
-        'Google Login error: ' . $e->getMessage(),
+        'Lỗi hệ thống khi đăng nhập bằng Google.',
         [],
         500
     );

@@ -38,10 +38,10 @@ export default function CommunityMyPosts() {
       setRevision((value) => value + 1);
     }
 
-    window.addEventListener('SportHub:auth-change', onAuthChange);
+    window.addEventListener('zosan:auth-change', onAuthChange);
 
     return () => {
-      window.removeEventListener('SportHub:auth-change', onAuthChange);
+      window.removeEventListener('zosan:auth-change', onAuthChange);
     };
   }, []);
 
@@ -120,7 +120,7 @@ export default function CommunityMyPosts() {
 
   function login() {
     window.dispatchEvent(
-      new CustomEvent('SportHub:open-auth', {
+      new CustomEvent('zosan:open-auth', {
         detail: { mode: 'login' },
       })
     );

@@ -99,7 +99,7 @@ export default function SmartSupportDock({ onOpenChat, hasUnread }) {
             >
               <PhoneCall size={17} />
               <div>
-                <strong>Hotline CSKH: 1900 6868</strong>
+                <strong>Hotline CSKH: 0945 669 525</strong>
                 <small>Chính sách giao nhận, đổi trả &amp; hỗ trợ trực tiếp</small>
               </div>
             </Link>

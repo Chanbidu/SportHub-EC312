@@ -237,6 +237,9 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
 
 export default function CommunityFeed() {
   const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    document.title = 'Cộng đồng thể thao - SportHub';
+  }, []);
 
   const categoryId = searchParams.get('category_id') || '';
   const searchQuery = (searchParams.get('q') || '').trim();

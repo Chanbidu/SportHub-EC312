@@ -146,14 +146,16 @@ export default function AdminRoute({ children }) {
   const [errorMessage, setErrorMessage] = useState("");
   const requestRef = useRef(null);
 
-  const checkAdminAccess = useCallback(async () => {
+  const checkAdminAccess = useCallback(async ({ silent = false } = {}) => {
     // Khi đăng nhập/đăng xuất hoặc bấm thử lại, hủy request cũ để
     // phản hồi muộn không ghi đè kết quả mới.
     requestRef.current?.abort();
     const controller = new AbortController();
     requestRef.current = controller;
 
-    setAccess(ACCESS.CHECKING);
+    if (!silent) {
+      setAccess(ACCESS.CHECKING);
+    }
     setErrorMessage("");
 
     try {
@@ -200,8 +202,8 @@ export default function AdminRoute({ children }) {
     void checkAdminAccess();
 
     // Cập nhật quyền ngay sau khi Header/LoginModal phát sự kiện auth.
-    const handleAuthChange = () => void checkAdminAccess();
-    const handleFocus = () => void checkAdminAccess();
+    const handleAuthChange = () => void checkAdminAccess({ silent: false });
+    const handleFocus = () => void checkAdminAccess({ silent: true });
 
     window.addEventListener(AUTH_CHANGE_EVENT, handleAuthChange);
     // Khi quay lại tab, kiểm tra phiên mới thay vì dùng quyền cũ mãi.

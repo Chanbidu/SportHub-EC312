@@ -116,7 +116,7 @@ final class AccountService
             $a=$input['default_shipping_address'];$address=[];
             foreach(['address_line'=>255,'province'=>150,'ward'=>150,'district'=>150,'phone_number'=>20,'recipient_name'=>150] as $key=>$limit)$address[$key]=self::text($a[$key] ?? '',$limit,in_array($key,['address_line','province','phone_number'],true));
             if($address['recipient_name']==='')$address['recipient_name']=$first.' '.$last;
-            if(mb_strlen($address['recipient_name'])>150 || !preg_match('/^\+?[0-9 ()-]{8,20}$/D',$address['phone_number']))throw new AccountException('Tên người nhận hoặc số điện thoại không hợp lệ.',422,'Invalid recipient name or phone number.');
+            if(mb_strlen($address['recipient_name'])>150 || !preg_match('/^\+?[0-9 ()-]{8,20}$/D',$address['phone_number']) || strlen((string)preg_replace('/\D+/','',$address['phone_number']))<8)throw new AccountException('Tên người nhận hoặc số điện thoại không hợp lệ.',422,'Invalid recipient name or phone number.');
         }
         return $this->transaction(function()use($first,$last,$hasAddress,$address):array{
             $q=$this->pdo->prepare('UPDATE users SET first_name=?,last_name=? WHERE user_id=?');$q->execute([$first,$last,$this->userId]);
@@ -191,13 +191,23 @@ final class AccountService
     {
         $user=$this->user();$profile=[];foreach(['user_id','first_name','last_name','email','phone_number','role','auth_provider','avatar_url','loyalty_coin','membership_tier','created_at'] as $key)$profile[$key]=$user[$key] ?? null;
         $export=['export_version'=>'2.0','exported_at'=>date(DATE_ATOM),'profile'=>$profile,'settings'=>$this->settings()];
+        $hasPayMethod = false;
+        try {
+            $colCheck = $this->pdo->query("SHOW COLUMNS FROM booking_payments LIKE 'payment_method'");
+            $hasPayMethod = $colCheck && (bool)$colCheck->fetchColumn();
+        } catch (Throwable) {
+            $hasPayMethod = false;
+        }
+        $courtPaymentsSql = $hasPayMethod
+            ? 'SELECT p.payment_id,p.booking_id,p.payment_method,p.status,p.amount,p.paid_at,p.created_at FROM booking_payments p JOIN bookings b ON b.booking_id=p.booking_id WHERE b.user_id=?'
+            : "SELECT p.payment_id,p.booking_id,'bank_transfer' AS payment_method,p.status,p.amount,p.paid_at,p.created_at FROM booking_payments p JOIN bookings b ON b.booking_id=p.booking_id WHERE b.user_id=?";
         $queries=[
             'addresses'=>'SELECT * FROM user_addresses WHERE user_id=?',
             'orders'=>'SELECT * FROM orders WHERE user_id=?',
             'order_items'=>'SELECT i.* FROM order_items i JOIN orders o ON o.order_id=i.order_id WHERE o.user_id=?',
             'product_payments'=>'SELECT p.transaction_id,p.order_id,p.payment_method,p.amount,p.currency,p.status,p.paid_at,p.created_at FROM payment_transactions p JOIN orders o ON o.order_id=p.order_id WHERE o.user_id=?',
             'bookings'=>'SELECT booking_id,court_id,start_time,end_time,status,customer_name,customer_email,customer_phone,customer_note,created_at FROM bookings WHERE user_id=?',
-            'court_payments'=>'SELECT p.payment_id,p.booking_id,p.payment_method,p.status,p.amount,p.paid_at,p.created_at FROM booking_payments p JOIN bookings b ON b.booking_id=p.booking_id WHERE b.user_id=?',
+            'court_payments'=>$courtPaymentsSql,
             'activity'=>'SELECT activity_type,description,created_at FROM user_activity_logs WHERE user_id=?',
         ];
         foreach($queries as $key=>$sql){$q=$this->pdo->prepare($sql);$q->execute([$this->userId]);$export[$key]=$q->fetchAll(PDO::FETCH_ASSOC);}

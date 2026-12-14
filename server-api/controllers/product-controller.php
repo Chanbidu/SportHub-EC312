@@ -196,14 +196,11 @@ function zosan_get_pdo(): PDO
 
         return $connection;
     } catch (Throwable $e) {
+        error_log('ZoSan Product DB error: ' . $e->getMessage());
 
         zosan_json_error(
             'Không thể kết nối cơ sở dữ liệu.',
-            500,
-            [
-                'database_error' =>
-                $e->getMessage(),
-            ]
+            500
         );
     }
 }
@@ -480,10 +477,7 @@ function zosan_serialize_product(
         ? (float) $row['compare_at_price']
         : null;
 
-    $row['cost_price'] =
-        isset($row['cost_price'])
-        ? (float) $row['cost_price']
-        : null;
+    unset($row['cost_price']);
 
     $row['rating_average'] =
         isset($row['rating_average'])
@@ -678,12 +672,12 @@ function zosan_get_variants(
             pv.is_active,
 
             COALESCE(
-                SUM(vi.quantity),
+                SUM(CASE WHEN il.location_id IS NOT NULL THEN vi.quantity ELSE 0 END),
                 0
             ) AS total_stock,
 
             COALESCE(
-                SUM(vi.reserved_quantity),
+                SUM(CASE WHEN il.location_id IS NOT NULL THEN vi.reserved_quantity ELSE 0 END),
                 0
             ) AS total_reserved
 
@@ -692,8 +686,13 @@ function zosan_get_variants(
         LEFT JOIN variant_inventories vi
             ON vi.variant_id = pv.variant_id
 
+        LEFT JOIN inventory_locations il
+            ON il.location_id = vi.location_id
+            AND il.is_active = 1
+
         WHERE
             pv.product_id = :product_id
+            AND pv.is_active = 1
 
         GROUP BY
             pv.variant_id,
@@ -751,12 +750,7 @@ function zosan_get_variants(
             ? (float) $variant['compare_at_price']
             : null;
 
-        $variant['cost_price'] =
-            isset(
-                $variant['cost_price']
-            )
-            ? (float) $variant['cost_price']
-            : null;
+        unset($variant['cost_price']);
 
         $variant['reserved_quantity'] =
             (int)
@@ -1453,12 +1447,22 @@ function zosan_list_products(
             100000
         );
 
+    $cutout =
+        zosan_request_string(
+            'cutout'
+        );
+
+    $maxLimit =
+        ($cutout === '1' || $cutout === 'true')
+        ? 64
+        : 48;
+
     $limit =
         zosan_request_int(
             'limit',
             12,
             1,
-            48
+            $maxLimit
         );
 
     $offset =
@@ -1533,29 +1537,33 @@ function zosan_list_products(
     if (
         $search !== null
     ) {
+        $searchLike = '%' . $search . '%';
 
         $where[] = "
             (
-                p.product_name LIKE :search
+                p.product_name LIKE :search_name
                 OR
-                p.product_slug LIKE :search
+                p.product_slug LIKE :search_slug
                 OR
-                p.short_description LIKE :search
+                p.short_description LIKE :search_short
                 OR
-                b.brand_name LIKE :search
+                b.brand_name LIKE :search_brand
                 OR
-                c.category_name LIKE :search
+                c.category_name LIKE :search_cat
                 OR
-                pt.product_name LIKE :search
+                pt.product_name LIKE :search_tr_name
                 OR
-                pt.short_description LIKE :search
+                pt.short_description LIKE :search_tr_short
             )
         ";
 
-        $params[':search'] =
-            '%' .
-            $search .
-            '%';
+        $params[':search_name'] = $searchLike;
+        $params[':search_slug'] = $searchLike;
+        $params[':search_short'] = $searchLike;
+        $params[':search_brand'] = $searchLike;
+        $params[':search_cat'] = $searchLike;
+        $params[':search_tr_name'] = $searchLike;
+        $params[':search_tr_short'] = $searchLike;
     }
 
     /*
@@ -1607,14 +1615,14 @@ function zosan_list_products(
 
         $where[] = "
             (
-                b.brand_slug = :brand
+                b.brand_slug = :brand_slug
                 OR
-                b.brand_name = :brand
+                b.brand_name = :brand_name
             )
         ";
 
-        $params[':brand'] =
-            $brand;
+        $params[':brand_slug'] = $brand;
+        $params[':brand_name'] = $brand;
     }
 
     /*
@@ -1663,6 +1671,17 @@ function zosan_list_products(
     if ($minRating !== null && $minRating > 0) {
         $where[] = "p.rating_average >= :min_rating";
         $params[':min_rating'] = $minRating;
+    }
+
+    if ($cutout === '1' || $cutout === 'true') {
+        $where[] = "EXISTS (
+            SELECT 1
+            FROM product_images pi_cut
+            WHERE pi_cut.product_id = p.product_id
+              AND pi_cut.is_primary = 1
+              AND pi_cut.image_url LIKE '%/2.png'
+              AND pi_cut.image_url NOT LIKE '%bag1399%'
+        )";
     }
 
     /*

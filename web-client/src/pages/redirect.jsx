@@ -254,7 +254,7 @@ export default function RedirectPage() {
     } catch (error) {
       console.error("Reset password error:", error);
 
-      setStatus(STATUS.ERROR);
+      setStatus(STATUS.RESET_INPUT);
 
       setMessage(
         error instanceof Error ? error.message : "Không thể cập nhật mật khẩu.",
@@ -297,11 +297,11 @@ export default function RedirectPage() {
        * QUAN TRỌNG:
        * Chặn double request do React StrictMode.
        */
-      if (verifyStartedRef.current) {
+      if (verifyStartedRef.current === token) {
         return;
       }
 
-      verifyStartedRef.current = true;
+      verifyStartedRef.current = token;
 
       void handleVerifyEmail(token);
 

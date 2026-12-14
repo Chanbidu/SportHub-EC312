@@ -346,9 +346,12 @@ SportHub - User Dropdown
 
   max-width: calc(100vw - 24px);
 
+  max-height: calc(100vh - 96px);
+
   z-index: 3500;
 
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 
   background: var(--user-surface);
 

@@ -348,8 +348,9 @@ function CartItem({
           type="button"
           role="checkbox"
           aria-checked={selected}
+          disabled={!st.available}
           className={`zosan-cart-checkbox ${selected ? "is-checked" : ""}`}
-          onClick={() => onSelect(id)}
+          onClick={() => st.available && onSelect(id)}
         >
           {selected && <Check size={13} />}
         </button>
@@ -483,7 +484,15 @@ export default function Cart() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [authRequired, setAuthRequired] = useState(false);
-  const [selectedIds, setSelectedIds] = useState([]);
+  const [selectedIds, setSelectedIds] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SELECTED_KEY) || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+  const selectionInitializedRef = useRef(false);
   const [busyIds, setBusyIds] = useState([]);
   const [removingIds, setRemovingIds] = useState([]);
   const [message, setMessage] = useState("");
@@ -539,11 +548,19 @@ export default function Cart() {
         setCart(loaded);
         setItems(list);
         setSummary(summaryFrom(loaded, list));
-        setSelectedIds((cur) =>
-          cur.filter((id) =>
-            list.some((x) => String(itemId(x)) === String(id)),
-          ),
-        );
+        setSelectedIds((cur) => {
+          const validAvailable = list.filter((x) => statusOf(x, "vi").available);
+          const filtered = cur.filter((id) =>
+            validAvailable.some((x) => String(itemId(x)) === String(id)),
+          );
+          if (!selectionInitializedRef.current) {
+            selectionInitializedRef.current = true;
+            if (filtered.length === 0 && validAvailable.length > 0) {
+              return validAvailable.map((x) => itemId(x));
+            }
+          }
+          return filtered;
+        });
       } catch (e) {
         if (e?.name !== "AbortError") setError(e?.message || t.loadError);
       } finally {

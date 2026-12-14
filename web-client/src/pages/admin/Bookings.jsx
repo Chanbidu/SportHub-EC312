@@ -211,15 +211,16 @@ function BookingDetails({ bookingId, onClose, onUpdated }) {
           <section className="rounded-2xl border border-slate-200 p-4 sm:p-5">
             <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-900"><UserRound size={17} className="text-blue-700"/> {t("Khách đặt sân", "Booking customer")}</h3>
             <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-              <Info label={t("Họ tên", "Full name")}>{customer}</Info><Info label={t("Mã khách hàng", "Customer ID")}>#{detail.user_id}</Info>
-              <Info label="Email">{detail.email}</Info><Info label={t("Số điện thoại", "Phone number")}>{detail.phone_number || t("Chưa cung cấp", "Not provided")}</Info>
+              <Info label={t("Họ tên", "Full name")}>{detail.customer_name || customer}</Info><Info label={t("Mã khách hàng", "Customer ID")}>#{detail.user_id}</Info>
+              <Info label="Email">{detail.customer_email || detail.email}</Info><Info label={t("Số điện thoại", "Phone number")}>{detail.customer_phone || detail.phone_number || t("Chưa cung cấp", "Not provided")}</Info>
             </div>
           </section>
           <section className="rounded-2xl border border-slate-200 p-4 sm:p-5">
             <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-900"><Wallet size={17} className="text-blue-700"/> {t("Thông tin thanh toán gốc", "Original payment details")}</h3>
             <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-              <Info label={t("Số tiền", "Amount")}>{money(detail.amount)}</Info><Info label={t("Mã chuyển khoản", "Transfer reference")}>{detail.transfer_code}</Info>
-              <Info label={t("Mã giao dịch SePay", "SePay transaction ID")}>{detail.sepay_transaction_id}</Info><Info label={t("Ngày nhận tiền", "Payment received at")}>{displayDateTime(detail.paid_at)}</Info>
+              <Info label={t("Số tiền", "Amount")}>{money(detail.amount)}</Info><Info label={t("Phương thức", "Payment method")}>{detail.payment_method === "cash" ? t("Tiền mặt tại sân", "Cash at court") : detail.payment_method === "vnpay" ? "VNPay" : t("Chuyển khoản", "Bank transfer")}</Info>
+              <Info label={t("Mã chuyển khoản / VNPay", "Transfer / VNPay reference")}>{detail.vnp_txn_ref || detail.transfer_code}</Info><Info label={t("Mã giao dịch cổng TT", "Gateway transaction ID")}>{detail.vnp_transaction_no || detail.sepay_transaction_id}</Info>
+              <Info label={t("Ngày nhận tiền", "Payment received at")}>{displayDateTime(detail.paid_at)}</Info>
               <Info label={t("Email biên nhận", "Receipt email")}>{detail.email_status === "sent" ? t("Đã gửi", "Sent") : detail.email_status === "failed" ? t("Gửi lỗi", "Failed to send") : t("Chưa gửi", "Not sent")}</Info>
               <Info label={t("Hết hạn giữ chỗ", "Reservation expired")}>{displayDateTime(detail.expires_at)}</Info>
             </div>
@@ -325,21 +326,21 @@ export default function AdminBookings() {
         </div>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[970px] text-left text-sm">
+        <table className="w-full min-w-[860px] text-left text-sm">
           <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500"><tr>
-            <th className="px-4 py-3">{t("Mã booking", "Booking ID")}</th><th className="px-4 py-3">{t("Sân / địa điểm", "Court / location")}</th><th className="px-4 py-3">{t("Khách hàng", "Customer")}</th><th className="px-4 py-3">{t("Ngày & giờ", "Date & time")}</th><th className="px-4 py-3">{t("Trạng thái", "Status")}</th><th className="px-4 py-3">{t("Thanh toán", "Payment")}</th><th className="px-4 py-3 text-right">{t("Chi tiết", "Details")}</th>
+            <th className="px-3 py-3 whitespace-nowrap">{t("Mã booking", "Booking ID")}</th><th className="px-3 py-3">{t("Sân / địa điểm", "Court / location")}</th><th className="px-3 py-3">{t("Khách hàng", "Customer")}</th><th className="px-3 py-3 whitespace-nowrap">{t("Ngày & giờ", "Date & time")}</th><th className="px-3 py-3 whitespace-nowrap">{t("Trạng thái", "Status")}</th><th className="px-3 py-3 whitespace-nowrap">{t("Thanh toán", "Payment")}</th><th className="px-3 py-3 text-right whitespace-nowrap">{t("Chi tiết", "Details")}</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100">
-            {loading ? Array.from({ length: 5 }, (_, i) => <tr key={i}>{Array.from({ length: 7 }, (_, j) => <td key={j} className="px-4 py-5"><div className="h-3 animate-pulse rounded-full bg-slate-100"/></td>)}</tr>) : (data.bookings || []).length === 0 ? <tr><td colSpan={7} className="px-6 py-16 text-center"><CalendarDays size={34} className="mx-auto mb-3 text-slate-300"/><p className="font-semibold text-slate-700">{t("Không có booking phù hợp", "No matching bookings")}</p><p className="mt-1 text-xs text-slate-400">{t("Thử thay đổi bộ lọc hoặc chọn ngày khác.", "Try changing the filters or selecting another date.")}</p></td></tr> : (data.bookings || []).map((item) => {
+            {loading ? Array.from({ length: 5 }, (_, i) => <tr key={i}>{Array.from({ length: 7 }, (_, j) => <td key={j} className="px-3 py-5"><div className="h-3 animate-pulse rounded-full bg-slate-100"/></td>)}</tr>) : (data.bookings || []).length === 0 ? <tr><td colSpan={7} className="px-6 py-16 text-center"><CalendarDays size={34} className="mx-auto mb-3 text-slate-300"/><p className="font-semibold text-slate-700">{t("Không có booking phù hợp", "No matching bookings")}</p><p className="mt-1 text-xs text-slate-400">{t("Thử thay đổi bộ lọc hoặc chọn ngày khác.", "Try changing the filters or selecting another date.")}</p></td></tr> : (data.bookings || []).map((item) => {
               const customer = [item.first_name, item.last_name].filter(Boolean).join(" ").trim() || item.email || t("Thành viên", "Member");
               return <tr key={item.booking_id} className="align-middle transition-colors hover:bg-slate-50/70">
-                <td className="px-4 py-4"><strong className="text-[13px] text-blue-800">#{item.booking_id}</strong><div className="mt-1 text-[11px] text-slate-400">{displayDateTime(item.created_at)}</div></td>
-                <td className="max-w-60 px-4 py-4"><div className="line-clamp-2 font-semibold text-slate-900">{item.court_name}</div><div className="mt-1 flex items-center gap-1 text-xs text-slate-500"><MapPin size={12}/>{[item.district, item.province].filter(Boolean).join(", ") || item.address_line || "—"}</div></td>
-                <td className="px-4 py-4"><div className="max-w-44 truncate font-medium text-slate-800" title={customer}>{customer}</div><div className="mt-1 max-w-44 truncate text-xs text-slate-500" title={item.email}>{item.email}</div></td>
-                <td className="px-4 py-4"><span className="font-semibold text-slate-800">{displayDate(item.start_time)}</span><div className="mt-1 text-xs text-slate-500">{displayHour(item.start_time)} – {displayHour(item.end_time)}</div></td>
-                <td className="px-4 py-4"><StatusPill value={item.display_status || item.status}/></td>
-                <td className="px-4 py-4"><StatusPill payment value={item.payment_status}/><div className="mt-1.5 text-xs font-semibold text-slate-800">{money(item.amount)}</div></td>
-                <td className="px-4 py-4 text-right"><button type="button" onClick={() => setSelectedId(item.booking_id)} className="inline-flex items-center gap-1.5 rounded-lg border border-blue-100 px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-50"><Eye size={14}/> {t("Xem", "View")}</button></td>
+                <td className="px-3 py-4 whitespace-nowrap"><strong className="text-[13px] text-blue-800">#{item.booking_id}</strong><div className="mt-1 text-[11px] text-slate-400">{displayDateTime(item.created_at)}</div></td>
+                <td className="max-w-52 px-3 py-4"><div className="line-clamp-2 font-semibold text-slate-900">{item.court_name}</div><div className="mt-1 flex items-center gap-1 text-xs text-slate-500"><MapPin size={12}/>{[item.district, item.province].filter(Boolean).join(", ") || item.address_line || "—"}</div></td>
+                <td className="px-3 py-4"><div className="max-w-40 truncate font-medium text-slate-800" title={customer}>{customer}</div><div className="mt-1 max-w-40 truncate text-xs text-slate-500" title={item.email}>{item.email}</div></td>
+                <td className="px-3 py-4 whitespace-nowrap"><span className="font-semibold text-slate-800">{displayDate(item.start_time)}</span><div className="mt-1 text-xs text-slate-500">{displayHour(item.start_time)} – {displayHour(item.end_time)}</div></td>
+                <td className="px-3 py-4 whitespace-nowrap"><StatusPill value={item.display_status || item.status}/></td>
+                <td className="px-3 py-4 whitespace-nowrap"><StatusPill payment value={item.payment_status}/><div className="mt-1.5 text-xs font-semibold text-slate-800">{money(item.amount)}</div></td>
+                <td className="px-3 py-4 text-right whitespace-nowrap"><button type="button" onClick={() => setSelectedId(item.booking_id)} className="inline-flex items-center gap-1.5 rounded-lg border border-blue-100 px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-50"><Eye size={14}/> {t("Xem", "View")}</button></td>
               </tr>;
             })}
           </tbody>

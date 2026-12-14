@@ -311,6 +311,10 @@ final class AdminCustomerController
             $stmt->bindValue(':banned_reason', $ban ? $reason : null, $ban ? PDO::PARAM_STR : PDO::PARAM_NULL);
             $stmt->bindValue(':id', $id, PDO::PARAM_INT);
             $stmt->execute();
+            if ($ban) {
+                $revoke = $this->db->prepare('UPDATE user_sessions SET revoked_at = NOW() WHERE user_id = :id AND revoked_at IS NULL');
+                $revoke->execute(['id' => $id]);
+            }
             $this->db->commit();
             $operator = (int) ($_SESSION['user_id'] ?? 0);
             error_log('SportHub admin customer status: operator=' . $operator . ' target=' . $id . ' banned=' . ($ban ? '1' : '0'));

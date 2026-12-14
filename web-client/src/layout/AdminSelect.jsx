@@ -124,9 +124,11 @@ export default function AdminSelect({ children, value, defaultValue, onChange, n
   };
   const choose = option => {
     if (!option || option.disabled) return;
-    if (value === undefined) setInternalValue(option.value);
-    setInvalid(false);
-    onChange?.({ target: { value: option.value, name }, currentTarget: { value: option.value, name } });
+    if (option.value !== realValue) {
+      if (value === undefined) setInternalValue(option.value);
+      setInvalid(false);
+      onChange?.({ target: { value: option.value, name }, currentTarget: { value: option.value, name } });
+    }
     setOpen(false);
     triggerRef.current?.focus();
   };

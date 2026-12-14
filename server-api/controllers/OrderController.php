@@ -68,6 +68,7 @@ function resolveOrderId(?int $explicitId = null): ?int {
  * POST /api/orders
  */
 function placeOrder(): void {
+    date_default_timezone_set('Asia/Ho_Chi_Minh');
     $userId = getAuthUserId();
     if (!$userId) {
         orderCheckoutResponse($pdo ?? null, false, 'Vui lòng đăng nhập để đặt hàng', null, 401);
@@ -141,8 +142,9 @@ function placeOrder(): void {
        4. SHIPPING INFORMATION
        ======================================================== */
 
-    $addressId = isset($data['address_id'])
-        ? (int)$data['address_id']
+    $rawAddressId = $data['address_id'] ?? null;
+    $addressId = ($rawAddressId !== null && $rawAddressId !== '' && (int)$rawAddressId > 0)
+        ? (int)$rawAddressId
         : null;
 
     $recipientName = trim(
@@ -299,6 +301,7 @@ function placeOrder(): void {
 
             WHERE ci.cart_id = ?
               AND ci.cart_item_id IN ($placeholders)
+              AND p.deleted_at IS NULL
             ORDER BY ci.variant_id, ci.cart_item_id
             FOR UPDATE
         ";
@@ -442,9 +445,27 @@ function placeOrder(): void {
                 }
             }
 
+            // Scope coupon to specific products if coupon_products has rows for this coupon.
+            $eligibleSubtotal = $subtotal;
+            $stmtCouponProducts = $pdo->prepare('SELECT product_id FROM coupon_products WHERE coupon_id = ?');
+            $stmtCouponProducts->execute([$coupon['coupon_id']]);
+            $allowedProductIds = array_map('intval', $stmtCouponProducts->fetchAll(PDO::FETCH_COLUMN));
+            if (!empty($allowedProductIds)) {
+                $eligibleSubtotal = 0.0;
+                foreach ($cartItems as $item) {
+                    if (in_array((int)$item['product_id'], $allowedProductIds, true)) {
+                        $itemPrice = (float)(($item['variant_price'] !== null && (float)$item['variant_price'] > 0) ? $item['variant_price'] : $item['base_price']);
+                        $eligibleSubtotal += $itemPrice * (int)$item['quantity'];
+                    }
+                }
+                if ($eligibleSubtotal <= 0) {
+                    orderCheckoutResponse($pdo, false, 'Mã giảm giá này không áp dụng cho các sản phẩm bạn đã chọn.', null, 400);
+                }
+            }
+
             if ($coupon['discount_type'] === 'percentage') {
                 $discountAmount =
-                    $subtotal * (
+                    $eligibleSubtotal * (
                         (float)$coupon['discount_value'] / 100
                     );
 
@@ -460,8 +481,8 @@ function placeOrder(): void {
                     (float)$coupon['discount_value'];
             }
 
-            if ($discountAmount > $subtotal) {
-                $discountAmount = $subtotal;
+            if ($discountAmount > $eligibleSubtotal) {
+                $discountAmount = $eligibleSubtotal;
             }
         }
 
@@ -475,10 +496,21 @@ function placeOrder(): void {
                 $stmtShip = $pdo->prepare('SELECT * FROM shipping_methods WHERE shipping_method_id = ? AND is_active = 1 LIMIT 1');
                 $stmtShip->execute([$shippingMethodId]);
             } else {
-                $stmtShip = $pdo->prepare('SELECT * FROM shipping_methods WHERE method_code = ? AND is_active = 1 LIMIT 1');
+                $stmtShip = $pdo->prepare('SELECT * FROM shipping_methods WHERE LOWER(method_code) = ? AND is_active = 1 LIMIT 1');
                 $stmtShip->execute([$shippingMethodCode]);
             }
             $selectedShippingMethod = $stmtShip->fetch(PDO::FETCH_ASSOC) ?: null;
+        }
+
+        // Never grant free delivery if client omitted or passed an unknown shipping method.
+        if (!$selectedShippingMethod && $shippingMethodCode !== 'store_pickup') {
+            $stmtDefaultShip = $pdo->query("
+                SELECT * FROM shipping_methods
+                WHERE is_active = 1
+                ORDER BY (LOWER(method_code) = 'standard') DESC, (LOWER(method_code) <> 'store_pickup') DESC, shipping_method_id ASC
+                LIMIT 1
+            ");
+            $selectedShippingMethod = $stmtDefaultShip ? ($stmtDefaultShip->fetch(PDO::FETCH_ASSOC) ?: null) : null;
         }
 
         if ($selectedShippingMethod) {
@@ -491,13 +523,13 @@ function placeOrder(): void {
             } else {
                 $shippingFee = max(0.0, $baseFee);
             }
-        } elseif ($shippingMethodCode !== '' && $shippingMethodCode !== 'store_pickup') {
+        } elseif ($shippingMethodCode !== 'store_pickup') {
             $fallbackFees = [
                 'standard'    => $subtotal >= 1000000.0 ? 0.0 : 30000.0,
                 'express_24h' => 45000.0,
                 'instant_2h'  => 65000.0,
             ];
-            $shippingFee = $fallbackFees[$shippingMethodCode] ?? 0.0;
+            $shippingFee = $fallbackFees[$shippingMethodCode] ?? ($subtotal >= 1000000.0 ? 0.0 : 30000.0);
         }
 
         $totalAmount = max(
@@ -680,6 +712,9 @@ function placeOrder(): void {
                 $itemSubtotal,
                 $itemSubtotal
             ]);
+
+            $stmtPurchaseCount = $pdo->prepare("UPDATE products SET purchase_count = purchase_count + ? WHERE product_id = ?");
+            $stmtPurchaseCount->execute([$qty, (int)$item['product_id']]);
 
             $orderItemsData[] = [
                 'product_id' => $item['product_id'],
@@ -939,7 +974,19 @@ function placeOrder(): void {
                 $shipMethodRow = $fallbackMethodStmt ? ($fallbackMethodStmt->fetch(PDO::FETCH_ASSOC) ?: null) : null;
             }
             if ($shipMethodRow && !empty($shipMethodRow['shipping_method_id'])) {
-                $trackingNumber = 'ZSN-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+                $stmtCheckTrack = $pdo->prepare("SELECT 1 FROM shipments WHERE tracking_number = ? LIMIT 1");
+                $trackingNumber = null;
+                for ($attempt = 0; $attempt < 5; $attempt++) {
+                    $candidate = 'ZSN-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(4)));
+                    $stmtCheckTrack->execute([$candidate]);
+                    if (!$stmtCheckTrack->fetchColumn()) {
+                        $trackingNumber = $candidate;
+                        break;
+                    }
+                }
+                if ($trackingNumber === null) {
+                    $trackingNumber = 'ZSN-' . date('Ymd') . '-' . $orderId . '-' . strtoupper(bin2hex(random_bytes(3)));
+                }
                 $carrierName = (string)($shipMethodRow['provider_name'] ?: $shipMethodRow['method_name'] ?: 'ZoSan Logistics');
                 $stmtCreateShip = $pdo->prepare("
                     INSERT INTO shipments (order_id, shipping_method_id, tracking_number, carrier_name, shipping_fee, status)
@@ -1029,7 +1076,7 @@ function getOrders(): void {
     }
     
     $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
-    $limit = isset($_GET['limit']) ? max(1, (int)$_GET['limit']) : 10;
+    $limit = isset($_GET['limit']) ? min(50, max(1, (int)$_GET['limit'])) : 10;
     $status = trim($_GET['status'] ?? '');
     
     $offset = ($page - 1) * $limit;
@@ -1324,11 +1371,16 @@ function cancelOrder(?int $orderId = null): void {
             ]);
         }
 
-        // Cập nhật trạng thái hủy
+        // Cập nhật trạng thái hủy đơn, giao dịch pending và vận đơn pending
         $stmtUpdate = $pdo->prepare("UPDATE orders SET status = 'cancelled', cancelled_at = NOW() WHERE order_id = ?");
         $stmtUpdate->execute([$resolvedId]);
+
+        $pdo->prepare("UPDATE payment_transactions SET status = 'cancelled' WHERE order_id = ? AND status = 'pending'")
+            ->execute([$resolvedId]);
+        $pdo->prepare("UPDATE shipments SET status = 'cancelled' WHERE order_id = ? AND status = 'pending'")
+            ->execute([$resolvedId]);
         
-        // Hoàn lại lượt dùng coupon nếu có
+        // Hoàn lại lượt dùng coupon nếu thực sự xóa được usage record
         if (!empty($order['coupon_code'])) {
             $stmtCoupon = $pdo->prepare("SELECT coupon_id FROM coupons WHERE code = ?");
             $stmtCoupon->execute([$order['coupon_code']]);
@@ -1337,9 +1389,11 @@ function cancelOrder(?int $orderId = null): void {
             if ($couponId) {
                 $stmtDelUsage = $pdo->prepare("DELETE FROM order_coupon_usages WHERE coupon_id = ? AND order_id = ?");
                 $stmtDelUsage->execute([$couponId, $resolvedId]);
-                
-                $stmtDecCoupon = $pdo->prepare("UPDATE coupons SET used_count = GREATEST(0, used_count - 1) WHERE coupon_id = ?");
-                $stmtDecCoupon->execute([$couponId]);
+
+                if ($stmtDelUsage->rowCount() > 0) {
+                    $stmtDecCoupon = $pdo->prepare("UPDATE coupons SET used_count = GREATEST(0, used_count - 1) WHERE coupon_id = ?");
+                    $stmtDecCoupon->execute([$couponId]);
+                }
             }
         }
         
@@ -1351,7 +1405,8 @@ function cancelOrder(?int $orderId = null): void {
         if (isset($pdo) && $pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        jsonResponse(false, 'Lỗi cơ sở dữ liệu: ' . $e->getMessage(), null, 500);
+        error_log('[ZoSan cancelOrder] ' . $e->getMessage());
+        jsonResponse(false, 'Không thể hủy đơn hàng lúc này.', null, 500);
     }
 }
 
@@ -1360,6 +1415,7 @@ function cancelOrder(?int $orderId = null): void {
  * POST /api/coupons/validate
  */
 function validateCoupon(): void {
+    date_default_timezone_set('Asia/Ho_Chi_Minh');
     $input = file_get_contents('php://input');
     $data = json_decode($input, true);
     
@@ -1373,6 +1429,7 @@ function validateCoupon(): void {
     try {
         $db = new Database();
         $pdo = $db->getConnection();
+        $pdo->exec("SET time_zone = '+07:00'");
         
         $stmtCoupon = $pdo->prepare("SELECT * FROM coupons WHERE code = ? AND is_active = 1 LIMIT 1");
         $stmtCoupon->execute([$couponCode]);
@@ -1395,6 +1452,14 @@ function validateCoupon(): void {
         }
         if ($coupon['usage_limit'] !== null && (int)$coupon['used_count'] >= (int)$coupon['usage_limit']) {
             jsonResponse(false, 'Mã giảm giá đã hết lượt sử dụng', null, 400);
+        }
+        $userId = getAuthUserId();
+        if ($userId && $coupon['usage_limit_per_user'] !== null) {
+            $stmtUserUsage = $pdo->prepare('SELECT COUNT(*) FROM order_coupon_usages WHERE coupon_id = ? AND user_id = ?');
+            $stmtUserUsage->execute([$coupon['coupon_id'], $userId]);
+            if ((int)$stmtUserUsage->fetchColumn() >= (int)$coupon['usage_limit_per_user']) {
+                jsonResponse(false, 'Bạn đã dùng hết lượt của mã giảm giá này.', null, 400);
+            }
         }
         
         // Tính tiền giảm
@@ -1421,8 +1486,9 @@ function validateCoupon(): void {
             'description'     => $coupon['description']
         ]);
         
-    } catch (PDOException $e) {
-        jsonResponse(false, 'Lỗi cơ sở dữ liệu: ' . $e->getMessage(), null, 500);
+    } catch (Throwable $e) {
+        error_log('[ZoSan validateCoupon] ' . $e->getMessage());
+        jsonResponse(false, 'Không thể kiểm tra mã giảm giá lúc này.', null, 500);
     }
 }
 

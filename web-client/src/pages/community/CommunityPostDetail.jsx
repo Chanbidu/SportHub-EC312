@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import DOMPurify from 'dompurify';
 
 import Header from '../components/header.jsx';
+import Footer from '../components/footer.jsx';
 import CommunityInteractions from './CommunityInteractions.jsx';
 
 import {
@@ -36,6 +37,9 @@ function PostContent({ id }) {
 
         if (!controller.signal.aborted) {
           setPost(result.data);
+          if (result.data?.title) {
+            document.title = `${result.data.title} - Cộng đồng SportHub`;
+          }
         }
       } catch (err) {
         if (!controller.signal.aborted) {
@@ -160,6 +164,8 @@ export default function CommunityPostDetail() {
           <PostContent key={id} id={id} />
         </div>
       </main>
+
+      <Footer />
     </>
   );
 }

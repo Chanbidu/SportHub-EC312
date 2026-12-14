@@ -3,15 +3,16 @@
 declare(strict_types=1);
 
 /**
- * SportHub Admin Orders API - Giai doan 2.
+ * SportHub Admin Orders API.
  *
  * GET   /api/admin/orders
  * GET   /api/admin/orders/csrf
  * GET   /api/admin/orders/{identifier}
  * PATCH /api/admin/orders/{identifier}/status
+ * POST  /api/admin/orders/{identifier}/confirm-payment
  *
- * KHONG ho tro cap nhat payment_status, refund, cancel tai day:
- * cac nghiep vu do lien quan den payment_transactions, ton kho, coupon.
+ * Cập nhật trạng thái đơn hàng tách riêng với xác nhận thanh toán thủ công
+ * (COD / VietQR / chuyển khoản) để bảo đảm tính toàn vẹn dữ liệu giao dịch.
  */
 final class AdminOrderController
 {
@@ -47,10 +48,54 @@ final class AdminOrderController
         return $pdo;
     }
 
-    private function authorize(): void
+    private const MANUAL_PAYMENT_METHODS = ['cod', 'bank_transfer', 'vietqr', 'qr'];
+
+    private function authorize(): array
     {
         require_once __DIR__ . '/../middleware/auth.php';
-        requireAdmin();
+        return requireAdmin();
+    }
+
+    private function normalizePaymentMethod(?string $method): string
+    {
+        $normalized = strtolower(trim((string)$method));
+        return $normalized === 'qr' ? 'vietqr' : $normalized;
+    }
+
+    private function canConfirmPayment(array $order): bool
+    {
+        if ((string)($order['order_type'] ?? '') !== 'product') {
+            return false;
+        }
+        if (in_array((string)($order['status'] ?? ''), ['cancelled', 'refunded', 'failed'], true)) {
+            return false;
+        }
+        if (!in_array((string)($order['payment_status'] ?? ''), ['unpaid', 'pending'], true)) {
+            return false;
+        }
+        $method = $this->normalizePaymentMethod($order['payment_method'] ?? null);
+        return in_array($method, ['cod', 'bank_transfer', 'vietqr'], true);
+    }
+
+    private function paymentBlockReason(array $order): ?string
+    {
+        if ((string)($order['order_type'] ?? '') !== 'product') {
+            return null;
+        }
+        $status = (string)($order['status'] ?? '');
+        $payment = (string)($order['payment_status'] ?? '');
+        $method = $this->normalizePaymentMethod($order['payment_method'] ?? null);
+        $next = self::NEXT_STATUS[$status] ?? null;
+        if ($next === null || !in_array($payment, ['unpaid', 'pending'], true)) {
+            return null;
+        }
+        if ($next === 'shipping' && $method !== 'cod') {
+            return 'prepaid_shipping_requires_payment';
+        }
+        if ($next === 'completed') {
+            return 'completion_requires_payment';
+        }
+        return null;
     }
 
     private function send(int $status, bool $success, string $message, array $data = []): never
@@ -231,14 +276,26 @@ final class AdminOrderController
             $itemsStmt = $pdo->prepare('SELECT order_item_id, product_name, variant_name, sku, image_url, '
                 . 'quantity, unit_price, discount_amount, total_amount FROM order_items WHERE order_id = ? ORDER BY order_item_id');
             $itemsStmt->execute([$id]);
-            $transactionsStmt = $pdo->prepare('SELECT transaction_id, payment_method, amount, status, paid_at, created_at '
+            $transactionsStmt = $pdo->prepare('SELECT transaction_id, transaction_code, payment_method, amount, status, notes, paid_at, created_at '
                 . 'FROM payment_transactions WHERE order_id = ? ORDER BY transaction_id DESC');
             $transactionsStmt->execute([$id]);
+            $returnRequests = [];
+            try {
+                $retStmt = $pdo->prepare('SELECT return_request_id, request_type, reason_code, reason_description, status, refund_amount, requested_at, processed_at, admin_note '
+                    . 'FROM return_requests WHERE order_id = ? ORDER BY requested_at DESC, return_request_id DESC');
+                $retStmt->execute([$id]);
+                $returnRequests = $retStmt->fetchAll(PDO::FETCH_ASSOC);
+            } catch (Throwable $retErr) {
+                error_log('AdminOrderController::show returns ' . $retErr->getMessage());
+            }
             $this->send(200, true, 'Lấy chi tiết đơn hàng thành công.', [
                 'order' => $order,
                 'items' => $itemsStmt->fetchAll(PDO::FETCH_ASSOC),
                 'transactions' => $transactionsStmt->fetchAll(PDO::FETCH_ASSOC),
+                'return_requests' => $returnRequests,
                 'next_status' => $this->nextStatus($order),
+                'can_confirm_payment' => $this->canConfirmPayment($order),
+                'payment_block_reason' => $this->paymentBlockReason($order),
             ]);
         } catch (Throwable $e) {
             error_log('AdminOrderController::show ' . $e->getMessage());
@@ -288,7 +345,7 @@ final class AdminOrderController
         try {
             $pdo = $this->db();
             $pdo->beginTransaction();
-            $stmt = $pdo->prepare('SELECT order_id, order_type, status, payment_status, payment_method '
+            $stmt = $pdo->prepare('SELECT order_id, user_id, order_number, order_type, status, payment_status, payment_method '
                 . 'FROM orders WHERE order_id = ? FOR UPDATE');
             $stmt->execute([$id]);
             $order = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -340,25 +397,48 @@ final class AdminOrderController
                         'completed'  => 'delivered',
                     ];
                     $descMap = [
-                        'confirmed'  => 'Đơn hàng đã được ZoSan xác nhận.',
+                        'confirmed'  => 'Đơn hàng đã được SportHub xác nhận.',
                         'processing' => 'Đang chuẩn bị hàng / thực hiện dịch vụ kỹ thuật (đan vợt, dán mặt vợt).',
                         'packing'    => 'Đơn hàng đã được đóng gói xong và sẵn sàng bàn giao.',
                         'shipping'   => 'Đơn hàng đã bàn giao cho đơn vị vận chuyển và đang trên đường giao.',
                         'delivered'  => 'Đơn hàng đã được giao thành công đến người nhận.',
-                        'completed'  => 'Đơn hàng hoàn tất. Cảm ơn bạn đã mua sắm tại ZoSan!',
+                        'completed'  => 'Đơn hàng hoàn tất. Cảm ơn bạn đã mua sắm tại SportHub!',
                     ];
                     $newShipStatus = $shipStatusMap[$target] ?? 'pending';
                     $shipUpdate = $pdo->prepare('UPDATE shipments SET status = ?, shipped_at = CASE WHEN ? = "in_transit" THEN COALESCE(shipped_at, NOW()) ELSE shipped_at END, delivered_at = CASE WHEN ? = "delivered" THEN COALESCE(delivered_at, NOW()) ELSE delivered_at END WHERE shipment_id = ?');
                     $shipUpdate->execute([$newShipStatus, $newShipStatus, $newShipStatus, (int)$shipmentId]);
 
                     $evInsert = $pdo->prepare('INSERT INTO shipment_tracking_events (shipment_id, status, description, location, event_time) VALUES (?, ?, ?, ?, NOW())');
-                    $evInsert->execute([(int)$shipmentId, $target, $descMap[$target] ?? ('Cập nhật trạng thái: ' . $target), 'Hệ thống ZoSan O2O']);
+                    $evInsert->execute([(int)$shipmentId, $target, $descMap[$target] ?? ('Cập nhật trạng thái: ' . $target), 'Hệ thống SportHub O2O']);
                 }
             } catch (Throwable $shipSyncErr) {
                 error_log('AdminOrderController shipment sync: ' . $shipSyncErr->getMessage());
             }
 
             $pdo->commit();
+            if (!empty($order['user_id'])) {
+                require_once __DIR__ . '/../services/NotificationService.php';
+                $statusLabels = [
+                    'confirmed' => 'đã được xác nhận',
+                    'processing' => 'đang được chuẩn bị',
+                    'packing' => 'đã đóng gói xong',
+                    'shipping' => 'đang trên đường giao đến bạn',
+                    'delivered' => 'đã được giao thành công',
+                    'completed' => 'đã hoàn tất',
+                ];
+                $label = $statusLabels[$target] ?? $target;
+                $orderNo = (string)($order['order_number'] ?? $id);
+                NotificationService::notifyFromHook(
+                    $pdo,
+                    (int)$order['user_id'],
+                    'order',
+                    "Cập nhật đơn hàng #{$orderNo}",
+                    "Đơn hàng #{$orderNo} của bạn {$label}.",
+                    '/orders',
+                    'order',
+                    $id
+                );
+            }
             $this->send(200, true, 'Đã cập nhật trạng thái đơn hàng.', [
                 'order_id' => $id, 'from_status' => $expected, 'status' => $target,
             ]);
@@ -368,6 +448,152 @@ final class AdminOrderController
             }
             error_log('AdminOrderController::updateStatus ' . $e->getMessage());
             $this->send(500, false, 'Không thể cập nhật trạng thái đơn hàng.');
+        }
+    }
+
+    /**
+     * Xác nhận đã thu tiền thủ công (COD / VietQR / chuyển khoản ngân hàng).
+     * POST /api/admin/orders/{identifier}/confirm-payment
+     * Không cho phép xác nhận thủ công VNPAY (phải đi qua chữ ký IPN/callback).
+     */
+    public function confirmPayment(): void
+    {
+        $admin = $this->authorize();
+        $adminId = (int)($admin['user_id'] ?? 0);
+        $id = $this->orderId();
+
+        $expectedToken = (string)($_SESSION['admin_orders_csrf'] ?? '');
+        $providedToken = (string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+        if ($expectedToken === '' || $providedToken === '' || !hash_equals($expectedToken, $providedToken)) {
+            $this->send(403, false, 'Phiên xác thực thao tác đã hết hạn. Hãy tải lại trang.');
+        }
+
+        $raw = file_get_contents('php://input');
+        if ($raw === false || strlen($raw) > 8192) {
+            $this->send(400, false, 'Nội dung yêu cầu quá lớn hoặc không hợp lệ.');
+        }
+        $body = trim($raw) === '' ? [] : json_decode($raw, true);
+        if (!is_array($body)) {
+            $this->send(400, false, 'Dữ liệu xác nhận thanh toán không hợp lệ.');
+        }
+
+        $transactionCode = trim((string)($body['transaction_code'] ?? ''));
+        $note = trim((string)($body['note'] ?? ''));
+        if (strlen($transactionCode) > 150) {
+            $this->send(400, false, 'Mã giao dịch quá dài (tối đa 150 ký tự).');
+        }
+        if (mb_strlen($note) > 500) {
+            $this->send(400, false, 'Ghi chú đối soát quá dài (tối đa 500 ký tự).');
+        }
+
+        $pdo = null;
+        try {
+            $pdo = $this->db();
+            $pdo->beginTransaction();
+
+            $stmt = $pdo->prepare('SELECT order_id, user_id, order_number, order_type, status, payment_status, payment_method, total_amount, currency '
+                . 'FROM orders WHERE order_id = ? FOR UPDATE');
+            $stmt->execute([$id]);
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$order) {
+                $pdo->rollBack();
+                $this->send(404, false, 'Đơn hàng không tồn tại.');
+            }
+            if ((string)$order['order_type'] !== 'product') {
+                $pdo->rollBack();
+                $this->send(409, false, 'Chỉ hỗ trợ xác nhận thanh toán đơn sản phẩm tại đây.');
+            }
+
+            $storedMethod = $this->normalizePaymentMethod($order['payment_method'] ?? null);
+            if (!in_array($storedMethod, self::MANUAL_PAYMENT_METHODS, true)) {
+                $pdo->rollBack();
+                $this->send(409, false, 'Phương thức thanh toán này không hỗ trợ xác nhận thủ công.');
+            }
+            if (in_array((string)$order['status'], ['cancelled', 'refunded', 'failed'], true)
+                || in_array((string)$order['payment_status'], ['refunded', 'partially_refunded', 'failed'], true)) {
+                $pdo->rollBack();
+                $this->send(409, false, 'Đơn hàng không thể xác nhận thanh toán ở trạng thái hiện tại.');
+            }
+
+            $paidStmt = $pdo->prepare("SELECT transaction_id, transaction_code FROM payment_transactions WHERE order_id = ? AND status IN ('paid', 'success') ORDER BY transaction_id DESC LIMIT 1 FOR UPDATE");
+            $paidStmt->execute([$id]);
+            $existing = $paidStmt->fetch(PDO::FETCH_ASSOC);
+
+            $alreadyProcessed = $order['payment_status'] === 'paid';
+            if ($alreadyProcessed) {
+                if (!$existing) {
+                    $pdo->rollBack();
+                    $this->send(409, false, 'Đơn đã thanh toán nhưng thiếu giao dịch. Cần đối soát dữ liệu cũ.');
+                }
+                $transactionId = (int)$existing['transaction_id'];
+                $transactionCode = (string)$existing['transaction_code'];
+            } else {
+                if ($existing) {
+                    $pdo->rollBack();
+                    $this->send(409, false, 'Giao dịch và đơn hàng không khớp trạng thái. Cần đối soát.');
+                }
+                if ($transactionCode === '') {
+                    $transactionCode = 'MANUAL-' . $id . '-' . bin2hex(random_bytes(8));
+                }
+                if ($note === '') {
+                    $note = 'Admin #' . $adminId . ' xác nhận đối soát thanh toán (' . strtoupper($storedMethod) . ') đơn #' . $order['order_number'];
+                }
+
+                $stmtTxn = $pdo->prepare(
+                    "INSERT INTO payment_transactions
+                     (order_id, transaction_code, payment_method, amount, currency, status, notes, paid_at)
+                     VALUES (?, ?, ?, ?, ?, 'paid', ?, NOW())"
+                );
+                $stmtTxn->execute([
+                    $id,
+                    $transactionCode,
+                    $storedMethod,
+                    $order['total_amount'],
+                    $order['currency'] ?: 'VND',
+                    $note,
+                ]);
+                $transactionId = (int)$pdo->lastInsertId();
+
+                $stmtUpdate = $pdo->prepare(
+                    "UPDATE orders SET payment_status = 'paid', paid_amount = total_amount, updated_at = NOW() WHERE order_id = ?"
+                );
+                $stmtUpdate->execute([$id]);
+            }
+
+            $refetch = $pdo->prepare('SELECT order_id, order_type, status, payment_status, payment_method, total_amount, paid_amount FROM orders WHERE order_id = ? LIMIT 1');
+            $refetch->execute([$id]);
+            $updated = $refetch->fetch(PDO::FETCH_ASSOC);
+
+            $pdo->commit();
+            if (!$alreadyProcessed && !empty($order['user_id'])) {
+                require_once __DIR__ . '/../services/NotificationService.php';
+                $paidText = number_format((float)$order['total_amount'], 0, ',', '.') . ' ₫';
+                NotificationService::notifyFromHook(
+                    $pdo,
+                    (int)$order['user_id'],
+                    'payment',
+                    "Thanh toán đơn #{$order['order_number']} đã được xác nhận",
+                    "SportHub đã ghi nhận thanh toán {$paidText} cho đơn hàng #{$order['order_number']}.",
+                    '/orders',
+                    'order',
+                    $id
+                );
+            }
+            $this->send(200, true, $alreadyProcessed ? 'Đơn hàng đã được ghi nhận thanh toán trước đó.' : 'Đã xác nhận thanh toán đơn hàng thành công.', [
+                'order_id' => $id,
+                'payment_status' => 'paid',
+                'paid_amount' => (float)($updated['paid_amount'] ?? $order['total_amount']),
+                'transaction_id' => $transactionId,
+                'transaction_code' => $transactionCode,
+                'already_processed' => $alreadyProcessed,
+                'next_status' => $updated ? $this->nextStatus($updated) : null,
+            ]);
+        } catch (Throwable $e) {
+            if ($pdo instanceof PDO && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('AdminOrderController::confirmPayment ' . $e->getMessage());
+            $this->send(500, false, 'Không thể xác nhận thanh toán lúc này.');
         }
     }
 }

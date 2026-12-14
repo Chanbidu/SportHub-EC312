@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, CalendarDays, CheckCircle2, Clock3, ExternalLink, LocateFixed, MapPin, Search, ShieldCheck, Trophy, X } from "lucide-react";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import CourtSelect from "./CourtSelect.jsx";
+import CourtDatePicker from "./CourtDatePicker.jsx";
 import { VIETNAM_REGIONS } from "./vietnamLocations.js";
 import "./courts.css";
 
 const API = "/api";
-const BOOKING_SPORTS = ["Pickleball", "Cầu lông", "Bóng đá", "Tennis"];
+const BOOKING_SPORTS = ["Pickleball", "Cầu lông", "Tennis", "Bóng đá"];
 const VIETNAM_TIME_ZONE = "Asia/Ho_Chi_Minh";
 const vietnamDateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: VIETNAM_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
@@ -27,6 +28,7 @@ const safeCssUrl = (raw) => {
 
 export default function Courts() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     document.title = "Đặt sân thể thao - SportHub";
   }, []);
@@ -104,6 +106,37 @@ export default function Courts() {
 
   useEffect(() => { const controller = new AbortController(); loadAreas(controller.signal); return () => controller.abort(); }, [loadAreas]);
   useEffect(() => { const controller = new AbortController(); loadCourts(controller.signal); return () => controller.abort(); }, [loadCourts]);
+
+  // Auto-open court booking modal when navigated via ?court_id=X (& optional ?date=YYYY-MM-DD)
+  useEffect(() => {
+    const requestedId = Number(searchParams.get("court_id"));
+    if (!requestedId || loading) return;
+    const requestedDate = searchParams.get("date");
+    const match = courts.find((c) => Number(c.court_id) === requestedId);
+    if (match) {
+      if (requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && requestedDate >= today) {
+        setDate(requestedDate);
+      }
+      setSelectedCourt(match);
+      const next = new URLSearchParams(searchParams);
+      next.delete("court_id");
+      next.delete("date");
+      setSearchParams(next, { replace: true });
+      return;
+    }
+    if (province || district || sport || query || location) {
+      setProvince("");
+      setDistrict("");
+      setSport("");
+      setQuery("");
+      setLocation(null);
+      return;
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete("court_id");
+    next.delete("date");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, loading, courts, today, province, district, sport, query, location]);
 
   useEffect(() => {
     if (!selectedCourt) return;
@@ -308,9 +341,21 @@ export default function Courts() {
             {courtDetails?.operating_hours?.length > 0 && <div className="court-hours-summary"><strong>Giờ hoạt động</strong><div>{["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"].map((day, index) => { const hours = courtDetails.operating_hours.find((item) => Number(item.day_of_week) === index); return <span key={day}>{day}<b>{!hours || Number(hours.is_closed) === 1 ? "Nghỉ" : `${String(hours.opens_at).slice(0, 5)}–${String(hours.closes_at).slice(0, 5)}`}</b></span>; })}</div></div>}
           </>}
           {suggestedCourts.length > 0 && <div className="court-nearby"><strong>Sân gợi ý</strong><div>{suggestedCourts.map((court) => <button key={court.court_id} onClick={() => selectCourt(court)}><span>{court.court_name}<small>{[court.district, court.province].filter(Boolean).join(", ")}</small></span><b>{court.court_type}</b></button>)}</div></div>}
-          <label className="court-date-label"><CalendarDays size={17} /> Chọn ngày <span className="court-date-timezone">Giờ Việt Nam · GMT+7</span>
-            <input type="date" value={date} min={today} onChange={(event) => { setDate(event.target.value); setSelectedSlot(null); }} aria-label="Chọn ngày đặt sân" />
-          </label>
+          <div className="court-date-field">
+            <div className="court-date-field-head">
+              <span className="court-date-field-title"><CalendarDays size={17} /> Chọn ngày</span>
+              <span className="court-date-timezone">Giờ Việt Nam · GMT+7</span>
+            </div>
+            <CourtDatePicker
+              value={date}
+              min={today}
+              onChange={(nextDate) => {
+                setDate(nextDate);
+                setSelectedSlot(null);
+              }}
+              ariaLabel="Chọn ngày đặt sân"
+            />
+          </div>
           <label className="court-duration-label"><Clock3 size={17} /> Thời lượng đặt sân
             <CourtSelect value={durationHours} onChange={(event) => { setDurationHours(Number(event.target.value)); setSelectedSlot(null); }} aria-label="Chọn số giờ đặt sân">
               {Array.from({ length: 12 }, (_, index) => index + 1).map((hours) => <option key={hours} value={hours}>{hours} giờ</option>)}

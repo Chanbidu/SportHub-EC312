@@ -6,6 +6,8 @@ require_once __DIR__ . '/../database/config.php';
 require_once __DIR__ . '/../services/CourtPricing.php';
 require_once __DIR__ . '/../services/BookingVnpay.php';
 require_once __DIR__ . '/../services/BookingFinance.php';
+require_once __DIR__ . '/../services/BookingEmailService.php';
+require_once __DIR__ . '/../services/NotificationService.php';
 
 final class BookingController
 {
@@ -307,6 +309,7 @@ final class BookingController
             $payment = $this->pdo->prepare('INSERT INTO booking_payments (booking_id, transfer_code, amount, payment_method, vnp_txn_ref, status) VALUES (?, ?, ?, ?, ?, ?)');
             $payment->execute([$bookingId, $code, $amount, $method, $request['reference'] ?? null, $paymentStatus]);
             $this->pdo->commit();
+            $this->afterBookingCreated($bookingId, $userId, $courtId, $method, $slot->format('Y-m-d H:i'), (float)$amount);
             $response = ['booking_id' => $bookingId, 'status' => $status, 'payment_status' => $paymentStatus, 'payment_method' => $method, 'refund_policy' => $policy,
                 'duration_hours' => $durationHours, 'amount' => $amount, 'transfer_code' => $code, 'expires_at' => $expiresAt?->format('Y-m-d H:i:s'),
                 'price_breakdown' => $quote['breakdown'], 'pricing_basis' => $quote['pricing_basis']];
@@ -625,8 +628,33 @@ final class BookingController
             error_log('SePay booking webhook failed: ' . $e->getMessage());
             $this->respond(false, 'Không thể cập nhật giao dịch.', [], 500);
         }
-        if ($needsReview) $this->sendLatePaymentNotice($paymentId);
-        else $this->sendReceipt($paymentId);
+        if ($needsReview) {
+            $this->sendLatePaymentNotice($paymentId);
+            NotificationService::notifyFromHook(
+                $this->pdo,
+                (int)$payment['user_id'],
+                'payment',
+                "Thanh toán chuyển khoản booking #{$bookingId} cần đối soát",
+                $late
+                    ? 'SportHub đã nhận tiền chuyển khoản nhưng khung giờ giữ chỗ đã hết hạn. CSKH sẽ liên hệ hỗ trợ bạn.'
+                    : 'SportHub đã nhận tiền chuyển khoản và cần đối soát trước khi xác nhận lịch sân. CSKH sẽ liên hệ hỗ trợ bạn.',
+                "/court-bookings?booking_id={$bookingId}",
+                'booking',
+                $bookingId
+            );
+        } else {
+            $this->sendReceipt($paymentId);
+            NotificationService::notifyFromHook(
+                $this->pdo,
+                (int)$payment['user_id'],
+                'payment',
+                "Đặt sân #{$bookingId} đã xác nhận thanh toán",
+                'Chuyển khoản của bạn đã được xác nhận thành công. Lịch đặt sân đã sẵn sàng!',
+                "/court-bookings?booking_id={$bookingId}",
+                'booking',
+                $bookingId
+            );
+        }
         $this->webhookAck();
     }
 
@@ -667,6 +695,485 @@ final class BookingController
         } catch (Throwable $e) {
             error_log('Late booking payment email failed: ' . $e->getMessage());
             $this->pdo->prepare("UPDATE booking_payments SET email_status = 'failed', email_error = ? WHERE payment_id = ?")->execute([substr($e->getMessage(), 0, 2000), $paymentId]);
+        }
+    }
+
+    private function afterBookingCreated(int $bookingId, int $userId, int $courtId, string $method, string $startLabel, float $amount): void
+    {
+        $amountText = number_format($amount, 0, ',', '.') . ' ₫';
+        if ($method === 'cash') {
+            BookingEmailService::sendCashBookingConfirmation($this->pdo, $bookingId);
+            NotificationService::notifyFromHook(
+                $this->pdo,
+                $userId,
+                'booking',
+                "Đặt sân #{$bookingId} thành công",
+                "Lịch sân khung giờ {$startLabel} đã được xác nhận. Bạn thanh toán {$amountText} bằng tiền mặt tại sân.",
+                "/court-bookings?booking_id={$bookingId}",
+                'booking',
+                $bookingId
+            );
+        } else {
+            NotificationService::notifyFromHook(
+                $this->pdo,
+                $userId,
+                'booking',
+                "Đã giữ chỗ booking #{$bookingId} trong 15 phút",
+                "Vui lòng hoàn tất thanh toán {$amountText} cho khung giờ {$startLabel} để xác nhận lịch sân.",
+                "/court-bookings?booking_id={$bookingId}",
+                'booking',
+                $bookingId
+            );
+        }
+
+        if (PHP_SAPI === 'cli' && getenv('ALLOW_CLI_NOTIFICATIONS') !== '1') {
+            return;
+        }
+        try {
+            $stmt = $this->pdo->prepare('SELECT owner_user_id, court_name FROM courts WHERE court_id = ? LIMIT 1');
+            $stmt->execute([$courtId]);
+            $courtRow = $stmt->fetch(PDO::FETCH_ASSOC);
+            $ownerId = (int)($courtRow['owner_user_id'] ?? 0);
+            if ($ownerId > 0 && $ownerId !== $userId) {
+                $courtName = (string)($courtRow['court_name'] ?? ('Sân #' . $courtId));
+                NotificationService::notifyFromHook(
+                    $this->pdo,
+                    $ownerId,
+                    'booking',
+                    "Có lượt đặt sân mới #{$bookingId}",
+                    "{$courtName} có lượt đặt khung giờ {$startLabel} ({$amountText}).",
+                    '/owner/courts',
+                    'booking',
+                    $bookingId
+                );
+            }
+        } catch (Throwable) {
+            // Non-blocking notification.
+        }
+    }
+
+    private function ensureOwnerCsrf(): string
+    {
+        if (empty($_SESSION['owner_bookings_csrf'])) {
+            $_SESSION['owner_bookings_csrf'] = bin2hex(random_bytes(32));
+        }
+        return (string)$_SESSION['owner_bookings_csrf'];
+    }
+
+    private function verifyOwnerCsrf(): void
+    {
+        $expected = (string)($_SESSION['owner_bookings_csrf'] ?? '');
+        $provided = (string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+        if ($expected === '' || $provided === '' || !hash_equals($expected, $provided)) {
+            $this->respond(false, 'Phiên xác thực đã hết hạn. Vui lòng tải lại trang quản lý sân.', [], 419);
+        }
+    }
+
+    /**
+     * GET /api/owner/bookings
+     * Returns booking list, KPI summary, and per-court revenue for the authenticated court owner.
+     */
+    public function getOwnerBookings(): never
+    {
+        require_once __DIR__ . '/../middleware/auth.php';
+        $actor = requireAuth();
+        $ownerId = (int)$actor['user_id'];
+        $this->expirePending();
+
+        $courtStmt = $this->pdo->prepare('SELECT court_id, court_name, court_type FROM courts WHERE owner_user_id = ? ORDER BY court_name');
+        $courtStmt->execute([$ownerId]);
+        $ownedCourts = $courtStmt->fetchAll(PDO::FETCH_ASSOC);
+        $ownedIds = array_map(static fn($r) => (int)$r['court_id'], $ownedCourts);
+
+        header('Cache-Control: no-store');
+        $csrf = $this->ensureOwnerCsrf();
+
+        if (empty($ownedIds)) {
+            $this->respond(true, 'Chưa có sân nào được gán cho tài khoản của bạn.', [
+                'csrf_token' => $csrf,
+                'summary' => [
+                    'total_bookings' => 0,
+                    'today_bookings' => 0,
+                    'upcoming_bookings' => 0,
+                    'completed_bookings' => 0,
+                    'cancelled_bookings' => 0,
+                    'paid_revenue' => 0.0,
+                    'cash_refunded' => 0.0,
+                    'net_revenue' => 0.0,
+                    'unpaid_cash_expected' => 0.0,
+                ],
+                'revenue_by_court' => [],
+                'bookings' => [],
+                'pagination' => ['page' => 1, 'limit' => 15, 'total' => 0, 'total_pages' => 1],
+            ]);
+        }
+
+        $filterCourtId = filter_var($_GET['court_id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
+        if ($filterCourtId > 0 && !in_array($filterCourtId, $ownedIds, true)) {
+            $this->respond(false, 'Sân được chọn không thuộc quyền quản lý của bạn.', [], 403);
+        }
+
+        $validStatuses = ['pending', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show', 'expired'];
+        $status = trim((string)($_GET['status'] ?? ''));
+        if ($status !== '' && !in_array($status, $validStatuses, true)) {
+            $this->respond(false, 'Trạng thái lọc không hợp lệ.', [], 422);
+        }
+
+        $dateFrom = trim((string)($_GET['date_from'] ?? ''));
+        $dateTo = trim((string)($_GET['date_to'] ?? ''));
+        if ($dateFrom !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+            $this->respond(false, 'Ngày bắt đầu không hợp lệ (YYYY-MM-DD).', [], 422);
+        }
+        if ($dateTo !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+            $this->respond(false, 'Ngày kết thúc không hợp lệ (YYYY-MM-DD).', [], 422);
+        }
+        $search = trim((string)($_GET['search'] ?? ''));
+        if (mb_strlen($search, 'UTF-8') > 120) {
+            $this->respond(false, 'Từ khóa tìm kiếm quá dài.', [], 422);
+        }
+
+        $page = max(1, (int)(filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT) ?: 1));
+        $limit = max(1, min(50, (int)(filter_var($_GET['limit'] ?? 15, FILTER_VALIDATE_INT) ?: 15)));
+
+        $targetCourtIds = $filterCourtId > 0 ? [$filterCourtId] : $ownedIds;
+        $inPlaceholders = implode(',', array_fill(0, count($targetCourtIds), '?'));
+
+        $where = ["b.court_id IN ({$inPlaceholders})"];
+        $params = $targetCourtIds;
+
+        if ($status !== '') {
+            $where[] = 'b.status = ?';
+            $params[] = $status;
+        }
+        if ($dateFrom !== '') {
+            $where[] = 'b.start_time >= ?';
+            $params[] = $dateFrom . ' 00:00:00';
+        }
+        if ($dateTo !== '') {
+            $where[] = 'b.start_time <= ?';
+            $params[] = $dateTo . ' 23:59:59';
+        }
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $searchId = ltrim($search, "# \t");
+            $where[] = '(COALESCE(b.customer_name, "") LIKE ? OR COALESCE(b.customer_phone, "") LIKE ? OR COALESCE(b.customer_email, "") LIKE ? OR COALESCE(u.email, "") LIKE ? OR COALESCE(p.transfer_code, "") LIKE ? OR CAST(b.booking_id AS CHAR) = ?)';
+            array_push($params, $like, $like, $like, $like, $like, $searchId !== '' ? $searchId : $search);
+        }
+        $whereSql = implode(' AND ', $where);
+
+        $baseFrom = ' FROM bookings b
+                      JOIN courts c ON c.court_id = b.court_id
+                      LEFT JOIN booking_payments p ON p.booking_id = b.booking_id
+                      LEFT JOIN users u ON u.user_id = b.user_id';
+
+        // Paginated bookings
+        $countStmt = $this->pdo->prepare("SELECT COUNT(*){$baseFrom} WHERE {$whereSql}");
+        $countStmt->execute($params);
+        $total = (int)$countStmt->fetchColumn();
+        $totalPages = max(1, (int)ceil($total / $limit));
+        $page = min($page, $totalPages);
+        $offset = ($page - 1) * $limit;
+
+        $listSql = "SELECT b.booking_id, b.court_id, c.court_name, c.court_type,
+                           b.start_time, b.end_time, b.status, b.expires_at,
+                           b.customer_name, b.customer_email, b.customer_phone, b.customer_note,
+                           b.quoted_amount, b.created_at, b.cancelled_at, b.cancellation_reason,
+                           u.email AS user_email, u.first_name, u.last_name,
+                           p.payment_id, p.amount AS payment_amount, p.payment_method,
+                           p.status AS payment_status, p.paid_at, p.transfer_code,
+                           COALESCE(rf.cash_refunded_amount, 0) AS cash_refunded_amount,
+                           COALESCE(rf.demo_refunded_amount, 0) AS demo_refunded_amount
+                    {$baseFrom}
+                    LEFT JOIN (
+                        SELECT booking_id,
+                               SUM(CASE WHEN is_demo = 0 AND status = 'completed' THEN amount ELSE 0 END) AS cash_refunded_amount,
+                               SUM(CASE WHEN is_demo = 1 THEN amount ELSE 0 END) AS demo_refunded_amount
+                        FROM booking_refunds
+                        GROUP BY booking_id
+                    ) rf ON rf.booking_id = b.booking_id
+                    WHERE {$whereSql}
+                    ORDER BY b.start_time DESC, b.booking_id DESC
+                    LIMIT ? OFFSET ?";
+        $listStmt = $this->pdo->prepare($listSql);
+        $pos = 1;
+        foreach ($params as $p) {
+            $listStmt->bindValue($pos++, $p, is_int($p) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $listStmt->bindValue($pos++, $limit, PDO::PARAM_INT);
+        $listStmt->bindValue($pos, $offset, PDO::PARAM_INT);
+        $listStmt->execute();
+        $rows = $listStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($rows as &$r) {
+            $r['booking_id'] = (int)$r['booking_id'];
+            $r['court_id'] = (int)$r['court_id'];
+            $r['amount'] = (float)($r['payment_amount'] ?? $r['quoted_amount'] ?? 0);
+            $r['cash_refunded_amount'] = (float)$r['cash_refunded_amount'];
+            $r['demo_refunded_amount'] = (float)$r['demo_refunded_amount'];
+            $fallbackName = trim(($r['first_name'] ?? '') . ' ' . ($r['last_name'] ?? ''));
+            $r['display_customer_name'] = trim((string)($r['customer_name'] ?: ($fallbackName ?: ($r['user_email'] ?? 'Khách hàng'))));
+            $r['display_customer_email'] = trim((string)($r['customer_email'] ?: ($r['user_email'] ?? '')));
+            $r['can_check_in'] = $r['status'] === 'confirmed';
+            $r['can_collect_cash'] = ($r['payment_method'] === 'cash')
+                && in_array($r['payment_status'], ['unpaid', 'pending'], true)
+                && in_array($r['status'], ['confirmed', 'checked_in'], true);
+            $r['can_complete'] = in_array($r['status'], ['confirmed', 'checked_in'], true) && !$r['can_collect_cash'];
+        }
+        unset($r);
+
+        // Overall KPI summary across selected court(s) and optional date range
+        $allPlaceholders = implode(',', array_fill(0, count($targetCourtIds), '?'));
+        $sumWhere = ["b.court_id IN ({$allPlaceholders})"];
+        $sumParams = $targetCourtIds;
+        if ($dateFrom !== '') {
+            $sumWhere[] = 'b.start_time >= ?';
+            $sumParams[] = $dateFrom . ' 00:00:00';
+        }
+        if ($dateTo !== '') {
+            $sumWhere[] = 'b.start_time <= ?';
+            $sumParams[] = $dateTo . ' 23:59:59';
+        }
+        $sumWhereSql = implode(' AND ', $sumWhere);
+
+        $sumStmt = $this->pdo->prepare(
+            "SELECT
+                COUNT(*) AS total_bookings,
+                SUM(DATE(b.start_time) = CURDATE() AND b.status IN ('confirmed', 'checked_in', 'pending')) AS today_bookings,
+                SUM(b.start_time >= NOW() AND b.status IN ('confirmed', 'checked_in')) AS upcoming_bookings,
+                SUM(b.status = 'completed') AS completed_bookings,
+                SUM(b.status = 'cancelled') AS cancelled_bookings,
+                COALESCE(SUM(CASE WHEN p.status = 'paid' THEN p.amount ELSE 0 END), 0) AS paid_revenue,
+                COALESCE(SUM(CASE WHEN p.payment_method = 'cash' AND p.status IN ('unpaid', 'pending') AND b.status IN ('confirmed', 'checked_in') THEN p.amount ELSE 0 END), 0) AS unpaid_cash_expected
+             FROM bookings b
+             LEFT JOIN booking_payments p ON p.booking_id = b.booking_id
+             WHERE {$sumWhereSql}"
+        );
+        $sumStmt->execute($sumParams);
+        $sumRow = $sumStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        $refundSumStmt = $this->pdo->prepare(
+            "SELECT COALESCE(SUM(r.amount), 0)
+             FROM booking_refunds r
+             JOIN bookings b ON b.booking_id = r.booking_id
+             WHERE {$sumWhereSql} AND r.is_demo = 0 AND r.status = 'completed'"
+        );
+        $refundSumStmt->execute($sumParams);
+        $totalCashRefunded = (float)$refundSumStmt->fetchColumn();
+
+        $paidRevenue = (float)($sumRow['paid_revenue'] ?? 0);
+        $netRevenue = $paidRevenue - $totalCashRefunded;
+
+        // Per-court breakdown across all owned courts (respects optional date range)
+        $ownedPlaceholders = implode(',', array_fill(0, count($ownedIds), '?'));
+        $courtJoinDateCond = '';
+        $courtJoinParams = [];
+        if ($dateFrom !== '') {
+            $courtJoinDateCond .= ' AND b.start_time >= ?';
+            $courtJoinParams[] = $dateFrom . ' 00:00:00';
+        }
+        if ($dateTo !== '') {
+            $courtJoinDateCond .= ' AND b.start_time <= ?';
+            $courtJoinParams[] = $dateTo . ' 23:59:59';
+        }
+
+        $byCourtStmt = $this->pdo->prepare(
+            "SELECT c.court_id, c.court_name, c.court_type,
+                    COUNT(b.booking_id) AS booking_count,
+                    SUM(CASE WHEN b.status IN ('confirmed', 'checked_in') AND b.start_time >= NOW() THEN 1 ELSE 0 END) AS upcoming_count,
+                    COALESCE(SUM(CASE WHEN p.status = 'paid' THEN p.amount ELSE 0 END), 0) AS paid_revenue,
+                    COALESCE(SUM(CASE WHEN p.payment_method = 'cash' AND p.status IN ('unpaid', 'pending') AND b.status IN ('confirmed', 'checked_in') THEN p.amount ELSE 0 END), 0) AS unpaid_cash_expected
+             FROM courts c
+             LEFT JOIN bookings b ON b.court_id = c.court_id{$courtJoinDateCond}
+             LEFT JOIN booking_payments p ON p.booking_id = b.booking_id
+             WHERE c.court_id IN ({$ownedPlaceholders})
+             GROUP BY c.court_id, c.court_name, c.court_type
+             ORDER BY paid_revenue DESC, c.court_name ASC"
+        );
+        $byCourtStmt->execute(array_merge($courtJoinParams, $ownedIds));
+        $byCourt = $byCourtStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $refundByCourtWhere = ["b.court_id IN ({$ownedPlaceholders})", "r.is_demo = 0", "r.status = 'completed'"];
+        $refundByCourtParams = $ownedIds;
+        if ($dateFrom !== '') {
+            $refundByCourtWhere[] = 'b.start_time >= ?';
+            $refundByCourtParams[] = $dateFrom . ' 00:00:00';
+        }
+        if ($dateTo !== '') {
+            $refundByCourtWhere[] = 'b.start_time <= ?';
+            $refundByCourtParams[] = $dateTo . ' 23:59:59';
+        }
+        $refundByCourtStmt = $this->pdo->prepare(
+            'SELECT b.court_id, COALESCE(SUM(r.amount), 0) AS cash_refunded
+             FROM booking_refunds r
+             JOIN bookings b ON b.booking_id = r.booking_id
+             WHERE ' . implode(' AND ', $refundByCourtWhere) . '
+             GROUP BY b.court_id'
+        );
+        $refundByCourtStmt->execute($refundByCourtParams);
+        $refundMap = [];
+        foreach ($refundByCourtStmt->fetchAll(PDO::FETCH_ASSOC) as $rfRow) {
+            $refundMap[(int)$rfRow['court_id']] = (float)$rfRow['cash_refunded'];
+        }
+
+        foreach ($byCourt as &$bc) {
+            $cid = (int)$bc['court_id'];
+            $bc['court_id'] = $cid;
+            $bc['booking_count'] = (int)$bc['booking_count'];
+            $bc['upcoming_count'] = (int)$bc['upcoming_count'];
+            $bc['paid_revenue'] = (float)$bc['paid_revenue'];
+            $bc['cash_refunded'] = (float)($refundMap[$cid] ?? 0.0);
+            $bc['net_revenue'] = $bc['paid_revenue'] - $bc['cash_refunded'];
+            $bc['unpaid_cash_expected'] = (float)$bc['unpaid_cash_expected'];
+        }
+        unset($bc);
+        usort($byCourt, static fn($a, $b) => ($b['net_revenue'] <=> $a['net_revenue']) ?: strcmp($a['court_name'], $b['court_name']));
+
+        $this->respond(true, 'Lịch đặt sân và doanh thu của chủ sân.', [
+            'csrf_token' => $csrf,
+            'summary' => [
+                'total_bookings' => (int)($sumRow['total_bookings'] ?? 0),
+                'today_bookings' => (int)($sumRow['today_bookings'] ?? 0),
+                'upcoming_bookings' => (int)($sumRow['upcoming_bookings'] ?? 0),
+                'completed_bookings' => (int)($sumRow['completed_bookings'] ?? 0),
+                'cancelled_bookings' => (int)($sumRow['cancelled_bookings'] ?? 0),
+                'paid_revenue' => $paidRevenue,
+                'cash_refunded' => $totalCashRefunded,
+                'net_revenue' => $netRevenue,
+                'unpaid_cash_expected' => (float)($sumRow['unpaid_cash_expected'] ?? 0),
+            ],
+            'revenue_by_court' => $byCourt,
+            'bookings' => $rows,
+            'pagination' => [
+                'page' => $page,
+                'limit' => $limit,
+                'total' => $total,
+                'total_pages' => $totalPages,
+            ],
+        ]);
+    }
+
+    /**
+     * PATCH /api/owner/bookings/{identifier}/status
+     * Allows court owner to transition a booking on their own court:
+     * confirmed -> checked_in | completed | no_show
+     * checked_in -> completed
+     */
+    public function updateOwnerBookingStatus(): never
+    {
+        require_once __DIR__ . '/../middleware/auth.php';
+        $actor = requireAuth();
+        $ownerId = (int)$actor['user_id'];
+        $this->verifyOwnerCsrf();
+
+        $bookingId = (int)($GLOBALS['route_params']['identifier'] ?? 0);
+        if ($bookingId < 1) {
+            $this->respond(false, 'Mã booking không hợp lệ.', [], 422);
+        }
+        $body = $this->body();
+        $target = trim((string)($body['status'] ?? ''));
+        if (!in_array($target, ['checked_in', 'completed', 'no_show'], true)) {
+            $this->respond(false, 'Trạng thái cập nhật không hợp lệ.', [], 422);
+        }
+
+        $this->pdo->beginTransaction();
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT b.booking_id, b.user_id, b.court_id, b.status, b.start_time, c.owner_user_id, c.court_name,
+                        p.payment_method, p.status AS payment_status
+                 FROM bookings b
+                 JOIN courts c ON c.court_id = b.court_id
+                 LEFT JOIN booking_payments p ON p.booking_id = b.booking_id
+                 WHERE b.booking_id = ?
+                 FOR UPDATE'
+            );
+            $stmt->execute([$bookingId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row || (int)$row['owner_user_id'] !== $ownerId) {
+                $this->pdo->rollBack();
+                $this->respond(false, 'Bạn không có quyền thao tác trên booking này.', [], 403);
+            }
+
+            $allowed = [
+                'confirmed' => ['checked_in', 'completed', 'no_show'],
+                'checked_in' => ['completed'],
+            ];
+            $current = (string)$row['status'];
+            if (!isset($allowed[$current]) || !in_array($target, $allowed[$current], true)) {
+                $this->pdo->rollBack();
+                $this->respond(false, "Không thể chuyển booking từ trạng thái '{$current}' sang '{$target}'.", [], 409);
+            }
+
+            if (
+                $target === 'completed'
+                && (string)($row['payment_method'] ?? '') === 'cash'
+                && in_array((string)($row['payment_status'] ?? ''), ['unpaid', 'pending'], true)
+            ) {
+                $this->pdo->rollBack();
+                $this->respond(false, 'Vui lòng xác nhận thu tiền mặt tại sân trước khi đánh dấu hoàn tất buổi chơi.', [], 409);
+            }
+
+            $upd = $this->pdo->prepare('UPDATE bookings SET status = ?, updated_at = NOW() WHERE booking_id = ?');
+            $upd->execute([$target, $bookingId]);
+            $this->pdo->commit();
+
+            $labels = [
+                'checked_in' => ['Đã check-in tại sân', "Bạn đã check-in thành công tại {$row['court_name']} (booking #{$bookingId}). Chúc bạn có trận đấu vui vẻ!"],
+                'completed' => ['Hoàn tất buổi chơi', "Buổi đặt sân #{$bookingId} tại {$row['court_name']} đã hoàn tất. Hẹn gặp lại bạn trên SportHub!"],
+                'no_show' => ['Ghi nhận vắng mặt', "Chủ sân đã ghi nhận trạng thái vắng mặt cho booking #{$bookingId} tại {$row['court_name']}."],
+            ];
+            NotificationService::notifyFromHook(
+                $this->pdo,
+                (int)$row['user_id'],
+                'booking',
+                $labels[$target][0] . " (#{$bookingId})",
+                $labels[$target][1],
+                "/court-bookings?booking_id={$bookingId}",
+                'booking',
+                $bookingId
+            );
+
+            $this->respond(true, 'Đã cập nhật trạng thái booking.', [
+                'booking_id' => $bookingId,
+                'from_status' => $current,
+                'status' => $target,
+            ]);
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            error_log('BookingController::updateOwnerBookingStatus ' . $e->getMessage());
+            $this->respond(false, 'Không thể cập nhật trạng thái booking.', [], 500);
+        }
+    }
+
+    /**
+     * POST /api/owner/bookings/{identifier}/collect-cash
+     * Allows court owner to confirm manual cash payment on their own court's booking.
+     */
+    public function collectOwnerBookingCash(): never
+    {
+        require_once __DIR__ . '/../middleware/auth.php';
+        $actor = requireAuth();
+        $ownerId = (int)$actor['user_id'];
+        $this->verifyOwnerCsrf();
+
+        $bookingId = (int)($GLOBALS['route_params']['identifier'] ?? 0);
+        if ($bookingId < 1) {
+            $this->respond(false, 'Mã booking không hợp lệ.', [], 422);
+        }
+        $check = $this->pdo->prepare('SELECT c.owner_user_id FROM bookings b JOIN courts c ON c.court_id = b.court_id WHERE b.booking_id = ? LIMIT 1');
+        $check->execute([$bookingId]);
+        if ((int)$check->fetchColumn() !== $ownerId) {
+            $this->respond(false, 'Bạn không có quyền xác nhận thu tiền cho booking này.', [], 403);
+        }
+        try {
+            $result = BookingFinance::collectCash($this->pdo, $bookingId, $ownerId);
+            $this->respond(true, 'Đã xác nhận thu tiền mặt tại sân.', $result);
+        } catch (BookingFinanceException $e) {
+            $this->respond(false, $e->getMessage(), [], $e->httpStatus);
+        } catch (Throwable $e) {
+            error_log('BookingController::collectOwnerBookingCash ' . $e->getMessage());
+            $this->respond(false, 'Không thể xác nhận thu tiền mặt lúc này.', [], 500);
         }
     }
 

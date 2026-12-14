@@ -31,13 +31,16 @@ const en = {
     links: {
       platform: "About the Platform",
       partnership: "Business & Partnership",
+      bookingGuide: "Court Booking & Cancellation Guide",
+      faq: "Frequently Asked Questions (FAQ)",
       sizeGuide: "Size Guide",
       customerService: "Customer Service",
 
       products: "Official Products",
       booking: "Book a Court",
+      myBookings: "My Court Bookings",
       community: "Sports Community",
-      blog: "News & Blog",
+      trackOrder: "Track Order",
 
       privacy: "Privacy Policy",
       returns: "Return & Refund Policy",
@@ -266,6 +269,8 @@ const en = {
 
     tabs: {
       gioi_thieu: "About SportHub",
+      huong_dan_dat_san: "Court Booking & Cancellation Guide",
+      faq: "Frequently Asked Questions (FAQ)",
       lien_he: "Business & Partnership",
       bao_mat: "Privacy Policy",
       doi_tra: "Return & Refund Policy",
@@ -281,6 +286,21 @@ const en = {
         "Our Story and Mission",
         "What Makes the SportHub Ecosystem Special?",
         "Our Commitment",
+      ],
+
+      huong_dan_dat_san: [
+        "5-Step Online Court Booking Process",
+        "Time-Slot Pricing & 15-Minute Hold",
+        "Court Cancellation & Refund Policy",
+        "Payment Methods & Automatic Confirmation",
+        "For Court Facility Partners",
+      ],
+
+      faq: [
+        "Online Court Booking & Payments",
+        "Cancellation, Rescheduling & Refunds",
+        "Sports Gear Shopping & O2O 2H Pickup",
+        "Account, Security & Court Partners",
       ],
 
       lien_he: [
@@ -616,7 +636,7 @@ const en = {
 
         section2: {
           title: "2. Court Booking Cancellation & Refund Policy",
-          text: "You may receive a 100% deposit refund or reschedule free of charge if you cancel through the system at least 6 hours before the booked playing time.",
+          text: "Under SportHub's unified court cancellation policy: cancel 24+ hours before start time for 100% refund eligibility, 6 to under 24 hours for 50% refund eligibility, and under 6 hours for no refund. Refunds are processed separately on the finance ledger (cash or VNPay Sandbox Demo record).",
         },
 
         section3: {
@@ -914,7 +934,7 @@ const en = {
           bullets: [
             {
               title: "Refund eligibility:",
-              text: "SportHub initiates refunds when a return request is approved by Customer Service or when a court booking is canceled according to the applicable rules (at least 4 hours before playing time).",
+              text: "SportHub initiates refund review when a return request is approved by Customer Service or when a court booking is canceled within the policy window (24+ hours: 100%, 6 to under 24 hours: 50%, under 6 hours: non-refundable).",
             },
             {
               title: "Processing time:",
@@ -987,6 +1007,158 @@ const en = {
             "SportHub cannot guarantee immediate delivery in every location, but our team will do everything possible to help you receive your items in time and keep your game on track.",
           ],
         },
+      },
+
+      huong_dan_dat_san: {
+        lead: "Book badminton, Pickleball, tennis, and football courts on SportHub in under 60 seconds with real-time slot availability, transparent time-slot pricing, and automatic Email + In-App confirmations.",
+        section1: {
+          title: "1. 5-Step Online Court Booking Process",
+          bullets: [
+            {
+              title: "Step 1 – Discover a court:",
+              text: "Open Book a Court (/courts), filter by province, district, sport type, or tap 'Near me' for GPS search—or ask the SportHub AI Assistant directly.",
+            },
+            {
+              title: "Step 2 – Pick date & available slots:",
+              text: "Open court details to view photos, weekly opening hours, and live available time slots for 1 to 12 consecutive hours.",
+            },
+            {
+              title: "Step 3 – Review transparent quote:",
+              text: "The system calculates hourly breakdowns (off-peak, peak, weekday/weekend) and locks your price quote before confirmation.",
+            },
+            {
+              title: "Step 4 – Choose payment method:",
+              text: "Pay online via VNPay Sandbox (with a 15-minute exclusive slot hold) or choose Pay Cash at Court.",
+            },
+            {
+              title: "Step 5 – Receive confirmation & play:",
+              text: "SportHub immediately sends an Email receipt and pushes an in-app alert to your Notification Center (/notifications). Manage all bookings under My Court Bookings (/court-bookings).",
+            },
+          ],
+        },
+        section2: {
+          title: "2. Time-Slot Pricing & 15-Minute Hold",
+          bullets: [
+            {
+              title: "Dynamic time-slot pricing:",
+              text: "Facility owners can set custom rates for off-peak, prime hours, and weekends. Confirmed bookings always lock in the quoted price.",
+            },
+            {
+              title: "Anti-double-booking lock:",
+              text: "Online payments hold your slot exclusively for 15 minutes in the database. Unpaid expired holds are released automatically.",
+            },
+          ],
+        },
+        section3: {
+          title: "3. Court Cancellation & Refund Policy",
+          intro:
+            "Every booking stores an immutable policy snapshot at creation time for complete transparency:",
+          bullets: [
+            {
+              title: "Cancel 24+ hours before start time:",
+              text: "Eligible for a 100% refund of the paid amount.",
+            },
+            {
+              title: "Cancel between 6 and 24 hours before start:",
+              text: "Eligible for a 50% refund of the paid amount.",
+            },
+            {
+              title: "Cancel under 6 hours before start:",
+              text: "Not eligible for a refund.",
+            },
+            {
+              title: "Separate cancellation & refund ledger:",
+              text: "Canceling immediately frees the slot and sends a confirmation email/notification. Eligible refunds are recorded separately by administrators (cash payout or VNPay Sandbox Demo record).",
+            },
+          ],
+        },
+        section4: {
+          title: "4. Payment Methods & Automatic Confirmation",
+          bullets: [
+            {
+              title: "VNPay Sandbox:",
+              text: "Protected by SHA-512 signature verification on IPN and browser return. Late payments after expiry are flagged for reconciliation (needs_review) so you can reschedule or receive a full refund.",
+            },
+            {
+              title: "Cash at Court:",
+              text: "Confirms your slot immediately as unpaid; the facility owner or staff records payment when you check in at the desk.",
+            },
+          ],
+        },
+        section5: {
+          title: "5. For Court Facility Partners",
+          text: "Assigned facility owners can open the Partner Portal (/owner/courts) to monitor live revenue KPIs, per-court earnings, booking schedules, check-ins, cash collection, dynamic pricing rules, and weekly operating hours.",
+        },
+      },
+
+      faq: {
+        lead: "Quick answers to the most common questions about SportHub online court booking, VNPay payments, cancellations & refunds, O2O 2H gear pickup, and partner management.",
+        groups: [
+          {
+            title: "1. Online Court Booking & Payments",
+            items: [
+              {
+                q: "Do I need an account to book a court?",
+                a: "You can browse courts, prices, and open time slots as a guest. Signing in (Email or Google) is required at checkout so we can save your reservation, send email confirmations, and deliver in-app notifications.",
+              },
+              {
+                q: "How long is a court slot held during VNPay checkout?",
+                a: "Your slot is exclusively reserved for 15 minutes. If payment is not completed within 15 minutes, the hold expires automatically and the slot reopens.",
+              },
+              {
+                q: "How do I know my court booking is confirmed?",
+                a: "Once verified (or confirmed for Cash at Court), your booking shows as Confirmed under My Court Bookings, and you receive both an email confirmation and an in-app notification bell alert.",
+              },
+            ],
+          },
+          {
+            title: "2. Cancellation, Rescheduling & Refunds",
+            items: [
+              {
+                q: "Where can I cancel my court booking?",
+                a: "Go to My Court Bookings (/court-bookings) from your account menu or the Courts page, select an upcoming pending/confirmed booking, and click Cancel with an optional reason.",
+              },
+              {
+                q: "What are the refund tiers when canceling a court?",
+                a: "24+ hours before start: 100% eligible; 6 to under 24 hours: 50% eligible; under 6 hours: non-refundable. Unpaid cash bookings have no refund balance.",
+              },
+              {
+                q: "Why isn't the refund credited automatically upon cancellation?",
+                a: "Cancellation and refund disbursement are intentionally separated for financial auditability. After cancellation, the eligible refund amount is frozen server-side for administrator reconciliation and notification.",
+              },
+            ],
+          },
+          {
+            title: "3. Sports Gear Shopping & O2O 2H Pickup",
+            items: [
+              {
+                q: "How does O2O 2-Hour Store & Court Pickup work?",
+                a: "Select Store Pickup (2H) at checkout and leave string tension or table tennis rubber gluing notes—our technicians prepare your gear within 2 hours for pickup.",
+              },
+              {
+                q: "How can I track an order without signing in?",
+                a: "Click Track Order in the Header (/order-tracking) and enter your Order Number (#ZS...) or Tracking Number (ZSN-...) with your phone number or email.",
+              },
+              {
+                q: "Can the AI Assistant check live court availability?",
+                a: "Yes! Click the SportHub AI Assistant in the bottom-right corner to search live courts by sport, area, lowest price, opening hours, and open slots—alongside personalized gear recommendations.",
+              },
+            ],
+          },
+          {
+            title: "4. Account, Security & Court Partners",
+            items: [
+              {
+                q: "Can I link Google Sign-In to my existing account?",
+                a: "Yes, open Profile (/profile) to link Google Sign-In and visit Settings -> Security (/settings) to manage active login sessions.",
+              },
+              {
+                q: "Where do court owners track bookings and revenue?",
+                a: "Assigned partners can open Court Partner Portal (/owner/courts) from the account menu to view net revenue KPIs, per-court earnings, check in players, confirm cash payments, and manage pricing & schedules.",
+              },
+            ],
+          },
+        ],
       },
 
       cskh: {

@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 
 import {
   Bell,
+  Building2,
+  CalendarDays,
   ChevronDown,
   Coins,
   Crown,
@@ -140,6 +142,19 @@ export default function UserDropdown({
   useEffect(() => {
     setUnreadCount(getUnreadCount(user));
   }, [user]);
+
+  useEffect(() => {
+    const handleNotificationsChange = (event) => {
+      const next = Number(event?.detail?.unreadCount);
+      if (Number.isFinite(next) && next >= 0) {
+        setUnreadCount(Math.floor(next));
+      }
+    };
+    window.addEventListener("zosan:notifications-change", handleNotificationsChange);
+    return () => {
+      window.removeEventListener("zosan:notifications-change", handleNotificationsChange);
+    };
+  }, []);
 
   /* =======================================================
      CLICK OUTSIDE
@@ -489,6 +504,59 @@ export default function UserDropdown({
                 </small>
               </span>
             </button>
+
+            {/* MY COURT BOOKINGS */}
+
+            <button
+              type="button"
+              role="menuitem"
+              className="zosan-user-menu-item"
+              onClick={() => handleNavigate("/court-bookings")}
+            >
+              <span className="zosan-user-menu-item-icon">
+                <CalendarDays size={18} />
+              </span>
+
+              <span className="zosan-user-menu-item-content">
+                <strong>
+                  {language === "en" ? "My Court Bookings" : "Lịch đặt sân của tôi"}
+                </strong>
+
+                <small>
+                  {language === "en"
+                    ? "View bookings, QR & cancellation"
+                    : "Xem lịch sân, thanh toán & hủy lịch"}
+                </small>
+              </span>
+            </button>
+
+            {/* OWNER COURTS */}
+            {(Number(user?.owned_courts_count || 0) > 0 ||
+              user?.role === "admin" ||
+              user?.role === "staff") && (
+              <button
+                type="button"
+                role="menuitem"
+                className="zosan-user-menu-item"
+                onClick={() => handleNavigate("/owner/courts")}
+              >
+                <span className="zosan-user-menu-item-icon">
+                  <Building2 size={18} />
+                </span>
+
+                <span className="zosan-user-menu-item-content">
+                  <strong>
+                    {language === "en" ? "Court Partner Portal" : "Quản lý sân & Doanh thu"}
+                  </strong>
+
+                  <small>
+                    {language === "en"
+                      ? "Manage courts, bookings & revenue"
+                      : "Theo dõi lịch đặt, doanh thu & bảng giá"}
+                  </small>
+                </span>
+              </button>
+            )}
 
             {/* NOTIFICATIONS */}
 

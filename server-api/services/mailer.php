@@ -33,7 +33,7 @@ $mail->CharSet = 'UTF-8';
 
 $mail->setFrom(
     getenv('MAIL_USERNAME'),
-    'ZoSan'
+    'SportHub'
 );
 
 return $mail;

@@ -9,6 +9,7 @@ const AdminBookingPayments = lazy(() => import("./pages/admin/BookingPayments"))
 const AdminCommunityPosts = lazy(() => import("./pages/admin/CommunityPosts.jsx"));
 const AdminCoupons = lazy(() => import("./pages/admin/Coupons.jsx"));
 const AdminOrders = lazy(() => import("./pages/admin/Orders.jsx"));
+const AdminReturns = lazy(() => import("./pages/admin/Returns.jsx"));
 const AdminCustomers = lazy(() => import("./pages/admin/Customers.jsx"));
 const AdminCourts = lazy(() => import("./pages/admin/Courts.jsx"));
 const AdminBookings = lazy(() => import("./pages/admin/Bookings.jsx"));
@@ -21,6 +22,7 @@ const About = lazy(() => import("./pages/about.jsx"));
 const RedirectPage = lazy(() => import("./pages/redirect.jsx"));
 const Profile = lazy(() => import("./pages/profile.jsx"));
 const Settings = lazy(() => import("./pages/settings.jsx"));
+const Notifications = lazy(() => import("./pages/Notifications.jsx"));
 const Products = lazy(() => import("./pages/products/Products.jsx"));
 const ProductDetail = lazy(() => import("./pages/products/ProductDetail.jsx"));
 const Cart = lazy(() => import("./pages/products/Cart.jsx"));
@@ -72,6 +74,7 @@ export default function Web() {
       <Route path="/about" element={<About />} />
       <Route path="/profile" element={<Profile />} />
       <Route path="/settings" element={<Settings />} />
+      <Route path="/notifications" element={<Notifications />} />
       <Route path="/products" element={<Products />} />
       <Route path="/courts" element={<Courts />} />
       <Route path="/court-booking" element={<CourtBookingDetails />} />
@@ -159,6 +162,15 @@ export default function Web() {
         />
 
         <Route
+          path="/admin/returns"
+          element={
+            <AdminLayout>
+              <AdminReturns />
+            </AdminLayout>
+          }
+        />
+
+        <Route
           path="/admin/courts"
           element={
             <AdminLayout>
@@ -178,7 +190,6 @@ export default function Web() {
       </Route>
 
       <Route path="/blog" element={<Navigate to="/community" replace />} />
-      <Route path="/notifications" element={<Navigate to="/settings" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

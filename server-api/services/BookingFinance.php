@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/BookingEmailService.php';
+require_once __DIR__ . '/NotificationService.php';
+
 final class BookingFinanceException extends RuntimeException
 {
     public function __construct(string $message, public readonly int $httpStatus = 409) { parent::__construct($message); }
@@ -137,7 +140,20 @@ final class BookingFinance
             self::event($pdo, $bookingId, (int)$payment['payment_id'], 'payment_received', (string)$payment['amount'], 'cash', $adminId,
                 'received:' . $payment['payment_id'], $details);
             $pdo->commit();
-            return ['booking_id' => $bookingId, 'payment_status' => 'paid', 'amount' => (float)$payment['amount'], 'collected_by' => $adminId];
+            $result = ['booking_id' => $bookingId, 'payment_status' => 'paid', 'amount' => (float)$payment['amount'], 'collected_by' => $adminId];
+            $amountText = number_format((float)$payment['amount'], 0, ',', '.') . ' ₫';
+            BookingEmailService::sendPaymentConfirmation($pdo, $bookingId, (int)$payment['payment_id']);
+            NotificationService::notifyFromHook(
+                $pdo,
+                (int)$booking['user_id'],
+                'payment',
+                "Đã xác nhận thu tiền mặt booking #{$bookingId}",
+                "Khoản thanh toán {$amountText} tại sân cho booking #{$bookingId} đã được ghi nhận.",
+                "/court-bookings?booking_id={$bookingId}",
+                'booking',
+                $bookingId
+            );
+            return $result;
         } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
     }
 
@@ -165,8 +181,24 @@ final class BookingFinance
                 'cancelled:' . $bookingId, ['previous_status' => $booking['status'], 'reason' => $reason]);
             $booking['status'] = 'cancelled'; $booking['cancelled_at'] = $current->format('Y-m-d H:i:s');
             $pdo->commit();
+            $eligibility = self::eligibility($booking, $payment, $current);
+            BookingEmailService::sendCancellationNotice($pdo, $bookingId, $eligibility, $reason);
+            $refundNote = !empty($eligibility['eligible'])
+                ? 'Đủ điều kiện hoàn ' . (int)$eligibility['percent'] . '% (' . number_format((float)$eligibility['max_amount'], 0, ',', '.') . ' ₫), sẽ được xử lý riêng.'
+                : (string)($eligibility['message'] ?? 'Không phát sinh khoản hoàn.');
+            NotificationService::notifyFromHook(
+                $pdo,
+                (int)$booking['user_id'],
+                'booking',
+                "Đã hủy lịch đặt sân #{$bookingId}",
+                "Lịch đặt sân khung giờ {$booking['start_time']} đã được hủy. {$refundNote}",
+                "/court-bookings?booking_id={$bookingId}",
+                'booking',
+                $bookingId
+            );
+            self::notifyCourtOwnerOnCancel($pdo, (int)$booking['court_id'], (int)$booking['user_id'], $bookingId, (string)$booking['start_time']);
             return ['booking_id' => $bookingId, 'booking_status' => 'cancelled', 'payment_status' => $payment['status'] ?? 'unpaid',
-                'refund_eligibility' => self::eligibility($booking, $payment, $current), 'refunded' => false];
+                'refund_eligibility' => $eligibility, 'refunded' => false];
         } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
     }
 
@@ -193,8 +225,49 @@ final class BookingFinance
                 $payment['payment_method'], $adminId, 'refund:' . $payment['payment_id'], ['refund_id' => $refundId, 'is_demo' => $demo, 'policy' => $eligibility['policy'], 'percent' => $eligibility['percent'], 'reason' => $reason]);
             // Original paid status is immutable: refunds are a separate ledger.
             $pdo->commit();
-            return ['booking_id' => $bookingId, 'refund_id' => $refundId, 'amount' => $eligibility['max_amount'], 'status' => $status,
+            $refundResult = ['booking_id' => $bookingId, 'refund_id' => $refundId, 'amount' => $eligibility['max_amount'], 'status' => $status,
                 'is_demo' => $demo, 'affects_cash_flow' => !$demo];
+            BookingEmailService::sendRefundNotice($pdo, $bookingId, $refundResult);
+            $amountText = number_format((float)$eligibility['max_amount'], 0, ',', '.') . ' ₫';
+            NotificationService::notifyFromHook(
+                $pdo,
+                (int)$booking['user_id'],
+                'payment',
+                "Đã ghi nhận hoàn tiền booking #{$bookingId}",
+                "SportHub đã ghi nhận hoàn {$amountText} (" . ($demo ? 'mô phỏng Demo VNPay' : 'tiền mặt') . ") cho booking #{$bookingId}.",
+                "/court-bookings?booking_id={$bookingId}",
+                'booking',
+                $bookingId
+            );
+            return $refundResult;
         } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    }
+
+    private static function notifyCourtOwnerOnCancel(PDO $pdo, int $courtId, int $customerUserId, int $bookingId, string $startTime): void
+    {
+        if (PHP_SAPI === 'cli' && getenv('ALLOW_CLI_NOTIFICATIONS') !== '1') {
+            return;
+        }
+        try {
+            $stmt = $pdo->prepare('SELECT owner_user_id, court_name FROM courts WHERE court_id = ? LIMIT 1');
+            $stmt->execute([$courtId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            $ownerId = (int)($row['owner_user_id'] ?? 0);
+            if ($ownerId > 0 && $ownerId !== $customerUserId) {
+                $courtName = (string)($row['court_name'] ?? ('Sân #' . $courtId));
+                NotificationService::notifyFromHook(
+                    $pdo,
+                    $ownerId,
+                    'booking',
+                    "Booking #{$bookingId} đã bị hủy",
+                    "Khung giờ {$startTime} tại {$courtName} đã được hủy và mở lại cho khách khác.",
+                    '/owner/courts',
+                    'booking',
+                    $bookingId
+                );
+            }
+        } catch (Throwable) {
+            // Non-blocking post-commit hook.
+        }
     }
 }

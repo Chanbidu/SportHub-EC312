@@ -9,6 +9,8 @@ import React, {
 import {
   Bot,
   ChevronDown,
+  Clock3,
+  MapPin,
   MessageCircle,
   RefreshCw,
   Send,
@@ -42,12 +44,12 @@ const TEXT = {
   vi: {
     title: "Trợ lý AI SportHub",
 
-    subtitle: "Chuyên gia tư vấn dụng cụ & nhãn hàng thể thao",
+    subtitle: "Chuyên gia tư vấn dụng cụ & đặt sân thể thao",
 
     greeting:
-      "Xin chào! Mình là **Chuyên gia Tư vấn AI SportHub**. Mình có thể gợi ý chính xác vợt cầu lông, giày bám sân, vợt Pickleball, bóng bàn, Tennis theo trình độ & ngân sách thực tế từ kho SportHub. Bạn đang quan tâm đến bộ môn nào?",
+      "Xin chào! Mình là **Chuyên gia Tư vấn AI SportHub**. Mình có thể tra cứu **sân thể thao còn trống theo khu vực/giá** và gợi ý **vợt cầu lông, giày bám sân, vợt Pickleball, bóng bàn, Tennis** theo ngân sách thực tế. Bạn cần tìm sân hay chọn dụng cụ nào?",
 
-    placeholder: "VD: Vợt cầu lông 4U tầm 2 triệu cho người mới...",
+    placeholder: "VD: Tìm sân Pickleball TP.HCM còn trống hoặc vợt 4U tầm 2 triệu...",
 
     send: "Gửi",
 
@@ -71,9 +73,9 @@ const TEXT = {
     quickTitle: "Gợi ý hỏi nhanh",
 
     quickQuestions: [
+      "Tìm sân Pickleball ở TP.HCM còn giờ trống",
+      "Sân cầu lông nào giá rẻ nhất?",
       "Tư vấn vợt cầu lông 4U tầm 2 triệu cho người mới",
-      "So sánh vợt Pickleball lõi 16mm và 14mm",
-      "Giày cầu lông bám sân cho chân bè ngang",
       "Hiện SportHub có mã giảm giá nào không?",
     ],
 
@@ -89,12 +91,12 @@ const TEXT = {
   en: {
     title: "SportHub Assistant",
 
-    subtitle: "Your sports assistant",
+    subtitle: "Sports gear & live court booking advisor",
 
     greeting:
-      "Hello! 👋 I'm SportHub Assistant. I can help with sports products, court booking, shopping cart, orders, and SportHub features.",
+      "Hello! 👋 I'm **SportHub AI Assistant**. I can check **live court availability, pricing & operating hours** and recommend **badminton, pickleball, tennis, table tennis & running gear** for your budget. What can I help you find?",
 
-    placeholder: "Ask me anything...",
+    placeholder: "e.g. Find Pickleball courts in Ho Chi Minh City or a 4U racket...",
 
     send: "Send",
 
@@ -117,10 +119,10 @@ const TEXT = {
     quickTitle: "You can ask",
 
     quickQuestions: [
-      "Which products are popular?",
-      "I want to book a badminton court",
-      "How do I add a product to the cart?",
-      "Can I ask about my order?",
+      "Find Pickleball courts in TP.HCM with open slots",
+      "Which badminton court is the cheapest?",
+      "Recommend a 4U badminton racket around 2M VND",
+      "What is the court cancellation & refund policy?",
     ],
 
     viewProducts: "View products",
@@ -158,6 +160,8 @@ function createMessage(role, content, extras = {}) {
     content: String(content || "").trim(),
 
     products: Array.isArray(extras?.products) ? extras.products : [],
+
+    courts: Array.isArray(extras?.courts) ? extras.courts : [],
 
     quickReplies: Array.isArray(extras?.quickReplies) ? extras.quickReplies : [],
 
@@ -270,6 +274,8 @@ function normalizeHistory(value) {
 
       products: Array.isArray(item.products) ? item.products.slice(0, 4) : [],
 
+      courts: Array.isArray(item.courts) ? item.courts.slice(0, 4) : [],
+
       quickReplies: Array.isArray(item.quickReplies)
         ? item.quickReplies.slice(0, 4)
         : [],
@@ -321,6 +327,9 @@ function saveHistory(messages) {
         content: message.content,
         products: Array.isArray(message.products)
           ? message.products.slice(0, 4)
+          : [],
+        courts: Array.isArray(message.courts)
+          ? message.courts.slice(0, 4)
           : [],
         quickReplies: Array.isArray(message.quickReplies)
           ? message.quickReplies.slice(0, 4)
@@ -468,6 +477,9 @@ async function requestChat({ apiUrl, message, conversation, signal }) {
     reply: String(reply).trim(),
     products: Array.isArray(data?.data?.recommended_products)
       ? data.data.recommended_products
+      : [],
+    courts: Array.isArray(data?.data?.recommended_courts)
+      ? data.data.recommended_courts
       : [],
     quickReplies: Array.isArray(data?.data?.quick_replies)
       ? data.data.quick_replies
@@ -844,7 +856,7 @@ export default function ChatBox({
       setIsTyping(true);
 
       try {
-        let replyData = { reply: "", products: [], quickReplies: [] };
+        let replyData = { reply: "", products: [], courts: [], quickReplies: [] };
 
         try {
           replyData = await requestChat({
@@ -882,6 +894,7 @@ export default function ChatBox({
           replyData = {
             reply: getFallbackReply(nextMessage, language),
             products: [],
+            courts: [],
             quickReplies: [],
           };
         }
@@ -892,6 +905,7 @@ export default function ChatBox({
 
         const assistantMessage = createMessage("assistant", replyData.reply, {
           products: replyData.products,
+          courts: replyData.courts,
           quickReplies: replyData.quickReplies,
         });
 
@@ -1173,6 +1187,80 @@ export default function ChatBox({
                         ? item.content
                         : renderFormattedContent(item.content)}
                     </div>
+
+                    {!isUser &&
+                      Array.isArray(item.courts) &&
+                      item.courts.length > 0 && (
+                        <div className="zosan-chatbox-courts">
+                          {item.courts.map((court) => (
+                            <button
+                              key={court.court_id}
+                              type="button"
+                              className="zosan-chatbox-court-card"
+                              onClick={() => {
+                                minimizeChat();
+                                const targetParams = new URLSearchParams();
+                                targetParams.set("court_id", String(court.court_id));
+                                if (court.target_date) {
+                                  targetParams.set("date", String(court.target_date));
+                                }
+                                navigate(`/courts?${targetParams.toString()}`);
+                              }}
+                            >
+                              <div className="zosan-chatbox-court-top">
+                                <span className="zosan-chatbox-court-sport">
+                                  {court.court_type}
+                                </span>
+                                <span
+                                  className={`zosan-chatbox-court-slots ${Number(court.free_slots_count) > 0 ? "is-free" : "is-full"}`}
+                                >
+                                  {court.is_closed
+                                    ? language === "en"
+                                      ? "Closed"
+                                      : "Nghỉ"
+                                    : Number(court.free_slots_count) > 0
+                                      ? language === "en"
+                                        ? `${court.free_slots_count} open slots`
+                                        : `Còn ${court.free_slots_count} khung trống`
+                                      : language === "en"
+                                        ? "Fully booked"
+                                        : "Hết slot"}
+                                </span>
+                              </div>
+                              <div className="zosan-chatbox-court-name">
+                                {court.court_name}
+                              </div>
+                              <div className="zosan-chatbox-court-meta">
+                                <span>
+                                  <MapPin size={11} />
+                                  {[court.district, court.province]
+                                    .filter(Boolean)
+                                    .join(", ")}
+                                </span>
+                                {!court.is_closed && court.opens_at && (
+                                  <span>
+                                    <Clock3 size={11} />
+                                    {court.opens_at}–{court.closes_at}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="zosan-chatbox-court-foot">
+                                <strong>
+                                  {formatVnd(court.price_from)}
+                                  {Number(court.price_to) >
+                                  Number(court.price_from)
+                                    ? ` – ${formatVnd(court.price_to)}`
+                                    : ""}
+                                  {language === "en" ? "/hr" : "/giờ"}
+                                </strong>
+                                <span className="zosan-chatbox-court-cta">
+                                  {language === "en" ? "Book court →" : "Đặt sân →"}
+                                </span>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
 
                     {!isUser &&
                       Array.isArray(item.products) &&

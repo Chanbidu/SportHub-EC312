@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/BookingFinance.php';
+require_once __DIR__ . '/BookingEmailService.php';
+require_once __DIR__ . '/NotificationService.php';
 
 final class BookingVnpayException extends RuntimeException
 {
@@ -198,6 +200,49 @@ final class BookingVnpay
             }
             $pdo->commit();
             $status = $payment['status'] === 'expired' ? 'failed' : $payment['status'];
+            if (!$already) {
+                $bookingIdInt = (int)$booking['booking_id'];
+                $paymentIdInt = (int)$payment['payment_id'];
+                $customerUserId = (int)$booking['user_id'];
+                $amountFormatted = number_format((float)$payment['amount'], 0, ',', '.') . ' ₫';
+                if ($status === 'paid') {
+                    BookingEmailService::sendPaymentConfirmation($pdo, $bookingIdInt, $paymentIdInt);
+                    NotificationService::notifyFromHook(
+                        $pdo,
+                        $customerUserId,
+                        'payment',
+                        "Thanh toán đặt sân #{$bookingIdInt} thành công",
+                        "Giao dịch VNPay {$amountFormatted} đã được xác nhận. Lịch sân của bạn đã sẵn sàng.",
+                        "/court-bookings?booking_id={$bookingIdInt}",
+                        'booking',
+                        $bookingIdInt
+                    );
+                    self::notifyCourtOwnerOnPaid($pdo, (int)$booking['court_id'], $customerUserId, $bookingIdInt, (string)$booking['start_time'], $amountFormatted);
+                } elseif ($status === 'needs_review') {
+                    BookingEmailService::sendLatePaymentNotice($pdo, $bookingIdInt, $paymentIdInt);
+                    NotificationService::notifyFromHook(
+                        $pdo,
+                        $customerUserId,
+                        'payment',
+                        "Thanh toán đặt sân #{$bookingIdInt} cần đối soát",
+                        "SportHub đã nhận {$amountFormatted} sau thời gian giữ chỗ. Đội ngũ CSKH sẽ liên hệ hỗ trợ đổi lịch hoặc hoàn tiền.",
+                        "/court-bookings?booking_id={$bookingIdInt}",
+                        'booking',
+                        $bookingIdInt
+                    );
+                } elseif ($status === 'failed') {
+                    NotificationService::notifyFromHook(
+                        $pdo,
+                        $customerUserId,
+                        'payment',
+                        "Thanh toán VNPay cho booking #{$bookingIdInt} chưa thành công",
+                        "Giao dịch đã bị hủy hoặc thất bại nên khung giờ đã được mở lại. Bạn có thể đặt lại khung giờ khác.",
+                        "/courts",
+                        'booking',
+                        $bookingIdInt
+                    );
+                }
+            }
             return self::reply(true, $status === 'paid' ? 'Thanh toán và đặt sân đã được xác nhận.'
                 : ($status === 'needs_review' ? 'Đã nhận thanh toán sau thời gian giữ chỗ; cần liên hệ sân để đối soát.' : 'Thanh toán không thành công hoặc đã bị hủy.'),
                 $already ? '02' : '00', ['booking_id' => (int)$booking['booking_id'], 'status' => $status,
@@ -208,6 +253,34 @@ final class BookingVnpay
             if (!$error instanceof BookingVnpayException) error_log('Court VNPay verification failed: ' . get_class($error));
             return self::reply(false, $error instanceof BookingVnpayException ? $error->getMessage() : 'Chưa thể xác minh thanh toán đặt sân.',
                 $error instanceof BookingVnpayException ? $error->responseCode : '99');
+        }
+    }
+
+    private static function notifyCourtOwnerOnPaid(PDO $pdo, int $courtId, int $customerUserId, int $bookingId, string $startTime, string $amountFormatted): void
+    {
+        if (PHP_SAPI === 'cli' && getenv('ALLOW_CLI_NOTIFICATIONS') !== '1') {
+            return;
+        }
+        try {
+            $stmt = $pdo->prepare('SELECT owner_user_id, court_name FROM courts WHERE court_id = ? LIMIT 1');
+            $stmt->execute([$courtId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            $ownerId = (int)($row['owner_user_id'] ?? 0);
+            if ($ownerId > 0 && $ownerId !== $customerUserId) {
+                $courtName = (string)($row['court_name'] ?? ('Sân #' . $courtId));
+                NotificationService::notifyFromHook(
+                    $pdo,
+                    $ownerId,
+                    'booking',
+                    "Booking #{$bookingId} đã thanh toán VNPay",
+                    "{$courtName} vừa nhận thanh toán {$amountFormatted} cho khung giờ {$startTime}.",
+                    '/owner/courts',
+                    'booking',
+                    $bookingId
+                );
+            }
+        } catch (Throwable) {
+            // Non-blocking post-commit hook.
         }
     }
 }

@@ -40,6 +40,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../database/config.php';
+require_once __DIR__ . '/../services/MailDelivery.php';
 
 
 /* ============================================================
@@ -131,61 +132,15 @@ function resetFrontendBaseUrl(): string
 
 
 /**
- * Gửi email qua mailer.php.
+ * Gửi email qua MailDelivery (ưu tiên SMTP chính, tự fallback Mailpit ở local).
  */
 function sendResetMail(
     string $recipient,
     string $subject,
     string $htmlBody
 ): bool {
-
-    $mailerFile =
-        __DIR__
-        . '/../services/mailer.php';
-
-    if (
-        !is_file(
-            $mailerFile
-        )
-    ) {
-        throw new RuntimeException(
-            'Không tìm thấy services/mailer.php.'
-        );
-    }
-
-    $mail =
-        require $mailerFile;
-
-    if (
-        !is_object($mail)
-    ) {
-        throw new RuntimeException(
-            'Mailer không hợp lệ.'
-        );
-    }
-
-    if (
-        method_exists(
-            $mail,
-            'clearAllRecipients'
-        )
-    ) {
-        $mail->clearAllRecipients();
-    }
-
-    $mail->addAddress(
-        $recipient
-    );
-
-    $mail->Subject =
-        $subject;
-
-    $mail->isHTML(true);
-
-    $mail->Body =
-        $htmlBody;
-
-    return (bool)$mail->send();
+    $result = MailDelivery::send($recipient, $subject, $htmlBody);
+    return (bool)$result['sent'];
 }
 
 
@@ -426,33 +381,40 @@ function handleForgotPassword(): never
         /*
          * Gửi email.
          */
+        $resetLink =
+            resetFrontendBaseUrl()
+            . '/redirect?action=reset&token='
+            . urlencode(
+                $token
+            );
+
+        $safeLink =
+            htmlspecialchars(
+                $resetLink,
+                ENT_QUOTES,
+                'UTF-8'
+            );
+
+        $firstName =
+            htmlspecialchars(
+                (string)(
+                    $user['first_name']
+                    ?? ''
+                ),
+                ENT_QUOTES,
+                'UTF-8'
+            );
+
+        $mailResult = [
+            'sent' => false,
+            'driver' => 'none',
+            'primary_error' => null,
+            'fallback_error' => null,
+            'inbox_url' => null,
+        ];
+
         try {
-
-            $resetLink =
-                resetFrontendBaseUrl()
-                . '/redirect?action=reset&token='
-                . urlencode(
-                    $token
-                );
-
-            $safeLink =
-                htmlspecialchars(
-                    $resetLink,
-                    ENT_QUOTES,
-                    'UTF-8'
-                );
-
-            $firstName =
-                htmlspecialchars(
-                    (string)(
-                        $user['first_name']
-                        ?? ''
-                    ),
-                    ENT_QUOTES,
-                    'UTF-8'
-                );
-
-            sendResetMail(
+            $mailResult = MailDelivery::send(
                 $email,
                 'Đặt lại mật khẩu ZoSan',
                 '
@@ -523,10 +485,32 @@ function handleForgotPassword(): never
             );
         }
 
+        if ($mailResult['driver'] === 'smtp' || !MailDelivery::isLocalEnvironment()) {
+            sendResetJsonResponse(
+                true,
+                $publicMessage,
+                [],
+                200
+            );
+        }
+
+        $responseData = [
+            'mail_driver' => $mailResult['driver'],
+            'reset_url' => $resetLink,
+        ];
+
+        if (!empty($mailResult['inbox_url'])) {
+            $responseData['mail_inbox_url'] = $mailResult['inbox_url'];
+        }
+
+        $message = $mailResult['driver'] === 'mailpit'
+            ? 'Liên kết đặt lại mật khẩu đã được gửi vào hộp thư local (Mailpit) do SMTP ngoài không khả dụng. Bạn có thể bấm nút bên dưới để đặt lại mật khẩu ngay.'
+            : 'Đã tạo liên kết đặt lại mật khẩu (môi trường local). Vui lòng bấm nút bên dưới để tiếp tục.';
+
         sendResetJsonResponse(
             true,
-            $publicMessage,
-            [],
+            $message,
+            $responseData,
             200
         );
     } catch (PDOException $e) {

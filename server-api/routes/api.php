@@ -210,7 +210,7 @@ class APIRouter
         require_once __DIR__ . '/../middleware/auth.php';
         $independentRoutes = [
             'auth/register', 'auth/login', 'auth/google', 'auth/logout',
-            'auth/verify', 'auth/reset', 'auth/update-password',
+            'auth/verify', 'auth/resend-verification', 'auth/reset', 'auth/update-password',
             'auth/forgot-password', 'vnpay/ipn', 'vnpay/return',
             'bookings/vnpay/ipn', 'payments/sepay/webhook',
         ];
@@ -783,6 +783,21 @@ $router->add(
 
         'func' =>
         'handleVerifyEmail',
+    ]
+);
+
+
+/*
+ * Resend verification email.
+ *
+ * POST /api/auth/resend-verification
+ */
+$router->add(
+    'POST',
+    'auth/resend-verification',
+    [
+        'file' => 'auth-controller.php',
+        'func' => 'handleResendVerification',
     ]
 );
 

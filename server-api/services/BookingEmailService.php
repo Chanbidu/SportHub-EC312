@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/MailDelivery.php';
+
 /**
  * SportHub Court Booking Email Service
  *
@@ -34,9 +36,7 @@ final class BookingEmailService
         if (PHP_SAPI === 'cli' && getenv('ALLOW_CLI_EMAIL') !== '1') {
             return false;
         }
-        $user = trim((string)(getenv('MAIL_USERNAME') ?: ''));
-        $pass = trim((string)(getenv('MAIL_PASSWORD') ?: ''));
-        return $user !== '' && $pass !== '';
+        return MailDelivery::hasPrimarySmtpConfig() || MailDelivery::isLocalEnvironment();
     }
 
     /**
@@ -156,13 +156,12 @@ final class BookingEmailService
             ]);
         }
 
-        $mail = require __DIR__ . '/mailer.php';
-        $mail->addAddress($toEmail, $toName);
-        $mail->isHTML(true);
-        $mail->Subject = $subject;
-        $mail->Body = $htmlBody;
-        $mail->AltBody = $altBody;
-        $mail->send();
+        $result = MailDelivery::send($toEmail, $subject, $htmlBody, $toName, $altBody);
+        if (!$result['sent']) {
+            throw new RuntimeException(
+                $result['fallback_error'] ?? $result['primary_error'] ?? 'Unable to send booking email.'
+            );
+        }
         return true;
     }
 

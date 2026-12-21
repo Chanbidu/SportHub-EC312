@@ -8,6 +8,7 @@ require_once __DIR__ . '/../services/BookingVnpay.php';
 require_once __DIR__ . '/../services/BookingFinance.php';
 require_once __DIR__ . '/../services/BookingEmailService.php';
 require_once __DIR__ . '/../services/NotificationService.php';
+require_once __DIR__ . '/../services/MailDelivery.php';
 
 final class BookingController
 {
@@ -665,13 +666,13 @@ final class BookingController
             $stmt->execute([$paymentId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$row || empty($row['email'])) return;
-            $mail = require __DIR__ . '/../services/mailer.php';
-            $mail->addAddress($row['email'], trim($row['first_name'] . ' ' . $row['last_name']));
-            $mail->isHTML(true);
-            $mail->Subject = 'Xác nhận thanh toán và đặt sân SportHub';
-            $mail->Body = '<h2>Đặt sân đã được xác nhận</h2><p>Thanh toán của bạn đã được hệ thống xác nhận.</p><p><b>Sân:</b> ' . htmlspecialchars($row['court_name']) . '<br><b>Địa chỉ:</b> ' . htmlspecialchars($row['address_line']) . '<br><b>Thời gian:</b> ' . htmlspecialchars($row['start_time']) . ' – ' . htmlspecialchars($row['end_time']) . '<br><b>Số tiền:</b> ' . number_format((float)$row['amount'], 0, ',', '.') . ' ₫<br><b>Mã chuyển khoản:</b> ' . htmlspecialchars($row['transfer_code']) . '</p>';
-            $mail->AltBody = 'Đặt sân ' . $row['court_name'] . ' đã được xác nhận. Thời gian: ' . $row['start_time'] . '. Số tiền: ' . number_format((float)$row['amount'], 0, ',', '.') . ' VND.';
-            $mail->send();
+            $subject = 'Xác nhận thanh toán và đặt sân SportHub';
+            $body = '<h2>Đặt sân đã được xác nhận</h2><p>Thanh toán của bạn đã được hệ thống xác nhận.</p><p><b>Sân:</b> ' . htmlspecialchars($row['court_name']) . '<br><b>Địa chỉ:</b> ' . htmlspecialchars($row['address_line']) . '<br><b>Thời gian:</b> ' . htmlspecialchars($row['start_time']) . ' – ' . htmlspecialchars($row['end_time']) . '<br><b>Số tiền:</b> ' . number_format((float)$row['amount'], 0, ',', '.') . ' ₫<br><b>Mã chuyển khoản:</b> ' . htmlspecialchars($row['transfer_code']) . '</p>';
+            $altBody = 'Đặt sân ' . $row['court_name'] . ' đã được xác nhận. Thời gian: ' . $row['start_time'] . '. Số tiền: ' . number_format((float)$row['amount'], 0, ',', '.') . ' VND.';
+            $result = MailDelivery::send($row['email'], $subject, $body, trim($row['first_name'] . ' ' . $row['last_name']), $altBody);
+            if (!$result['sent']) {
+                throw new RuntimeException($result['fallback_error'] ?? $result['primary_error'] ?? 'Unable to send booking receipt email.');
+            }
             $this->pdo->prepare("UPDATE booking_payments SET email_status = 'sent', email_error = NULL WHERE payment_id = ?")->execute([$paymentId]);
         } catch (Throwable $e) {
             error_log('Booking receipt email failed: ' . $e->getMessage());
@@ -686,11 +687,12 @@ final class BookingController
             $stmt->execute([$paymentId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$row || empty($row['email'])) return;
-            $mail = require __DIR__ . '/../services/mailer.php';
-            $mail->addAddress($row['email'], trim($row['first_name'] . ' ' . $row['last_name']));
-            $mail->Subject = 'SportHub đã nhận thanh toán – cần xác nhận lịch sân';
-            $mail->Body = 'SportHub đã nhận được khoản chuyển ' . number_format((float)$row['amount'], 0, ',', '.') . ' ₫ cho mã ' . htmlspecialchars($row['transfer_code']) . '. Khung giờ đã hết hạn nên đội ngũ cần kiểm tra và liên hệ xác nhận lịch hoặc hoàn tiền.';
-            $mail->send();
+            $subject = 'SportHub đã nhận thanh toán – cần xác nhận lịch sân';
+            $body = 'SportHub đã nhận được khoản chuyển ' . number_format((float)$row['amount'], 0, ',', '.') . ' ₫ cho mã ' . htmlspecialchars($row['transfer_code']) . '. Khung giờ đã hết hạn nên đội ngũ cần kiểm tra và liên hệ xác nhận lịch hoặc hoàn tiền.';
+            $result = MailDelivery::send($row['email'], $subject, $body, trim($row['first_name'] . ' ' . $row['last_name']));
+            if (!$result['sent']) {
+                throw new RuntimeException($result['fallback_error'] ?? $result['primary_error'] ?? 'Unable to send late payment notice email.');
+            }
             $this->pdo->prepare("UPDATE booking_payments SET email_status = 'sent', email_error = NULL WHERE payment_id = ?")->execute([$paymentId]);
         } catch (Throwable $e) {
             error_log('Late booking payment email failed: ' . $e->getMessage());

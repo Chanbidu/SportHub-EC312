@@ -48,6 +48,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../database/config.php';
 require_once __DIR__ . '/../middleware/auth.php';
 require_once __DIR__ . '/../services/NotificationService.php';
+require_once __DIR__ . '/../services/MailDelivery.php';
 
 
 /* ============================================================
@@ -408,64 +409,77 @@ function frontendBaseUrl(): string
 
 
 /**
- * Gửi email thông qua:
- *
- * server-api/services/mailer.php
- *
- * File mailer.php hiện tại của ZoSan
- * được sử dụng làm mail service.
+ * Gửi email thông qua MailDelivery (ưu tiên SMTP chính, tự fallback Mailpit ở local).
  */
 function sendZoSanMail(
     string $recipient,
     string $subject,
     string $htmlBody
 ): bool {
+    $result = MailDelivery::send($recipient, $subject, $htmlBody);
+    return (bool)$result['sent'];
+}
 
-    $mailerFile =
-        __DIR__
-        . '/../services/mailer.php';
-
-    if (!is_file($mailerFile)) {
-        throw new RuntimeException(
-            'Không tìm thấy services/mailer.php.'
-        );
-    }
-
-    $mail =
-        require $mailerFile;
-
-    if (!is_object($mail)) {
-        throw new RuntimeException(
-            'Mailer không hợp lệ.'
-        );
-    }
-
-    /*
-     * Tránh recipient cũ bị giữ lại
-     * nếu mailer object được reuse.
-     */
-    if (
-        method_exists(
-            $mail,
-            'clearAllRecipients'
-        )
-    ) {
-        $mail->clearAllRecipients();
-    }
-
-    $mail->addAddress(
-        $recipient
+/**
+ * Nội dung HTML email xác thực tài khoản.
+ */
+function buildVerificationEmailHtml(string $verificationLink): string
+{
+    $safeLink = htmlspecialchars(
+        $verificationLink,
+        ENT_QUOTES,
+        'UTF-8'
     );
 
-    $mail->Subject =
-        $subject;
+    return '
+                <div style="
+                    font-family: Arial, sans-serif;
+                    color: #0f172a;
+                    line-height: 1.6;
+                ">
 
-    $mail->isHTML(true);
+                    <h2>
+                        Chào mừng bạn đến với SportHub
+                    </h2>
 
-    $mail->Body =
-        $htmlBody;
+                    <p>
+                        Cảm ơn bạn đã đăng ký
+                        tài khoản SportHub.
+                    </p>
 
-    return (bool)$mail->send();
+                    <p>
+                        Vui lòng xác thực email
+                        để hoàn tất đăng ký.
+                    </p>
+
+                    <p>
+                        <a
+                            href="' . $safeLink . '"
+                            style="
+                                display:inline-block;
+                                padding:12px 20px;
+                                background:#05102b;
+                                color:#ffffff;
+                                text-decoration:none;
+                                border-radius:8px;
+                                font-weight:600;
+                            "
+                        >
+                            Xác thực tài khoản
+                        </a>
+                    </p>
+
+                    <p style="
+                        color:#64748b;
+                        font-size:13px;
+                    ">
+                        Nếu nút trên không hoạt động,
+                        hãy mở liên kết xác thực
+                        trong email.
+                    </p>
+
+                </div>
+                ';
 }
 
 
@@ -658,80 +672,63 @@ function handleRegister(): never
          * Mail lỗi không rollback user trong
          * môi trường development.
          */
+        $verificationLink =
+            frontendBaseUrl()
+            . '/redirect?action=verify&token='
+            . urlencode(
+                $verification['token']
+            );
+
+        $mailResult = [
+            'sent' => false,
+            'driver' => 'none',
+            'primary_error' => null,
+            'fallback_error' => null,
+            'inbox_url' => null,
+        ];
+
         try {
-
-            $verificationLink =
-                frontendBaseUrl()
-                . '/redirect?action=verify&token='
-                . urlencode(
-                    $verification['token']
-                );
-
-            $safeLink =
-                htmlspecialchars(
-                    $verificationLink,
-                    ENT_QUOTES,
-                    'UTF-8'
-                );
-
-            sendZoSanMail(
+            $mailResult = MailDelivery::send(
                 $data['email'],
                 'Xác thực tài khoản hệ thống SportHub',
-                '
-                <div style="
-                    font-family: Arial, sans-serif;
-                    color: #0f172a;
-                    line-height: 1.6;
-                ">
-
-                    <h2>
-                        Chào mừng bạn đến với SportHub
-                    </h2>
-
-                    <p>
-                        Cảm ơn bạn đã đăng ký
-                        tài khoản SportHub.
-                    </p>
-
-                    <p>
-                        Vui lòng xác thực email
-                        để hoàn tất đăng ký.
-                    </p>
-
-                    <p>
-                        <a
-                            href="' . $safeLink . '"
-                            style="
-                                display:inline-block;
-                                padding:12px 20px;
-                                background:#05102b;
-                                color:#ffffff;
-                                text-decoration:none;
-                                border-radius:8px;
-                                font-weight:600;
-                            "
-                        >
-                            Xác thực tài khoản
-                        </a>
-                    </p>
-
-                    <p style="
-                        color:#64748b;
-                        font-size:13px;
-                    ">
-                        Nếu nút trên không hoạt động,
-                        hãy mở liên kết xác thực
-                        trong email.
-                    </p>
-
-                </div>
-                '
+                buildVerificationEmailHtml($verificationLink)
             );
         } catch (Throwable $mailError) {
 
             error_log(
                 'Register mail error: '
                     . $mailError->getMessage()
+            );
+        }
+
+        if ($mailResult['driver'] === 'smtp') {
+            sendJsonResponse(
+                true,
+                'Đăng ký thành công! Vui lòng kiểm tra email để xác thực tài khoản.',
+                [],
+                201
+            );
+        }
+
+        if (MailDelivery::isLocalEnvironment()) {
+            $responseData = [
+                'mail_driver' => $mailResult['driver'],
+                'verification_url' => $verificationLink,
+            ];
+
+            if (!empty($mailResult['inbox_url'])) {
+                $responseData['mail_inbox_url'] = $mailResult['inbox_url'];
+            }
+
+            $message = $mailResult['driver'] === 'mailpit'
+                ? 'Đăng ký thành công! Email xác thực đã được chuyển vào hộp thư local (Mailpit) do SMTP ngoài không khả dụng. Bạn có thể bấm nút bên dưới để xác thực ngay.'
+                : 'Đăng ký thành công! SMTP không khả dụng ở môi trường local. Bạn có thể bấm nút bên dưới để xác thực tài khoản ngay.';
+
+            sendJsonResponse(
+                true,
+                $message,
+                $responseData,
+                201
             );
         }
 
@@ -907,7 +904,10 @@ function handleLogin(): never
             sendJsonResponse(
                 false,
                 'Tài khoản chưa được xác thực email.',
-                [],
+                [
+                    'requires_verification' => true,
+                    'email' => (string)($user['email'] ?? $data['email']),
+                ],
                 401
             );
         }
@@ -1750,6 +1750,115 @@ function handleVerifyEmail(): never
         sendJsonResponse(
             false,
             'Lỗi server khi xác thực email.',
+            [],
+            500
+        );
+    }
+}
+
+
+/* ============================================================
+ * 8b. RESEND VERIFICATION EMAIL
+ *
+ * POST /api/auth/resend-verification
+ *
+ * {
+ *   "email": "..."
+ * }
+ * ============================================================ */
+
+function handleResendVerification(): never
+{
+    $input = getJsonInput();
+    $email = strtolower(trim((string)($input['email'] ?? '')));
+
+    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        sendJsonResponse(
+            false,
+            'Địa chỉ email không hợp lệ.',
+            [],
+            400
+        );
+    }
+
+    $publicMessage = 'Nếu email chưa được xác thực, hệ thống đã gửi lại liên kết xác thực.';
+
+    try {
+        $db = new Database();
+        $conn = $db->getConnection();
+        $user = getUserByEmail($conn, $email);
+
+        if (
+            !$user
+            || !empty($user['is_banned'])
+            || empty($user['account_activation_hash'])
+        ) {
+            sendJsonResponse(true, $publicMessage, [], 200);
+        }
+
+        $verification = createToken();
+        $update = $conn->prepare(
+            'UPDATE users
+             SET account_activation_hash = :token_hash
+             WHERE user_id = :user_id'
+        );
+        $update->execute([
+            'token_hash' => $verification['hash'],
+            'user_id' => (int)$user['user_id'],
+        ]);
+
+        $verificationLink = frontendBaseUrl()
+            . '/redirect?action=verify&token='
+            . urlencode($verification['token']);
+
+        $mailResult = [
+            'sent' => false,
+            'driver' => 'none',
+            'primary_error' => null,
+            'fallback_error' => null,
+            'inbox_url' => null,
+        ];
+
+        try {
+            $mailResult = MailDelivery::send(
+                $email,
+                'Xác thực tài khoản hệ thống SportHub',
+                buildVerificationEmailHtml($verificationLink)
+            );
+        } catch (Throwable $mailError) {
+            error_log('Resend verification mail error: ' . $mailError->getMessage());
+        }
+
+        if ($mailResult['driver'] === 'smtp' || !MailDelivery::isLocalEnvironment()) {
+            sendJsonResponse(true, $publicMessage, [], 200);
+        }
+
+        $responseData = [
+            'mail_driver' => $mailResult['driver'],
+            'verification_url' => $verificationLink,
+        ];
+        if (!empty($mailResult['inbox_url'])) {
+            $responseData['mail_inbox_url'] = $mailResult['inbox_url'];
+        }
+
+        $message = $mailResult['driver'] === 'mailpit'
+            ? 'Đã gửi lại email xác thực vào hộp thư local (Mailpit) do SMTP ngoài không khả dụng. Bạn có thể bấm nút bên dưới để xác thực ngay.'
+            : 'Đã tạo lại liên kết xác thực (môi trường local). Bạn có thể bấm nút bên dưới để xác thực tài khoản ngay.';
+
+        sendJsonResponse(true, $message, $responseData, 200);
+    } catch (PDOException $e) {
+        error_log('handleResendVerification PDO: ' . $e->getMessage());
+        sendJsonResponse(
+            false,
+            'Không thể gửi lại email xác thực lúc này.',
+            [],
+            500
+        );
+    } catch (Throwable $e) {
+        error_log('handleResendVerification: ' . $e->getMessage());
+        sendJsonResponse(
+            false,
+            'Không thể gửi lại email xác thực lúc này.',
             [],
             500
         );

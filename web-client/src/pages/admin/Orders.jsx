@@ -499,23 +499,22 @@ export default function AdminOrders() {
   const pages = Math.max(1, safeNumber(pagination.total_pages));
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8 text-slate-900">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div className="mx-auto w-full max-w-[1580px] space-y-5 pb-8 text-slate-900">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-blue-700"><ClipboardList size={14} /> {t("SportHub / Bán hàng", "SportHub / Commerce")}</div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{t("Quản lý đơn hàng", "Order management")}</h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-500">{t("Theo dõi đơn mua sản phẩm, thanh toán và tiến độ giao hàng trên hệ thống.", "Track product orders, payments and fulfillment progress.")}</p>
+          <h1 className="text-[22px] font-extrabold tracking-tight text-slate-950 sm:text-[26px]">{t("Quản lý đơn hàng", "Order management")}</h1>
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm">{t("Theo dõi đơn mua sản phẩm, thanh toán và tiến độ giao hàng.", "Track product orders, payments and fulfillment progress.")}</p>
         </div>
-        <button type="button" onClick={reload} disabled={loading} className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
-          <RefreshCcw size={16} className={loading ? "animate-spin" : ""} /> {t("Làm mới danh sách", "Refresh list")}
+        <button type="button" onClick={reload} disabled={loading} className="inline-flex h-9 w-fit items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
+          <RefreshCcw size={15} className={loading ? "animate-spin" : ""} /> {t("Làm mới", "Refresh")}
         </button>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard title={t("Tổng đơn hàng", "Total orders")} value={summary.total} icon={ShoppingBag} iconStyle="bg-blue-50 text-blue-700" isLoading={loading && !rows.length} />
+        <StatCard title={t("Tổng đơn hàng", "Total orders")} value={summary.total} icon={ShoppingBag} iconStyle="bg-slate-100 text-slate-600" isLoading={loading && !rows.length} />
         <StatCard title={t("Chờ xử lý", "Pending")} value={summary.pending} icon={Clock3} iconStyle="bg-amber-50 text-amber-700" isLoading={loading && !rows.length} />
-        <StatCard title={t("Đang chuẩn bị", "Preparing")} value={summary.processing} icon={Package2} iconStyle="bg-indigo-50 text-indigo-700" isLoading={loading && !rows.length} />
-        <StatCard title={t("Đang giao", "Shipping")} value={summary.shipping} icon={Truck} iconStyle="bg-violet-50 text-violet-700" isLoading={loading && !rows.length} />
+        <StatCard title={t("Đang chuẩn bị", "Preparing")} value={summary.processing} icon={Package2} iconStyle="bg-slate-100 text-slate-600" isLoading={loading && !rows.length} />
+        <StatCard title={t("Đang giao", "Shipping")} value={summary.shipping} icon={Truck} iconStyle="bg-blue-50 text-blue-700" isLoading={loading && !rows.length} />
         <StatCard title={t("Đã giao / hoàn tất", "Delivered / completed")} value={summary.finished} icon={CheckCircle2} iconStyle="bg-emerald-50 text-emerald-700" isLoading={loading && !rows.length} />
       </div>
 

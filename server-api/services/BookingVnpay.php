@@ -27,7 +27,7 @@ final class BookingVnpay
         if (!preg_match('/^[A-Za-z0-9]{8}$/D', $config['VNPAY_TMN_CODE'])
             || !is_array($gateway) || !is_array($return)
             || ($gateway['scheme'] ?? '') !== 'https'
-            || strtolower((string)($gateway['host'] ?? '')) !== 'sandbox.vnpayment.vn'
+            || !in_array(strtolower((string)($gateway['host'] ?? '')), ['sandbox.vnpayment.vn', 'sandbox.vnpaytest.vn'], true)
             || ($gateway['path'] ?? '') !== '/paymentv2/vpcpay.html'
             || (isset($gateway['port']) && $gateway['port'] !== 443)
             || isset($gateway['user']) || isset($gateway['pass']) || isset($gateway['query']) || isset($gateway['fragment'])

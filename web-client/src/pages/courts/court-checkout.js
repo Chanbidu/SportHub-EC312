@@ -40,7 +40,8 @@ export function sandboxCourtPaymentUrl(value) {
   if (typeof value !== 'string') return null;
   try {
     const url = new URL(value);
-    return url.origin === 'https://sandbox.vnpayment.vn' && !url.username && !url.password
+    const allowedOrigin = url.origin === 'https://sandbox.vnpayment.vn' || url.origin === 'https://sandbox.vnpaytest.vn';
+    return allowedOrigin && !url.username && !url.password
       && url.pathname === '/paymentv2/vpcpay.html' ? url.href : null;
   } catch { return null; }
 }

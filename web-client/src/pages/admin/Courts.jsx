@@ -1,5 +1,6 @@
 import { useAdminLocale, adminMessage } from "../../layout/admin-locale.js";
 import AdminSelect from "../../layout/AdminSelect.jsx";
+import AdminInfoTip from "../../layout/AdminInfoTip.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle, BadgeCheck, CalendarClock, CheckCircle2, ChevronLeft,
@@ -14,7 +15,7 @@ const number = () => new Intl.NumberFormat(t("vi-VN", "en-US"));
 const currency = (v) => `${number().format(Number(v) || 0)} ₫`;
 const DAYS = () => [t("Chủ nhật", "Sunday"), t("Thứ hai", "Monday"), t("Thứ ba", "Tuesday"), t("Thứ tư", "Wednesday"), t("Thứ năm", "Thursday"), t("Thứ sáu", "Friday"), t("Thứ bảy", "Saturday")];
 const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50";
-const buttonPrimary = "inline-flex items-center justify-center gap-2 rounded-xl bg-[#153a8a] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0e2d72] disabled:cursor-not-allowed disabled:opacity-60";
+const buttonPrimary = "inline-flex items-center justify-center gap-2 rounded-xl bg-[#1d4ed8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-60";
 const buttonSecondary = "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60";
 
 const emptyCourt = () => ({
@@ -121,13 +122,13 @@ function StatusBadge({ status }) {
 
 function StatCard({ title, value, icon: Icon, accent = "blue", detail }) {
   const theme = {
-    blue: "bg-blue-50 text-blue-700",
+    blue: "bg-slate-100 text-slate-700",
     green: "bg-emerald-50 text-emerald-700",
     slate: "bg-slate-100 text-slate-600",
-    purple: "bg-violet-50 text-violet-700",
+    purple: "bg-blue-50 text-blue-700",
   }[accent];
   return (
-    <div className="rounded-[20px] border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-start justify-between gap-2">
         <p className="text-[13px] font-medium text-slate-500">{title}</p>
         <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${theme}`}><Icon size={20} /></span>
@@ -148,7 +149,7 @@ function Modal({ title, subtitle, children, onClose, width = "max-w-3xl" }) {
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-[3px] sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-label={title} className={`flex max-h-[94dvh] w-full ${width} flex-col overflow-hidden rounded-[24px] bg-white shadow-2xl`}>
+      <section role="dialog" aria-modal="true" aria-label={title} className={`flex max-h-[94dvh] w-full ${width} flex-col overflow-hidden rounded-2xl bg-white shadow-2xl`}>
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-7 sm:py-5">
           <div>
             <h2 className="text-xl font-bold tracking-tight text-slate-900">{title}</h2>
@@ -442,14 +443,18 @@ export default function AdminCourts() {
   const listCount = useMemo(() => courts.length, [courts]);
   return (
     <div className="space-y-6 pb-8 text-slate-800">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-blue-600"><Store size={14}/> {t("SPORT HUB / VẬN HÀNH", "SPORTHUB / OPERATIONS")}</div>
-          <h1 className="mt-2 text-[27px] font-extrabold tracking-tight text-slate-900 sm:text-[32px]">{t("Quản lý sân thể thao", "Court management")}</h1>
-          <p className="mt-1 text-sm leading-6 text-slate-500">{t("Quản lý địa điểm, giá thuê, lịch mở cửa và tài khoản đối tác trên một giao diện.", "Manage venues, rates, opening hours and partner accounts in one place.")}</p>
+          <div className="flex items-center gap-2">
+            <h1 className="text-[22px] font-extrabold tracking-tight text-slate-950 sm:text-[26px]">{t("Quản lý sân thể thao", "Court management")}</h1>
+            <AdminInfoTip label={t("An toàn dữ liệu sân thể thao", "Court data protection")}>
+              {t("Tạm ngừng sân chỉ chặn lượt đặt mới, không tự hủy lượt đặt hoặc hoàn tiền. Hệ thống không xóa cứng sân để bảo toàn lịch sử đặt sân.", "Deactivating a court blocks new bookings while preserving existing bookings and payments. Courts are never hard-deleted to retain booking history.")}
+            </AdminInfoTip>
+          </div>
+          <p className="mt-1 text-sm text-slate-500">{t("Quản lý địa điểm, giá thuê, lịch mở cửa và tài khoản đối tác trên một giao diện.", "Manage venues, rates, opening hours and partner accounts in one place.")}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" title={t("Tải lại danh sách", "Reload the list")} aria-label={t("Tải lại", "Reload")} className={buttonSecondary} onClick={() => load({ silent: true })} disabled={refreshing || loading}><RefreshCcw size={17} className={refreshing ? "animate-spin" : ""}/><span className="hidden sm:inline">{t("Làm mới", "Refresh")}</span></button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" title={t("Tải lại danh sách", "Reload the list")} aria-label={t("Tải lại", "Reload")} className={buttonSecondary} onClick={() => load({ silent: true })} disabled={refreshing || loading}><RefreshCcw size={16} className={refreshing ? "animate-spin" : ""}/><span className="hidden sm:inline">{t("Làm mới", "Refresh")}</span></button>
           <button type="button" className={buttonPrimary} onClick={() => { setCreateValues(emptyCourt()); setModalError(""); setCreateOpen(true); }}><Plus size={17}/> {t("Thêm sân mới", "Add court")}</button>
         </div>
       </div>
@@ -464,13 +469,13 @@ export default function AdminCourts() {
         <StatCard title={t("Đối tác đang quản lý", "Assigned partners")} value={stats.owners} icon={Users} accent="purple" detail={t("Số tài khoản được phân công", "Number of assigned accounts")}/>
       </div>
 
-      <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-4 py-5 sm:px-6">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-lg font-bold text-slate-900">{t("Danh sách sân", "Court list")}</h2>
             <p className="text-xs text-slate-500">{count(pagination.total)} {t("kết quả ·", "results ·")} {count(listCount)} {t("sân trong trang này", "courts on this page")}</p>
           </div>
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_175px_175px_175px]">
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(200px,1fr)_165px_195px_175px]">
             <label className="relative"><Search size={17} className="pointer-events-none absolute left-3.5 top-3 text-slate-400"/>
               <input className={`${inputClass} pl-10`} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder={t("Tên sân, địa chỉ, email chủ sân...", "Court name, address, owner email...")} aria-label={t("Tìm sân", "Search courts")}/>
             </label>
@@ -481,29 +486,29 @@ export default function AdminCourts() {
           {activeFilters && <button type="button" onClick={clearFilters} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline"><X size={14}/> {t("Xóa bộ lọc", "Clear filters")}</button>}
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[940px] text-left text-sm">
-            <thead className="bg-slate-50/90 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">
-              <tr><th className="px-5 py-3.5">{t("Sân thể thao", "Court")}</th><th className="px-4 py-3.5">{t("Khu vực", "Area")}</th><th className="px-4 py-3.5">{t("Giá thuê", "Rate")}</th><th className="px-4 py-3.5">{t("Chủ sân", "Court owner")}</th><th className="px-4 py-3.5">{t("Trạng thái", "Status")}</th><th className="px-4 py-3.5">{t("Booking sắp tới", "Upcoming bookings")}</th><th className="px-5 py-3.5 text-right">{t("Hành động", "Actions")}</th></tr>
+          <table className="w-full min-w-[820px] text-left text-sm">
+            <thead className="bg-slate-50/90 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500">
+              <tr><th className="px-4 py-3.5">{t("Sân thể thao", "Court")}</th><th className="px-3 py-3.5">{t("Khu vực", "Area")}</th><th className="px-3 py-3.5 whitespace-nowrap">{t("Giá thuê", "Rate")}</th><th className="px-3 py-3.5">{t("Chủ sân", "Owner")}</th><th className="px-3 py-3.5 whitespace-nowrap">{t("Trạng thái", "Status")}</th><th className="px-3 py-3.5 whitespace-nowrap">{t("Lịch sắp tới", "Upcoming")}</th><th className="px-4 py-3.5 text-right whitespace-nowrap">{t("Hành động", "Actions")}</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {loading && Array.from({ length: 5 }, (_, i) => <tr key={i}>{Array.from({ length: 7 }, (_, k) => <td key={k} className="px-5 py-5"><div className="h-4 animate-pulse rounded bg-slate-100"/></td>)}</tr>)}
+              {loading && Array.from({ length: 5 }, (_, i) => <tr key={i}>{Array.from({ length: 7 }, (_, k) => <td key={k} className="px-4 py-5"><div className="h-4 animate-pulse rounded bg-slate-100"/></td>)}</tr>)}
               {!loading && courts.length === 0 && <tr><td colSpan={7} className="px-5 py-16 text-center"><Store size={30} className="mx-auto text-slate-300"/><p className="mt-3 font-semibold text-slate-600">{t("Không tìm thấy sân phù hợp", "No matching courts found")}</p><p className="mt-1 text-xs text-slate-400">{t("Thử thay đổi bộ lọc hoặc thêm sân đầu tiên.", "Try changing the filters or add your first court.")}</p></td></tr>}
               {!loading && courts.map((court) => <tr key={court.court_id} className="align-middle transition hover:bg-slate-50/80">
-                <td className="px-5 py-4"><div className="flex min-w-[220px] items-center gap-3">
-                  <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-100 bg-slate-100 text-slate-400">
-                    {court.image_url ? <img src={court.image_url} alt={court.court_name} loading="lazy" className="size-full object-cover"/> : <ImageOff size={19}/>}
+                <td className="px-4 py-3.5"><div className="flex min-w-[180px] items-center gap-3">
+                  <div className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-100 bg-slate-100 text-slate-400">
+                    {court.image_url ? <img src={court.image_url} alt={court.court_name} loading="lazy" className="size-full object-cover"/> : <ImageOff size={17}/>}
                   </div>
-                  <div className="min-w-0"><p className="max-w-[220px] truncate font-bold text-slate-900" title={court.court_name}>{court.court_name}</p><p className="mt-1 text-xs text-slate-500">#{court.court_id} · {court.court_type}</p></div>
+                  <div className="min-w-0"><p className="max-w-[185px] truncate font-bold text-slate-900" title={court.court_name}>{court.court_name}</p><p className="mt-0.5 text-xs text-slate-500">#{court.court_id} · {court.court_type}</p></div>
                 </div></td>
-                <td className="max-w-[190px] px-4 py-4"><p className="truncate font-medium text-slate-700">{court.district || court.province || t("Chưa cập nhật", "Not provided")}</p><p className="mt-1 truncate text-xs text-slate-400" title={court.address_line}>{court.address_line || "—"}</p></td>
-                <td className="whitespace-nowrap px-4 py-4"><strong className="text-slate-800">{currency(court.price_per_hour)}</strong><span className="block text-xs text-slate-400">{t("mỗi giờ", "per hour")}</span></td>
-                <td className="max-w-[175px] px-4 py-4"><p className="truncate text-sm font-medium text-slate-700">{court.owner_name || (court.owner_user_id ? t("Tài khoản #{id}", "User #{id}", { id: court.owner_user_id }) : t("Chưa phân công", "Unassigned"))}</p><p className="truncate text-xs text-slate-400">{court.owner_email || "—"}</p></td>
-                <td className="px-4 py-4"><StatusBadge status={court.status}/></td>
-                <td className="px-4 py-4"><span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700"><CalendarClock size={15} className="text-blue-500"/>{count(court.upcoming_bookings)}</span></td>
-                <td className="px-5 py-4"><div className="flex items-center justify-end gap-1.5">
-                  <button type="button" title={t("Xem và chỉnh sửa", "View and edit")} aria-label={t("Chỉnh sửa {name}", "Edit {name}", { name: court.court_name })} disabled={detailLoading} onClick={() => showDetail(court.court_id)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"><Pencil size={17}/></button>
-                  <button type="button" title={t("Phân công chủ sân", "Assign court owner")} aria-label={t("Chọn chủ sân cho {name}", "Assign an owner for {name}", { name: court.court_name })} onClick={() => openOwner(court)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"><Users size={17}/></button>
-                  <button type="button" title={court.status === "active" ? t("Tạm ngừng sân", "Deactivate court") : t("Kích hoạt sân", "Activate court")} aria-label={`${court.status === "active" ? t("Tạm ngừng", "Deactivate") : t("Kích hoạt", "Activate")} ${court.court_name}`} disabled={busyId === court.court_id} onClick={() => toggleCourt(court)} className="rounded-lg border border-slate-200 px-2 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50">{busyId === court.court_id ? <Loader2 size={16} className="animate-spin"/> : court.status === "active" ? t("Tạm ngừng", "Deactivate") : t("Mở sân", "Activate")}</button>
+                <td className="max-w-[145px] px-3 py-3.5"><p className="truncate font-medium text-slate-700">{court.district || court.province || t("Chưa cập nhật", "Not provided")}</p><p className="mt-0.5 truncate text-xs text-slate-400" title={court.address_line}>{court.address_line || "—"}</p></td>
+                <td className="whitespace-nowrap px-3 py-3.5"><strong className="text-slate-800">{currency(court.price_per_hour)}</strong><span className="block text-xs text-slate-400">{t("mỗi giờ", "per hour")}</span></td>
+                <td className="max-w-[130px] px-3 py-3.5"><p className="truncate text-sm font-medium text-slate-700">{court.owner_name || (court.owner_user_id ? t("Tài khoản #{id}", "User #{id}", { id: court.owner_user_id }) : t("Chưa phân công", "Unassigned"))}</p><p className="truncate text-xs text-slate-400">{court.owner_email || "—"}</p></td>
+                <td className="px-3 py-3.5 whitespace-nowrap"><StatusBadge status={court.status}/></td>
+                <td className="px-3 py-3.5 whitespace-nowrap"><span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700"><CalendarClock size={14} className="text-blue-500"/>{count(court.upcoming_bookings)}</span></td>
+                <td className="px-4 py-3.5 whitespace-nowrap"><div className="flex items-center justify-end gap-1.5">
+                  <button type="button" title={t("Xem và chỉnh sửa", "View and edit")} aria-label={t("Chỉnh sửa {name}", "Edit {name}", { name: court.court_name })} disabled={detailLoading} onClick={() => showDetail(court.court_id)} className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"><Pencil size={16}/></button>
+                  <button type="button" title={t("Phân công chủ sân", "Assign court owner")} aria-label={t("Chọn chủ sân cho {name}", "Assign an owner for {name}", { name: court.court_name })} onClick={() => openOwner(court)} className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"><Users size={16}/></button>
+                  <button type="button" title={court.status === "active" ? t("Tạm ngừng sân", "Deactivate court") : t("Kích hoạt sân", "Activate court")} aria-label={`${court.status === "active" ? t("Tạm ngừng", "Deactivate") : t("Kích hoạt", "Activate")} ${court.court_name}`} disabled={busyId === court.court_id} onClick={() => toggleCourt(court)} className="whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">{busyId === court.court_id ? <Loader2 size={14} className="animate-spin"/> : court.status === "active" ? t("Tạm ngừng", "Deactivate") : t("Mở sân", "Activate")}</button>
                 </div></td>
               </tr>)}
             </tbody>
@@ -514,8 +519,6 @@ export default function AdminCourts() {
           <div className="flex items-center gap-2"><span className="mr-2 text-xs text-slate-500">{t("Trang", "Page")} {page} / {Math.max(1, Number(pagination.total_pages))}</span><button type="button" title={t("Trang trước", "Previous page")} aria-label={t("Trang trước", "Previous page")} className={buttonSecondary} disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)}><ChevronLeft size={16}/></button><button type="button" title={t("Trang sau", "Next page")} aria-label={t("Trang sau", "Next page")} className={buttonSecondary} disabled={page >= Number(pagination.total_pages) || loading} onClick={() => setPage((p) => p + 1)}><ChevronRight size={16}/></button></div>
         </div>
       </section>
-
-      <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-xs leading-5 text-blue-800"><ShieldCheck size={20} className="shrink-0"/><span><strong>{t("Giữ an toàn dữ liệu:", "Data protection:")}</strong> {t("Tạm ngừng sân chỉ chặn lượt đặt mới, không tự hủy lượt đặt hoặc hoàn tiền. Không có chức năng xóa sân để tránh làm mất quan hệ với lịch đặt sân cũ.", "Deactivating a court blocks new bookings and preserves existing bookings and payments. Court deletion is unavailable to retain links to historical bookings.")}</span></div>
 
       {createOpen && <Modal title={t("Thêm sân thể thao", "Add court")} subtitle={t("Sân mới sẽ được tạo với lịch mở cửa 06:00–22:00 mỗi ngày. Bạn có thể phân công chủ sân sau khi tạo.", "New courts open from 06:00 to 22:00 daily by default. You can assign an owner after creation.")} onClose={() => { if (!saving) setCreateOpen(false); }}>
         <form onSubmit={saveCreate} className="space-y-5">

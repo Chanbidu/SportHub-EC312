@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { AlertCircle, ChartNoAxesCombined, Users } from "lucide-react";
+import { AlertCircle, ChartNoAxesCombined } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { useAdminLocale } from "../../layout/admin-locale.js";
+import AdminInfoTip from "../../layout/AdminInfoTip.jsx";
 import "./sales-performance-chart.css";
 
 const SERIES = [
@@ -39,7 +40,7 @@ function PerformanceTooltip({ active, payload, label, money, t }) {
 }
 
 /** Uses the dashboard's all-customer payment aggregates, never legacy net sales. */
-export default function SalesPerformanceChart({ performance }) {
+export default function SalesPerformanceChart({ performance, embedded = false }) {
   const { language, locale, t } = useAdminLocale();
   const titleId = useId();
   const descriptionId = useId();
@@ -88,9 +89,14 @@ export default function SalesPerformanceChart({ performance }) {
     <section className="sh-sales-card xl:col-span-3" aria-labelledby={titleId}>
       <div className="sh-sales-header">
         <div>
-          <h2 id={titleId}><ChartNoAxesCombined size={20} aria-hidden="true" />{t("Hiệu quả bán hàng sản phẩm", "Product sales performance")}</h2>
-          <p>{t("Theo dõi doanh thu và khoản hoàn / phải hoàn của đơn sản phẩm theo tháng thanh toán gốc.", "Track product revenue and refunded / refundable amounts by the original payment month.")}</p>
-          <span className="sh-sales-scope"><Users size={12} aria-hidden="true" />{t("Tất cả khách hàng", "All customers")}</span>
+          <h2 id={titleId}>
+            {!embedded && <ChartNoAxesCombined size={19} aria-hidden="true" />}
+            <span>{t("Hiệu quả bán hàng sản phẩm", "Product sales performance")}</span>
+            <AdminInfoTip label={t("Cách tính doanh thu sản phẩm", "Revenue calculation")}>
+              <p className="m-0">{t("Doanh thu thuần = doanh thu đã thanh toán − khoản hoàn đã ghi nhận / trả hàng đã duyệt, gộp theo tháng thanh toán của đơn gốc (GMT+7).", "Net revenue = paid revenue − recorded refunds / approved returns, grouped by original payment month (GMT+7).")}</p>
+            </AdminInfoTip>
+          </h2>
+          <p>{t("Doanh thu thanh toán và hoàn trả sản phẩm theo tháng gốc.", "Paid product revenue and refunds by original payment month.")}</p>
         </div>
         {available && (
           <div className="sh-sales-range" role="group" aria-label={t("Khoảng thời gian biểu đồ", "Chart time range")}>
@@ -141,14 +147,12 @@ export default function SalesPerformanceChart({ performance }) {
           <ul className="sh-sales-legend" aria-label={t("Chú giải biểu đồ", "Chart legend")}>
             {SERIES.map((series) => <li key={series.key}><span className={`sh-sales-swatch sh-sales-swatch--${series.tone}`} aria-hidden="true" />{t(...series.label)}</li>)}
           </ul>
-          {allZero && <p className="sh-sales-zero" role="status">{t("Chưa ghi nhận doanh thu hoặc tiền hoàn trong kỳ này. Các tháng được hiển thị ở mức 0.", "No revenue or refunds were recorded in this period. These months are shown at zero.")}</p>}
-
-          <div id={descriptionId} className="sh-sales-notes">
-            <p>{t("Doanh thu thuần = doanh thu đã thanh toán − tiền hoàn / phải hoàn. Tính tất cả đơn đã thanh toán thành công, không phụ thuộc tiến độ giao hàng.", "Net revenue = paid revenue − refunded / refundable amounts. Includes all successfully paid orders, regardless of delivery progress.")}</p>
-            <p>{t("Khoản hoàn gồm tiền hoàn đã ghi nhận và yêu cầu trả hàng đã được duyệt; yêu cầu chưa duyệt không bị trừ. Số liệu được gộp theo tháng thanh toán của đơn gốc (giờ Việt Nam), không theo ngày chi tiền hoàn.", "Refunds include recorded refund amounts and approved returns; unapproved requests are excluded. Amounts are grouped by the original order's payment month in Vietnam time, not the refund payout date.")}</p>
-            {totals.refunds === 0 && totals.paidRevenue > 0 && <p>{t("Khi chưa có tiền hoàn, hai đường doanh thu đã thanh toán và doanh thu thuần trùng nhau.", "When there are no refunds, the paid revenue and net revenue lines overlap.")}</p>}
-            {performance.legacyPaymentDateCount > 0 && <p>{t("Có {count} đơn cũ thiếu thời điểm thanh toán; hệ thống dùng thời điểm tạo giao dịch hoặc đơn hàng để xếp tháng.", "For {count} legacy orders without a payment timestamp, the transaction or order creation date is used to assign the month.", { count: new Intl.NumberFormat(locale).format(performance.legacyPaymentDateCount) })}</p>}
-          </div>
+          {allZero && <p className="sh-sales-zero" role="status">{t("Chưa ghi nhận doanh thu hoặc hoàn tiền trong kỳ này.", "No revenue or refunds recorded in this period.")}</p>}
+          {performance.legacyPaymentDateCount > 0 && (
+            <div id={descriptionId} className="sh-sales-notes">
+              <p>{t("{count} đơn cũ thiếu thời điểm thanh toán được xếp theo ngày tạo đơn.", "{count} legacy orders without payment timestamps are grouped by order date.", { count: new Intl.NumberFormat(locale).format(performance.legacyPaymentDateCount) })}</p>
+            </div>
+          )}
 
           <details className="sh-sales-data">
             <summary>{t("Xem bảng số liệu", "View data table")}</summary>

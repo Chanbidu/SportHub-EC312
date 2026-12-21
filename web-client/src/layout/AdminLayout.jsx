@@ -180,7 +180,7 @@ function AdminAvatar({ user, size = "md" }) {
 
   return (
     <div
-      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 font-extrabold tracking-wide text-white shadow-sm ring-2 ring-white/70 ${dimension}`}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#1d4ed8] font-bold tracking-wide text-white ${dimension}`}
       aria-hidden="true"
     >
       <span>{getInitials(user)}</span>
@@ -206,12 +206,12 @@ function SidebarItem({ item, expanded, onNavigate }) {
       <div
         title={`${t(item.label)} — ${t("Sắp có")}`}
         aria-disabled="true"
-        className="group flex min-h-11 cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2.5 text-slate-500/75"
+        className="group flex min-h-10 cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-slate-500/75"
       >
-        <Icon size={19} strokeWidth={1.8} className="shrink-0" />
+        <Icon size={18} strokeWidth={1.8} className="shrink-0" />
         <span className={`min-w-0 flex-1 items-center justify-between gap-2 text-[13px] font-medium ${expanded ? "flex" : "flex lg:hidden"}`}>
           <span className="truncate">{t(item.label)}</span>
-          <span className="shrink-0 rounded-md border border-slate-700/80 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">
+          <span className="shrink-0 rounded border border-slate-700/80 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">
             {t("Sắp có")}
           </span>
         </span>
@@ -227,22 +227,19 @@ function SidebarItem({ item, expanded, onNavigate }) {
       title={expanded ? undefined : t(item.label)}
       className={({ isActive }) =>
         [
-          "sh-nav-item group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+          "sh-nav-item group relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
           isActive
-            ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-[0_8px_22px_rgba(37,99,235,0.24)]"
-            : "text-slate-300 hover:bg-white/[0.07] hover:text-white",
+            ? "font-semibold text-white"
+            : "text-slate-300 hover:bg-white/[0.06] hover:text-white",
         ].join(" ")
       }
     >
       {({ isActive }) => (
         <>
-          <Icon size={19} strokeWidth={isActive ? 2.1 : 1.8} className="shrink-0" />
+          <Icon size={18} strokeWidth={isActive ? 2.1 : 1.75} className="shrink-0" />
           <span className={`min-w-0 flex-1 truncate ${expanded ? "block" : "block lg:hidden"}`}>
             {t(item.label)}
           </span>
-          {isActive && (
-            <span className={`h-1.5 w-1.5 shrink-0 rounded-full bg-white/90 ${expanded ? "" : "lg:hidden"}`} />
-          )}
         </>
       )}
     </NavLink>
@@ -274,18 +271,18 @@ export default function AdminLayout({ children }) {
   const [logoutBusy, setLogoutBusy] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
-  const currentPage = useMemo(
-    () =>
-      [...READY_ITEMS]
-        .sort((a, b) => b.path.length - a.path.length)
-        .find(
-          (item) =>
-            location.pathname === item.path ||
-            (item.path !== "/admin" &&
-              location.pathname.startsWith(`${item.path}/`)),
-        ) || READY_ITEMS[0],
-    [location.pathname],
-  );
+  const currentMeta = useMemo(() => {
+    const sorted = [...READY_ITEMS].sort((a, b) => b.path.length - a.path.length);
+    const page =
+      sorted.find(
+        (item) =>
+          location.pathname === item.path ||
+          (item.path !== "/admin" && location.pathname.startsWith(`${item.path}/`)),
+      ) || READY_ITEMS[0];
+    const group = NAV_GROUPS.find((g) => g.items.some((i) => i.path === page.path)) || NAV_GROUPS[0];
+    return { page, group };
+  }, [location.pathname]);
+  const currentPage = currentMeta.page;
 
   const searchResults = useMemo(() => {
     const query = normalizeSearch(searchText.trim());
@@ -430,19 +427,19 @@ export default function AdminLayout({ children }) {
   const SidebarContent = (
     <>
       {/* Thương hiệu */}
-      <div className="flex h-[78px] shrink-0 items-center gap-3 border-b border-white/[0.08] px-4">
+      <div className="flex h-[62px] shrink-0 items-center gap-3 border-b border-white/[0.08] px-4">
         <Link
           to="/admin"
           onClick={() => setMobileSidebarOpen(false)}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           aria-label={t("SportHub Admin - Tổng quan")}
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-600 shadow-[0_8px_20px_rgba(37,99,235,0.32)]">
-            <ShieldCheck className="text-white" size={23} strokeWidth={2} />
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1d4ed8]">
+            <ShieldCheck className="text-white" size={18} strokeWidth={2.1} />
           </span>
           <span className={`min-w-0 leading-tight ${sidebarExpanded ? "block" : "block lg:hidden"}`}>
-            <span className="block text-[18px] font-extrabold tracking-tight text-white">SportHub</span>
-            <span className="block pt-0.5 text-[10px] font-bold uppercase tracking-[0.19em] text-blue-300/80">{t("Không gian quản trị viên")}</span>
+            <span className="block text-[15px] font-extrabold tracking-tight text-white">SportHub</span>
+            <span className="block text-[10px] font-semibold text-slate-400">{t("Quản trị hệ thống")}</span>
           </span>
         </Link>
         <button
@@ -451,20 +448,20 @@ export default function AdminLayout({ children }) {
           className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden"
           aria-label={t("Đóng menu quản trị")}
         >
-          <X size={21} />
+          <X size={20} />
         </button>
       </div>
 
       {/* Menu điều hướng */}
-      <nav aria-label={t("Điều hướng quản trị")} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 pt-5 [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">
+      <nav aria-label={t("Điều hướng quản trị")} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 pt-4 [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">
         {NAV_GROUPS.map((group) => (
-          <div key={group.title} className="mb-5">
+          <div key={group.title} className="mb-4">
             <div
-              className={`sh-nav-group mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.17em] text-slate-500 ${sidebarExpanded ? "block" : "block lg:hidden"}`}
+              className={`sh-nav-group mb-1.5 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500 ${sidebarExpanded ? "block" : "block lg:hidden"}`}
             >
               {t(group.title)}
             </div>
-            {!sidebarExpanded && <div className="mx-3 mb-3 hidden h-px bg-white/10 lg:block" />}
+            {!sidebarExpanded && <div className="mx-3 mb-2.5 hidden h-px bg-white/10 lg:block" />}
             <div className="space-y-0.5">
               {group.items.map((item) => (
                 <SidebarItem
@@ -480,18 +477,18 @@ export default function AdminLayout({ children }) {
       </nav>
 
       {/* Sidebar footer */}
-      <div className="shrink-0 border-t border-white/[0.08] bg-white/[0.025] p-3">
+      <div className="shrink-0 border-t border-white/[0.08] p-3">
         <Link
           to="/"
           title={t("Về trang chủ SportHub")}
           onClick={() => setMobileSidebarOpen(false)}
-          className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
+          className="flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium text-slate-300 transition hover:bg-white/[0.06] hover:text-white"
         >
-          <Home size={18} className="shrink-0" />
+          <Home size={17} className="shrink-0" />
           <span className={`min-w-0 flex-1 truncate ${sidebarExpanded ? "block" : "block lg:hidden"}`}>{t("Về trang chủ")}</span>
-          <ArrowRight size={15} className={sidebarExpanded ? "opacity-60" : "lg:hidden"} />
+          <ArrowRight size={14} className={sidebarExpanded ? "opacity-60" : "lg:hidden"} />
         </Link>
-        <div className={`mt-2 flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.04] p-2.5 ${sidebarExpanded ? "" : "lg:justify-center"}`}>
+        <div className={`mt-2 flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2 ${sidebarExpanded ? "" : "lg:justify-center"}`}>
           <AdminAvatar user={adminUser} />
           <div className={`min-w-0 flex-1 ${sidebarExpanded ? "block" : "block lg:hidden"}`}>
             <p className="truncate text-xs font-semibold text-white">
@@ -499,19 +496,18 @@ export default function AdminLayout({ children }) {
             </p>
             <p className="mt-0.5 truncate text-[10px] font-medium text-slate-400">{t("Quản trị viên")}</p>
           </div>
-          <ShieldCheck size={15} className={`shrink-0 text-blue-400 ${sidebarExpanded ? "" : "lg:hidden"}`} />
         </div>
       </div>
     </>
   );
 
   return (
-    <div data-sh-theme={theme} data-sh-lang={language} lang={language} className="sh-admin relative flex h-screen h-[100dvh] min-h-[500px] w-full overflow-hidden bg-[#f5f7fb] font-sans text-slate-900">
+    <div data-sh-theme={theme} data-sh-lang={language} lang={language} className="sh-admin relative flex h-screen h-[100dvh] min-h-[500px] w-full overflow-hidden bg-[#f6f8fb] font-sans text-slate-900">
       {/* Overlay cho mobile */}
       {mobileSidebarOpen && (
         <button
           type="button"
-          className="fixed inset-0 z-40 cursor-default bg-slate-950/65 backdrop-blur-[3px] lg:hidden"
+          className="fixed inset-0 z-40 cursor-default bg-slate-950/65 backdrop-blur-[2px] lg:hidden"
           aria-label={t("Đóng menu quản trị")}
           onClick={() => setMobileSidebarOpen(false)}
         />
@@ -520,81 +516,75 @@ export default function AdminLayout({ children }) {
       {/* Sidebar responsive */}
       <aside
         className={[
-          "sh-admin-sidebar fixed inset-y-0 left-0 z-50 flex w-[286px] shrink-0 flex-col bg-[#101a2b] shadow-2xl transition-[transform,width] duration-300 ease-out lg:relative lg:inset-auto lg:z-10 lg:translate-x-0 lg:shadow-none",
-          sidebarExpanded ? "lg:w-[274px]" : "lg:w-[78px]",
+          "sh-admin-sidebar fixed inset-y-0 left-0 z-50 flex w-[264px] shrink-0 flex-col bg-[#05102b] shadow-2xl transition-[transform,width] duration-200 ease-out lg:relative lg:inset-auto lg:z-10 lg:translate-x-0 lg:shadow-none",
+          sidebarExpanded ? "lg:w-[252px]" : "lg:w-[74px]",
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full",
         ].join(" ")}
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-blue-500/[0.08] to-transparent" />
         {SidebarContent}
       </aside>
 
       {/* Nội dung chính */}
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Topbar */}
-        <header className="sh-admin-bar relative z-20 flex h-[74px] shrink-0 items-center gap-3 border-b border-slate-200/80 bg-white/95 px-4 shadow-[0_1px_10px_rgba(15,23,42,0.03)] backdrop-blur-xl sm:px-6 lg:px-8">
+        {/* Compact Breadcrumb Topbar — eliminates duplicate page H1 */}
+        <header className="sh-admin-bar relative z-20 flex h-[62px] shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(true)}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 lg:hidden"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 lg:hidden"
             aria-label={t("Mở menu quản trị")}
             aria-expanded={mobileSidebarOpen}
           >
-            <Menu size={21} />
+            <Menu size={19} />
           </button>
           <button
             type="button"
             onClick={() => setSidebarExpanded((value) => !value)}
-            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 lg:flex"
+            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 lg:flex"
             aria-label={sidebarExpanded ? t("Thu gọn sidebar") : t("Mở rộng sidebar")}
             aria-pressed={!sidebarExpanded}
           >
-            {sidebarExpanded ? <PanelLeftClose size={19} /> : <PanelLeftOpen size={19} />}
+            {sidebarExpanded ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}
           </button>
 
-          <div className="min-w-0 flex-1">
-            <div className="mb-0.5 hidden items-center gap-1.5 text-[11px] font-medium text-slate-400 sm:flex">
-              <span>{t("Không gian quản trị")}</span>
-              <ChevronRight size={12} />
-              <span className="truncate text-slate-500">{t(currentPage.label)}</span>
-            </div>
-            <h1 className="truncate text-[17px] font-extrabold tracking-tight text-slate-900 sm:text-[19px]">
-              {t(currentPage.label)}
-            </h1>
-          </div>
+          <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px]">
+            <span className="hidden text-slate-500 sm:inline">{t(currentMeta.group.title)}</span>
+            <ChevronRight size={14} className="hidden shrink-0 text-slate-400 sm:inline" aria-hidden="true" />
+            <span className="truncate font-bold text-slate-900">{t(currentPage.label)}</span>
+          </nav>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 sm:min-w-[182px] sm:justify-start"
+              className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 sm:min-w-[172px] sm:justify-start"
               title={t("Tìm trang quản trị (Ctrl + K)")}
               aria-label={t("Tìm trang quản trị")}
             >
-              <Search size={17} />
+              <Search size={15} />
               <span className="hidden flex-1 text-left text-xs sm:block">{t("Tìm nhanh...")}</span>
-              <kbd className="hidden rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 sm:block">Ctrl K</kbd>
+              <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 sm:block">Ctrl K</kbd>
             </button>
 
             <Link
               to="/"
-              className="hidden h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 md:inline-flex"
+              className="hidden h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 md:inline-flex"
               title={t("Về trang chủ SportHub")}
             >
-              <Home size={16} />
+              <Home size={15} />
               {t("Website")}
             </Link>
 
-            <div className="mx-0.5 hidden h-7 w-px bg-slate-200 sm:block" />
+            <div className="mx-0.5 hidden h-5 w-px bg-slate-200 sm:block" />
 
             <button type="button" className="sh-toolbar-control sh-language-toggle"
               onClick={() => applyLanguage(language === "vi" ? "en" : "vi")}
               title={t("Đổi ngôn ngữ", "Switch language")} aria-label={t("Đổi sang tiếng Anh", "Switch to Vietnamese")}>
-              <Globe2 size={16} /><span>{language.toUpperCase()}</span>
+              <Globe2 size={15} /><span>{language.toUpperCase()}</span>
             </button>
             <button type="button" className="sh-toolbar-control sh-theme-toggle" onClick={toggleTheme}
               title={t("Chế độ giao diện")} aria-label={theme === "dark" ? t("Chuyển sang giao diện sáng", "Switch to light theme") : t("Chuyển sang giao diện tối", "Switch to dark theme")}>
-              {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
             </button>
 
             {/* Tài khoản Admin thực từ API */}

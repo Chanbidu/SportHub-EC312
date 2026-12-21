@@ -1,4 +1,5 @@
 .sh-admin .sh-cashflow {
+  container-type: inline-size;
   --cashflow-products: #245cd8;
   --cashflow-cash: #ba6809;
   --cashflow-vnpay: #7c3acb;
@@ -28,7 +29,20 @@
 .sh-cashflow-refresh, .sh-cashflow-apply { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; flex-shrink: 0; padding: 9px 14px; border: 1px solid var(--sh-line); border-radius: 11px; background: var(--sh-paper-soft); color: var(--sh-primary); font-size: 12px; font-weight: 700; cursor: pointer; }
 .sh-cashflow-refresh:hover { background: var(--sh-paper-hover); }
 .sh-cashflow-refresh:disabled { cursor: wait; opacity: .6; }
-.sh-cashflow-filters { display: grid; grid-template-columns: minmax(135px, 1fr) minmax(135px, 1fr) minmax(120px, .85fr) minmax(170px, 1.2fr) auto; align-items: end; gap: 12px; margin-top: 22px; padding: 16px; border: 1px solid var(--sh-line); border-radius: 14px; background: var(--sh-paper-soft); }
+.sh-cashflow-filters { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 10px 12px; margin-top: 16px; padding: 14px; border: 1px solid var(--sh-line); border-radius: 14px; background: var(--sh-paper-soft); }
+.sh-cashflow-filters > label:nth-child(1),
+.sh-cashflow-filters > label:nth-child(2) { grid-column: span 6; }
+.sh-cashflow-filters > label:nth-child(3) { grid-column: span 4; }
+.sh-cashflow-filters > label:nth-child(4) { grid-column: span 5; }
+.sh-cashflow-filters > .sh-cashflow-apply { grid-column: span 3; width: 100%; }
+@container (min-width: 780px) {
+  .sh-cashflow-filters { grid-template-columns: minmax(135px, 1fr) minmax(135px, 1fr) minmax(115px, .85fr) minmax(155px, 1.15fr) auto; }
+  .sh-cashflow-filters > label:nth-child(1),
+  .sh-cashflow-filters > label:nth-child(2),
+  .sh-cashflow-filters > label:nth-child(3),
+  .sh-cashflow-filters > label:nth-child(4),
+  .sh-cashflow-filters > .sh-cashflow-apply { grid-column: auto; width: auto; }
+}
 .sh-cashflow-filters > label { display: block; min-width: 0; }
 .sh-cashflow-filters > label > span { display: block; margin-bottom: 7px; color: var(--sh-muted); font-size: 11px; font-weight: 700; }
 .sh-admin .sh-cashflow-filters input[type='date'] { box-sizing: border-box; width: 100%; min-width: 0; min-height: 42px; padding: 9px 10px; border: 1px solid var(--sh-line); border-radius: 11px; background: var(--sh-paper); color: var(--sh-ink); font-size: 12px; font-family: inherit; color-scheme: light; }
@@ -81,15 +95,16 @@
 .sh-cashflow-table tfoot { color: var(--sh-heading); background: var(--sh-paper-soft); font-weight: 800; }
 .sh-cashflow-table tfoot th, .sh-cashflow-table tfoot td { border: 0; }
 .sh-cashflow button:focus-visible, .sh-cashflow input:focus-visible, .sh-cashflow summary:focus-visible { outline: 2px solid var(--sh-primary); outline-offset: 3px; }
-@media (max-width: 1100px) {
-  .sh-cashflow-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sh-cashflow-apply { grid-column: 1 / -1; }
-}
 @media (max-width: 639px) {
   .sh-admin .sh-cashflow { padding: 18px; }
   .sh-cashflow-heading { gap: 12px; flex-wrap: wrap; }
   .sh-cashflow-heading h2 { font-size: 18px; }
-  .sh-cashflow-filters { gap: 14px 9px; padding: 12px; }
+  .sh-cashflow-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 9px; padding: 12px; }
+  .sh-cashflow-filters > label:nth-child(1),
+  .sh-cashflow-filters > label:nth-child(2),
+  .sh-cashflow-filters > label:nth-child(3),
+  .sh-cashflow-filters > label:nth-child(4) { grid-column: auto; }
+  .sh-cashflow-filters > .sh-cashflow-apply { grid-column: 1 / -1; }
   .sh-cashflow-summary { grid-template-columns: 1fr; gap: 9px; }
   .sh-cashflow-summary > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border-top-width: 1px; border-left: 3px solid var(--cashflow-products); }
   .sh-cashflow-summary > .sh-cashflow-summary--refunds { border-top-color: var(--sh-line); border-left-color: var(--cashflow-refunds); }

@@ -559,26 +559,23 @@ export default function AdminReturns() {
   const pages = Math.max(1, safeNumber(pagination.total_pages));
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8 text-slate-900">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div className="mx-auto w-full max-w-[1580px] space-y-5 pb-8 text-slate-900">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-blue-700">
-            <RotateCcw size={14} /> {t("SportHub / Hậu mãi", "SportHub / After-sales")}
-          </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{t("Quản lý đổi trả & hoàn tiền", "Returns & refunds management")}</h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-500">
-            {t("Tiếp nhận, xét duyệt và đồng bộ hoàn tiền cho các yêu cầu đổi size, trả hàng và bảo hành từ khách hàng.", "Review, approve or reject customer return, exchange and refund requests with order financial sync.")}
+          <h1 className="text-[22px] font-extrabold tracking-tight text-slate-950 sm:text-[26px]">{t("Đổi trả & Hoàn tiền", "Returns & refunds")}</h1>
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+            {t("Xét duyệt đổi size, trả hàng và đồng bộ hoàn tiền cho đơn sản phẩm.", "Review size exchanges, returns and order refund syncing.")}
           </p>
         </div>
-        <button type="button" onClick={reload} disabled={loading} className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
-          <RefreshCcw size={16} className={loading ? "animate-spin" : ""} /> {t("Làm mới danh sách", "Refresh list")}
+        <button type="button" onClick={reload} disabled={loading} className="inline-flex h-9 w-fit items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
+          <RefreshCcw size={15} className={loading ? "animate-spin" : ""} /> {t("Làm mới", "Refresh")}
         </button>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard title={t("Tổng yêu cầu", "Total requests")} value={summary.total} icon={RotateCcw} iconStyle="bg-blue-50 text-blue-700" isLoading={loading && !rows.length} />
+        <StatCard title={t("Tổng yêu cầu", "Total requests")} value={summary.total} icon={RotateCcw} iconStyle="bg-slate-100 text-slate-600" isLoading={loading && !rows.length} />
         <StatCard title={t("Chờ duyệt", "Pending review")} value={summary.pending} icon={Clock3} iconStyle="bg-amber-50 text-amber-700" isLoading={loading && !rows.length} />
-        <StatCard title={t("Đang xử lý", "In progress")} value={summary.in_progress} icon={Package2} iconStyle="bg-indigo-50 text-indigo-700" isLoading={loading && !rows.length} />
+        <StatCard title={t("Đang xử lý", "In progress")} value={summary.in_progress} icon={Package2} iconStyle="bg-blue-50 text-blue-700" isLoading={loading && !rows.length} />
         <StatCard title={t("Hoàn tất", "Completed")} value={summary.completed} icon={CheckCircle2} iconStyle="bg-emerald-50 text-emerald-700" isLoading={loading && !rows.length} />
         <StatCard title={t("Từ chối / Hủy", "Rejected / Cancelled")} value={summary.rejected} icon={XCircle} iconStyle="bg-rose-50 text-rose-700" isLoading={loading && !rows.length} />
       </div>

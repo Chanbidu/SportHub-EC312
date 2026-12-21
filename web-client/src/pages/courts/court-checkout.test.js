@@ -27,9 +27,12 @@ test('only a reconciled server quote may be submitted as a booking price', () =>
 
 test('checkout redirects only to the HTTPS VNPay sandbox payment page', () => {
   assert.ok(sandboxCourtPaymentUrl('https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_Amount=100000'));
+  assert.ok(sandboxCourtPaymentUrl('https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html?vnp_Amount=100000'));
   for (const url of [
     'https://sandbox.vnpayment.vn.attacker.example/paymentv2/vpcpay.html',
+    'https://sandbox.vnpaytest.vn.attacker.example/paymentv2/vpcpay.html',
     'http://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
+    'http://sandbox.vnpaytest.vn/paymentv2/vpcpay.html',
     'https://sandbox.vnpayment.vn@attacker.example/paymentv2/vpcpay.html',
     'https://sandbox.vnpayment.vn/paymentv2/../other', 'javascript:alert(1)', '/payment-result',
   ]) assert.equal(sandboxCourtPaymentUrl(url), null);

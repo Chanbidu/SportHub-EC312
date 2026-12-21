@@ -1,5 +1,6 @@
 import { useAdminLocale, adminMessage } from "../../layout/admin-locale.js";
 import AdminSelect from "../../layout/AdminSelect.jsx";
+import AdminInfoTip from "../../layout/AdminInfoTip.jsx";
 import BookingFinancePanel from "./BookingFinancePanel.jsx";
 import { announceFinanceChange } from "./booking-finance.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -108,8 +109,8 @@ function StatusPill({ value, payment = false }) {
 }
 
 function StatCard({ icon: Icon, title, value, detail, color }) {
-  const tones = { blue: "bg-blue-50 text-blue-700", green: "bg-emerald-50 text-emerald-700", amber: "bg-amber-50 text-amber-700", rose: "bg-rose-50 text-rose-700", violet: "bg-violet-50 text-violet-700" };
-  return <div className="rounded-[20px] border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
+  const tones = { blue: "bg-slate-100 text-slate-700", green: "bg-emerald-50 text-emerald-700", amber: "bg-amber-50 text-amber-700", rose: "bg-rose-50 text-rose-700", violet: "bg-blue-50 text-blue-700" };
+  return <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
     <div className="flex items-start justify-between gap-2"><p className="text-[13px] font-medium text-slate-500">{title}</p><span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tones[color] || tones.blue}`}><Icon size={19} /></span></div>
     <p className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">{num().format(Number(value) || 0)}</p>
     <p className="mt-1 text-xs text-slate-400">{detail}</p>
@@ -289,12 +290,18 @@ export default function AdminBookings() {
   const pages = data.pagination || { total: 0, total_pages: 0, page: 1 };
 
   return <div className="space-y-6 text-slate-800">
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div><p className="text-[11px] font-extrabold uppercase tracking-[.2em] text-blue-700">{t("SPORTHUB ADMIN · ĐẶT SÂN", "SPORTHUB ADMIN · BOOKINGS")}</p>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{t("Quản lý đơn đặt sân", "Booking management")}</h1>
-        <p className="mt-2 max-w-3xl text-sm text-slate-500">{t("Theo dõi lịch sử booking, kiểm tra thanh toán và quản lý tiến độ khách sử dụng sân.", "Track booking history, review payments and manage customer sessions.")}</p>
+    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <div className="flex items-center gap-2">
+          <h1 className="text-[22px] font-extrabold tracking-tight text-slate-950 sm:text-[26px]">{t("Quản lý đơn đặt sân", "Booking management")}</h1>
+          <AdminInfoTip label={t("Quy tắc thanh toán đặt sân", "Booking payment rules")}>
+            {t("VNPay được hệ thống xác thực tự động. Tiền mặt chỉ ghi nhận khi Admin xác nhận đã thu. Hoàn tiền thử nghiệm (Demo) không trừ dòng tiền thực tế.", "VNPay is verified automatically by the backend. Cash is recorded only after admin collection confirmation. Demo refunds do not reduce actual cash flow.")}
+          </AdminInfoTip>
+        </div>
+        <p className="mt-1 max-w-3xl text-sm text-slate-500">{t("Theo dõi lịch sử đặt sân, kiểm tra thanh toán và quản lý tiến độ khách sử dụng sân.", "Track booking history, review payments and manage customer sessions.")}</p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex shrink-0 flex-wrap gap-2">
+        <Link to="/admin/booking-payments" className={secondaryButton}><Wallet size={16}/> {t("Đối soát thanh toán", "Payment reconciliation")}</Link>
         <Link to="/admin/courts" className={secondaryButton}><MapPin size={16}/> {t("Danh sách sân", "Court list")}</Link>
         <button type="button" onClick={refresh} disabled={loading} className={secondaryButton}><RefreshCcw size={16} className={loading ? "animate-spin" : ""}/> {t("Làm mới", "Refresh")}</button>
       </div>
@@ -303,7 +310,7 @@ export default function AdminBookings() {
     {notice && <div role="status" className="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"><span className="flex items-start gap-2"><CheckCircle2 size={17} className="mt-0.5 shrink-0"/>{messageText(notice)}</span><button type="button" onClick={() => setNotice("")} aria-label={t("Đóng thông báo", "Dismiss notification")}><X size={17}/></button></div>}
     {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"><span className="flex items-center gap-2"><AlertCircle size={17}/>{messageText(error)}</span><button type="button" className="font-bold underline" onClick={refresh}>{t("Thử lại", "Retry")}</button></div>}
 
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
       <StatCard title={t("Tổng đơn đặt sân", "Total bookings")} icon={TicketCheck} value={summary.total} detail={t("Tất cả lượt đặt", "All bookings")} color="blue"/>
       <StatCard title={t("Chờ thanh toán", "Awaiting payment")} icon={Clock3} value={summary.pending} detail={t("Giữ chỗ chưa hết hạn", "Unexpired reservations")} color="amber"/>
       <StatCard title={t("Sắp / đang diễn ra", "Upcoming / in progress")} icon={CalendarCheck2} value={summary.upcoming} detail={t("Đã xác nhận / check-in", "Confirmed / checked in")} color="violet"/>
@@ -311,7 +318,7 @@ export default function AdminBookings() {
       <StatCard title={t("Cần đối soát", "Needs review")} icon={ShieldAlert} value={summary.needs_review} detail={t("Giao dịch chuyển khoản bất thường", "Bank transfers requiring review")} color="rose"/>
     </div>
 
-    <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-100 p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-900">{t("Danh sách booking", "Booking list")}</h2><p className="mt-1 text-xs text-slate-500">{t("Thời gian hiển thị theo múi giờ Việt Nam (GMT+7). Hôm nay có", "Times are shown in Vietnam time (GMT+7). Bookings today:")} <strong>{num().format(Number(summary.today) || 0)}</strong> {t("lịch đặt.", "bookings.")}</p></div>
           {filterActive && <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-900"><FilterX size={14}/> {t("Xóa bộ lọc", "Clear filters")}</button>}</div>
@@ -353,7 +360,6 @@ export default function AdminBookings() {
           <button type="button" aria-label={t("Trang tiếp", "Next page")} disabled={loading || page >= (Number(pages.total_pages) || 1)} onClick={() => setPage((p) => p + 1)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-40"><ChevronRight size={17}/></button></div>
       </div>
     </section>
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/80 px-4 py-3 text-xs leading-5 text-blue-900"><span className="flex items-center gap-2"><ShieldCheck size={17}/> {t("VNPay được backend xác thực. Tiền mặt chỉ ghi nhận khi Admin xác nhận đã thu. Hoàn Demo không trừ dòng tiền thực tế.", "VNPay is verified by the backend. Cash is recorded only after admin collection confirmation. Demo refunds do not reduce actual cash flow.")}</span><Link to="/admin/booking-payments" className="inline-flex items-center gap-1 font-bold hover:underline">{t("Đối soát thanh toán", "Payment reconciliation")} <ArrowRight size={14}/></Link></div>
     {selectedId != null && <BookingDetails bookingId={selectedId} onClose={() => setSelectedId(null)} onUpdated={onChanged} />}
   </div>;
 }

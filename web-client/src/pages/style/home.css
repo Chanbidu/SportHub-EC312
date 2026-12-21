@@ -79,12 +79,23 @@
 .jordan-page .zosan-header.is-home.is-top .zosan-brand-name,
 .jordan-page .zosan-header.is-home.is-top .zosan-nav-link,
 .jordan-page .zosan-header.is-home.is-top .zosan-language-button,
+.jordan-page .zosan-header.is-home.is-top .zosan-cart-button,
+.jordan-page .zosan-header.is-home.is-top .zosan-notif-bell-btn,
 .jordan-page .zosan-header.is-home.is-top .zosan-header-login-button,
 .jordan-page .zosan-header.is-home.is-top .zosan-store-btn,
 .jordan-page .zosan-header.is-home.is-top .zosan-track-order-btn,
 .jordan-page .zosan-header.is-home.is-top .zosan-mobile-menu-button {
   color: #ffffff !important;
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.36);
+}
+
+.jordan-page .zosan-header.is-home.is-top .zosan-logo {
+  filter: none !important;
+}
+
+.jordan-page .zosan-header.is-home.is-top .zosan-nav-indicator,
+.jordan-page .zosan-header.is-home.is-top .zosan-brand-name::after {
+  background: #ffffff !important;
 }
 
 .jordan-page .zosan-header.is-home.is-top .zosan-store-btn,

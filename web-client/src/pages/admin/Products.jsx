@@ -359,37 +359,36 @@ export default function Products() {
   const changeFilter = (setter) => (e) => { setter(e.target.value); setPage(1); };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="mx-auto w-full max-w-[1580px] space-y-5 pb-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{t("Quản lý sản phẩm", "Product management")}</h1>
-          <p className="mt-1 text-sm text-slate-500">{t("Danh sách theo sản phẩm, quản lý biến thể, giá và tồn kho thực tế.", "Manage products, variants, prices and physical inventory.")}</p>
+          <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900 sm:text-[26px]">{t("Sản phẩm & kho", "Products & inventory")}</h1>
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm">{t("Quản lý danh mục sản phẩm, biến thể, giá bán và tồn kho thực tế.", "Manage products, variants, prices and physical inventory.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={reload} title={t("Làm mới", "Refresh")} className={`${buttonClass} border border-slate-300 bg-white hover:bg-slate-50`}><RefreshCw size={16} /> {t("Làm mới", "Refresh")}</button>
-          <button disabled={accessDenied || actionBusy} onClick={() => openModal('import')} className={`${buttonClass} border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100`}><FileSpreadsheet size={18} /> {t("Nhập Excel/CSV", "Import Excel/CSV")}</button>
-          <button disabled={accessDenied} onClick={() => openModal('new')} className={`${buttonClass} bg-blue-600 text-white hover:bg-blue-700`}><Plus size={18} /> {t("Thêm sản phẩm", "Add product")}</button>
+          <button onClick={reload} title={t("Làm mới", "Refresh")} className={`${buttonClass} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`}><RefreshCw size={15} /> {t("Làm mới", "Refresh")}</button>
+          <button disabled={accessDenied || actionBusy} onClick={() => openModal('import')} className={`${buttonClass} border border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-700`}><FileSpreadsheet size={16} /> {t("Nhập Excel/CSV", "Import Excel/CSV")}</button>
+          <button disabled={accessDenied} onClick={() => openModal('new')} className={`${buttonClass} bg-blue-600 text-white hover:bg-blue-700`}><Plus size={16} /> {t("Thêm sản phẩm", "Add product")}</button>
         </div>
       </div>
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{t(error)}</div>}
       {notice && <div role="status" className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">{t(notice)}</div>}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-5 flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[220px] flex-1">
-            <Search size={18} className="pointer-events-none absolute left-3 top-2.5 text-slate-400" />
+        <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_205px_190px_145px]">
+          <div className="relative sm:col-span-2 xl:col-span-1">
+            <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input className={`${inputClass} pl-10`} value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder={t("Tìm theo tên sản phẩm hoặc SKU...", "Search by product name or SKU...")} />
           </div>
-          <SlidersHorizontal size={17} className="text-slate-400" />
-          <AdminSelect aria-label={t("Lọc trạng thái", "Filter status")} className={`${inputClass} w-auto min-w-[145px]`} value={status} onChange={changeFilter(setStatus)}>
+          <AdminSelect aria-label={t("Lọc trạng thái", "Filter status")} className={inputClass} value={status} onChange={changeFilter(setStatus)}>
             <option value="all">{t("Tất cả trạng thái", "All statuses")}</option>
             {Object.entries(statuses).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
             <option value="deleted">{t("Đã lưu trữ (xóa mềm)", "Archived (soft deleted)")}</option>
           </AdminSelect>
-          <AdminSelect aria-label={t("Lọc danh mục", "Filter category")} className={`${inputClass} w-auto min-w-[145px]`} value={category} onChange={changeFilter(setCategory)}>
+          <AdminSelect aria-label={t("Lọc danh mục", "Filter category")} className={inputClass} value={category} onChange={changeFilter(setCategory)}>
             <option value="">{t("Tất cả danh mục", "All categories")}</option>
             {metadata.categories.map((c) => <option data-admin-translate="off" key={c.category_id} value={c.category_id}>{c.category_name}</option>)}
           </AdminSelect>
-          <AdminSelect aria-label={t("Sắp xếp", "Sort")} className={`${inputClass} w-auto min-w-[145px]`} value={sort} onChange={changeFilter(setSort)}>
+          <AdminSelect aria-label={t("Sắp xếp", "Sort")} className={inputClass} value={sort} onChange={changeFilter(setSort)}>
             <option value="newest">{t("Mới nhất", "Newest")}</option><option value="oldest">{t("Cũ nhất", "Oldest")}</option>
             <option value="name">{t("Tên A–Z", "Name A–Z")}</option><option value="price_asc">{t("Giá tăng dần", "Price: low to high")}</option><option value="price_desc">{t("Giá giảm dần", "Price: high to low")}</option>
           </AdminSelect>
@@ -422,12 +421,12 @@ export default function Products() {
                   <td className="p-3"><span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${statusClasses[product.status] || statusClasses.draft}`}>{statuses[product.status] || product.status}</span>
                     {product.status === 'active' && product.availability === 'out_of_stock' && <p className="mt-1 text-xs text-red-600">{t("Hết tồn bán được", "No available stock")}</p>}
                   </td>
-                  <td className="p-3"><div className="flex justify-end gap-1">
-                    {status === 'deleted' ? <button disabled={actionBusy} type="button" title={t("Khôi phục", "Restore")} aria-label={t("Khôi phục {name}", "Restore {name}", { name: product.name })} onClick={() => archiveOrRestore(product)} className="rounded-lg p-2 text-green-700 hover:bg-green-50"><RotateCcw size={18} /></button> : <>
-                      <button disabled={actionBusy} type="button" title={t("Sửa", "Edit")} aria-label={t("Sửa {name}", "Edit {name}", { name: product.name })} onClick={() => openModal('edit', product.product_id)} className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"><Edit3 size={18} /></button>
-                      <button disabled={actionBusy} type="button" title={t("Điều chỉnh tồn kho", "Adjust inventory")} aria-label={t("Chỉnh kho {name}", "Adjust stock for {name}", { name: product.name })} onClick={() => openModal('stock', product.product_id)} className="rounded-lg p-2 text-amber-700 hover:bg-amber-50"><Package size={18} /></button>
-                      <button disabled={actionBusy} type="button" title={t("Biến thể", "Variants")} aria-label={t("Biến thể {name}", "Variants for {name}", { name: product.name })} onClick={() => openModal('variants', product.product_id)} className="rounded-lg p-2 text-violet-700 hover:bg-violet-50"><Layers size={18} /></button>
-                      <button disabled={actionBusy} type="button" title={t("Lưu trữ (xóa mềm)", "Archive (soft delete)")} aria-label={t("Lưu trữ {name}", "Archive {name}", { name: product.name })} onClick={() => archiveOrRestore(product)} className="rounded-lg p-2 text-red-600 hover:bg-red-50"><Trash2 size={18} /></button>
+                  <td className="p-3"><div className="flex justify-end gap-1.5">
+                    {status === 'deleted' ? <button disabled={actionBusy} type="button" title={t("Khôi phục", "Restore")} aria-label={t("Khôi phục {name}", "Restore {name}", { name: product.name })} onClick={() => archiveOrRestore(product)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50"><RotateCcw size={15} /></button> : <>
+                      <button disabled={actionBusy} type="button" title={t("Sửa", "Edit")} aria-label={t("Sửa {name}", "Edit {name}", { name: product.name })} onClick={() => openModal('edit', product.product_id)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700"><Edit3 size={15} /></button>
+                      <button disabled={actionBusy} type="button" title={t("Điều chỉnh tồn kho", "Adjust inventory")} aria-label={t("Chỉnh kho {name}", "Adjust stock for {name}", { name: product.name })} onClick={() => openModal('stock', product.product_id)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700"><Package size={15} /></button>
+                      <button disabled={actionBusy} type="button" title={t("Biến thể", "Variants")} aria-label={t("Biến thể {name}", "Variants for {name}", { name: product.name })} onClick={() => openModal('variants', product.product_id)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700"><Layers size={15} /></button>
+                      <button disabled={actionBusy} type="button" title={t("Lưu trữ (xóa mềm)", "Archive (soft delete)")} aria-label={t("Lưu trữ {name}", "Archive {name}", { name: product.name })} onClick={() => archiveOrRestore(product)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-rose-600 hover:border-rose-300 hover:bg-rose-50"><Trash2 size={15} /></button>
                     </>}
                   </div></td>
                 </tr>)}

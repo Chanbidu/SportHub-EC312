@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Clock3, Loader2 } from 'lucide-react';
 import DOMPurify from 'dompurify';
 
 import Header from '../components/header.jsx';
@@ -15,8 +15,17 @@ import {
 
 import './community.css';
 
+function estimateReadMinutes(post) {
+  const source = `${post?.title || ''} ${post?.excerpt || ''} ${post?.content || ''}`
+    .replace(/<[^>]+>/g, ' ')
+    .trim();
+  const words = source ? source.split(/\s+/).length : 0;
+  return Math.max(3, Math.min(8, Math.round(words / 180) || 4));
+}
+
 function PostContent({ id }) {
   const [post, setPost] = useState(null);
+  const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -28,17 +37,28 @@ function PostContent({ id }) {
     async function loadPost() {
       setLoading(true);
       setError('');
+      setImageFailed(false);
 
       try {
-        const result = await communityRequest(
-          `/community/posts/${encodeURIComponent(id)}`,
-          { signal: controller.signal }
-        );
+        const [postRes, listRes] = await Promise.all([
+          communityRequest(
+            `/community/posts/${encodeURIComponent(id)}`,
+            { signal: controller.signal }
+          ),
+          communityRequest(
+            `/community/posts?page=1&limit=6`,
+            { signal: controller.signal }
+          ).catch(() => ({ data: [] })),
+        ]);
 
         if (!controller.signal.aborted) {
-          setPost(result.data);
-          if (result.data?.title) {
-            document.title = `${result.data.title} - Cộng đồng SportHub`;
+          setPost(postRes.data);
+          const others = (listRes.data || [])
+            .filter((item) => String(item.id) !== String(id))
+            .slice(0, 3);
+          setRelated(others);
+          if (postRes.data?.title) {
+            document.title = `${postRes.data.title} - SportHub Journal`;
           }
         }
       } catch (err) {
@@ -87,6 +107,7 @@ function PostContent({ id }) {
   if (!post) return null;
 
   const cover = safeImageUrl(post.cover_image_url);
+  const readMins = estimateReadMinutes(post);
 
   const cleanContent = DOMPurify.sanitize(post.content || '', {
     ALLOWED_TAGS: [
@@ -100,47 +121,92 @@ function PostContent({ id }) {
   });
 
   return (
-    <article className="community-card">
-      <span className="community-category">
-        {post.category_name}
-      </span>
+    <>
+      <article className="comm-article-shell">
+        <div className="comm-article-head">
+          <div className="comm-article-badges">
+            <span className="community-category">{post.category_name}</span>
+            <span className="comm-read-mono">
+              <Clock3 size={12} /> {readMins} phút đọc
+            </span>
+          </div>
 
-      <h1 className="community-title mt-5 text-3xl font-extrabold leading-tight md:text-4xl">
-        {post.title}
-      </h1>
+          <h1 className="comm-article-title">{post.title}</h1>
 
-      <div className="community-muted mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        <span>{post.author_name}</span>
-        <span>{formatCommunityDate(post.published_at)}</span>
-      </div>
+          <div className="comm-meta-mono">
+            <span>{post.author_name || 'SportHub Editorial'}</span>
+            <span>·</span>
+            <span>{formatCommunityDate(post.published_at)}</span>
+          </div>
 
-      {post.excerpt && (
-        <p className="community-muted mt-6 text-lg leading-8">
-          {post.excerpt}
-        </p>
-      )}
+          {post.excerpt && (
+            <p className="comm-article-lead">{post.excerpt}</p>
+          )}
+        </div>
 
-      {cover && !imageFailed && (
-        <img
-          src={cover}
-          alt=""
-          className="mt-6 max-h-[480px] w-full rounded-xl object-cover"
-          onError={() => setImageFailed(true)}
+        {cover && !imageFailed && (
+          <figure className="comm-article-cover-wrap">
+            <img
+              src={cover}
+              alt={post.title}
+              className="comm-article-cover"
+              onError={() => setImageFailed(true)}
+            />
+          </figure>
+        )}
+
+        <div
+          className="community-prose comm-article-prose"
+          dangerouslySetInnerHTML={{ __html: cleanContent }}
         />
+
+        <CommunityInteractions
+          key={post.id}
+          postId={post.id}
+          initialLikeCount={post.like_count}
+          initialCommentCount={post.comment_count}
+        />
+      </article>
+
+      {related.length > 0 && (
+        <section className="comm-related-section" aria-label="Bài viết liên quan">
+          <div className="comm-subhead">
+            <span className="comm-index-tag">ĐỌC TIẾP TỪ SPORTHUB JOURNAL</span>
+            <h2 className="comm-section-title">BÀI VIẾT LIÊN QUAN</h2>
+          </div>
+
+          <div className="comm-related-grid">
+            {related.map((item) => {
+              const rCover = safeImageUrl(item.cover_image_url);
+              return (
+                <Link
+                  key={item.id}
+                  to={`/community/posts/${item.id}`}
+                  className="comm-related-card"
+                >
+                  <div className="comm-related-media">
+                    {rCover && <img src={rCover} alt={item.title} loading="lazy" />}
+                    <span className="comm-pill-glass comm-grid-badge">
+                      {item.category_name}
+                    </span>
+                  </div>
+                  <div className="comm-related-body">
+                    <span className="comm-num-mono">
+                      {formatCommunityDate(item.published_at)}
+                    </span>
+                    <h3>{item.title}</h3>
+                    <span className="comm-read-link">
+                      <span>Đọc ngay</span>
+                      <ArrowUpRight size={13} />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
       )}
-
-      <div
-        className="community-prose mt-8"
-        dangerouslySetInnerHTML={{ __html: cleanContent }}
-      />
-
-      <CommunityInteractions
-        key={post.id}
-        postId={post.id}
-        initialLikeCount={post.like_count}
-        initialCommentCount={post.comment_count}
-      />
-    </article>
+    </>
   );
 }
 
@@ -148,17 +214,14 @@ export default function CommunityPostDetail() {
   const { id } = useParams();
 
   return (
-    <>
+    <div className="community-route">
       <Header />
 
-      <main className="sh-community">
-        <div className="mx-auto max-w-3xl">
-          <Link
-            to="/community"
-            className="community-button mb-6"
-          >
-            <ArrowLeft size={17} aria-hidden="true" />
-            Về Cộng đồng
+      <main className="sh-community comm-detail-main">
+        <div className="comm-detail-container">
+          <Link to="/community" className="comm-ghost-pill is-sm mb-6">
+            <ArrowLeft size={15} aria-hidden="true" />
+            <span>Về SportHub Journal</span>
           </Link>
 
           <PostContent key={id} id={id} />
@@ -166,6 +229,6 @@ export default function CommunityPostDetail() {
       </main>
 
       <Footer />
-    </>
+    </div>
   );
 }

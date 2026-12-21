@@ -1117,52 +1117,64 @@
    ============================================================ */
 
 .zosan-header.is-home.is-top.theme-dark .zosan-brand,
+.zosan-header.is-home.is-top .zosan-brand,
+.zosan-header.is-home.is-top .zosan-brand-name,
+.zosan-header.is-home.is-top .zosan-nav-link,
+.zosan-header.is-home.is-top .zosan-language-button,
+.zosan-header.is-home.is-top .zosan-cart-button,
+.zosan-header.is-home.is-top .zosan-notif-bell-btn,
+.zosan-header.is-home.is-top .zosan-user-dropdown,
+.zosan-header.is-home.is-top .zosan-mobile-menu-button,
+.zosan-header.is-home.is-top .zosan-header-login-button,
+.zosan-header.is-home.is-top.theme-light .zosan-brand,
+.zosan-header.is-home.is-top.theme-light .zosan-brand-name,
+.zosan-header.is-home.is-top.theme-light .zosan-nav-link,
+.zosan-header.is-home.is-top.theme-light .zosan-language-button,
+.zosan-header.is-home.is-top.theme-light .zosan-cart-button,
+.zosan-header.is-home.is-top.theme-light .zosan-notif-bell-btn,
+.zosan-header.is-home.is-top.theme-light .zosan-user-dropdown,
+.zosan-header.is-home.is-top.theme-light .zosan-mobile-menu-button,
+.zosan-header.is-home.is-top.theme-light .zosan-header-login-button,
+.zosan-header.is-home.is-top.theme-dark .zosan-brand,
 .zosan-header.is-home.is-top.theme-dark .zosan-brand-name,
 .zosan-header.is-home.is-top.theme-dark .zosan-nav-link,
 .zosan-header.is-home.is-top.theme-dark .zosan-language-button,
+.zosan-header.is-home.is-top.theme-dark .zosan-cart-button,
+.zosan-header.is-home.is-top.theme-dark .zosan-notif-bell-btn,
 .zosan-header.is-home.is-top.theme-dark .zosan-user-dropdown,
 .zosan-header.is-home.is-top.theme-dark .zosan-mobile-menu-button,
 .zosan-header.is-home.is-top.theme-dark .zosan-header-login-button {
   color: #ffffff !important;
 }
 
+.zosan-header.is-home.is-top.theme-light,
+.zosan-header.is-home.is-top.theme-dark {
+  --header-text: #ffffff;
+  --header-muted: rgba(255, 255, 255, 0.82);
+  --header-border: rgba(255, 255, 255, 0.2);
+  --header-hover: rgba(255, 255, 255, 0.12);
+  --header-accent: #ffffff;
+  color: #ffffff !important;
+}
+
+.zosan-header.is-home.is-top .zosan-brand-name::after,
+.zosan-header.is-home.is-top .zosan-nav-indicator,
+.zosan-header.is-home.is-top.theme-light .zosan-brand-name::after,
+.zosan-header.is-home.is-top.theme-light .zosan-nav-indicator,
 .zosan-header.is-home.is-top.theme-dark .zosan-brand-name::after,
 .zosan-header.is-home.is-top.theme-dark .zosan-nav-indicator {
   background: #ffffff !important;
 }
 
+.zosan-header.is-home.is-top.theme-light .zosan-logo,
+.zosan-header.is-home.is-top.theme-dark .zosan-logo {
+  filter: none !important;
+}
+
+.zosan-header.is-home.is-top.theme-light .zosan-language-button:hover,
 .zosan-header.is-home.is-top.theme-dark .zosan-language-button:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-/* Light Mode on Home Top — crisp dark ink over light athletic arena */
-.zosan-header.is-home.is-top.theme-light {
-  --header-text: #05102b;
-  --header-muted: #475569;
-  --header-border: rgba(5, 16, 43, 0.14);
-  --header-hover: rgba(5, 16, 43, 0.06);
-  --header-accent: #05102b;
-  color: #05102b !important;
-}
-
-.zosan-header.is-home.is-top.theme-light .zosan-brand,
-.zosan-header.is-home.is-top.theme-light .zosan-brand-name,
-.zosan-header.is-home.is-top.theme-light .zosan-nav-link,
-.zosan-header.is-home.is-top.theme-light .zosan-language-button,
-.zosan-header.is-home.is-top.theme-light .zosan-user-dropdown,
-.zosan-header.is-home.is-top.theme-light .zosan-mobile-menu-button,
-.zosan-header.is-home.is-top.theme-light .zosan-header-login-button {
-  color: #05102b !important;
-}
-
-.zosan-header.is-home.is-top.theme-light .zosan-brand-name::after,
-.zosan-header.is-home.is-top.theme-light .zosan-nav-indicator {
-  background: #05102b !important;
-}
-
-.zosan-header.is-home.is-top.theme-light .zosan-logo {
-  filter: brightness(0) saturate(100%);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
 }
 
 /* ============================================================

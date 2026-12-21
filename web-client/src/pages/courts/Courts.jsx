@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, CalendarDays, CheckCircle2, Clock3, ExternalLink, LocateFixed, MapPin, Search, ShieldCheck, Trophy, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, ExternalLink, LocateFixed, MapPin, Search, ShieldCheck, Trophy, X } from "lucide-react";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import CourtSelect from "./CourtSelect.jsx";
@@ -243,16 +243,46 @@ export default function Courts() {
       <Header />
       <main className="court-page">
         <section className="court-hero">
-          <div className="court-hero-content">
-            <span className="court-eyebrow"><Trophy size={15} /> SPORT HUB · O2O</span>
-            <h1>Tìm sân. Chọn giờ.<br /><span>Sẵn sàng thi đấu.</span></h1>
-            <p>Khám phá sân thể thao gần bạn và giữ chỗ chỉ trong vài bước.</p>
-            <div className="flex flex-wrap gap-3">
-              <div className="court-hero-note"><ShieldCheck size={17} /> Slot được giữ 15 phút trong khi bạn thanh toán</div>
-              <Link to="/court-bookings" className="court-hero-note transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200"><CalendarDays size={17} /> Lịch đặt của tôi <ArrowRight size={15} /></Link>
+          <div className="court-hero-inner">
+            <div className="court-hero-content">
+              <span className="court-eyebrow">
+                <Trophy size={13} /> HỆ THỐNG ĐẶT SÂN SPORTHUB
+              </span>
+              <h1>
+                TÌM SÂN. CHỌN GIỜ.
+                <br />
+                <span>SẴN SÀNG THI ĐẤU.</span>
+              </h1>
+              <p>
+                Khám phá hệ thống cụm sân liên kết chuẩn thi đấu gần bạn, kiểm tra khung giờ trống theo thời gian thực và giữ chỗ tức thì.
+              </p>
+              <div className="court-hero-actions">
+                <Link to="/court-bookings" className="court-cream-pill">
+                  <CalendarDays size={15} />
+                  <span>Lịch đặt của tôi</span>
+                  <ArrowUpRight size={15} />
+                </Link>
+                <div className="court-hero-note">
+                  <ShieldCheck size={15} /> Giữ slot tự động 15 phút khi thanh toán
+                </div>
+              </div>
+            </div>
+
+            <div className="court-hero-stats" aria-label="Thông số hệ thống sân">
+              <div className="court-stat-cell">
+                <strong>{loading ? "10+" : `${courts.length}`}</strong>
+                <span>Cụm sân đang mở</span>
+              </div>
+              <div className="court-stat-cell">
+                <strong>04</strong>
+                <span>Bộ môn chuẩn giải</span>
+              </div>
+              <div className="court-stat-cell">
+                <strong>24/7</strong>
+                <span>Xác nhận QR tức thì</span>
+              </div>
             </div>
           </div>
-          <div className="court-hero-orb court-hero-orb-one" /><div className="court-hero-orb court-hero-orb-two" />
         </section>
 
         <section className="court-content">
@@ -273,39 +303,93 @@ export default function Courts() {
               </CourtSelect>
             </label>
             <label className="court-search-field court-search-keyword"><span>Tìm sân</span>
-              <span className="court-input-wrap"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên sân, địa chỉ..." /></span>
+              <span className="court-input-wrap"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên cụm sân, địa chỉ..." /></span>
             </label>
             <div className="court-search-actions">
               {location && <label className="court-radius"><span>Bán kính</span><CourtSelect aria-label="Bán kính tìm sân" value={radius} onChange={(event) => setRadius(event.target.value)}><option value="5">5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="50">50 km</option></CourtSelect></label>}
-              <button className={`court-location-button ${location ? "is-active" : ""}`} onClick={() => location ? setLocation(null) : requestLocation()}><LocateFixed size={17} />{location ? "Đang dùng GPS" : "Gần tôi"}</button>
+              <button type="button" className={`court-location-button ${location ? "is-active" : ""}`} onClick={() => location ? setLocation(null) : requestLocation()}><LocateFixed size={15} />{location ? "Đang dùng GPS" : "Gần tôi"}</button>
             </div>
           </div>
 
           {error && <div className="court-alert court-alert-error">{error}</div>}
           {notice && !payment && <div className="court-alert court-alert-success">{notice}</div>}
-          {payment && !paymentVisible && <button className="court-resume-payment" onClick={() => setPaymentVisible(true)}>Tiếp tục thanh toán · {money.format(payment.amount)} ₫ <ArrowRight size={15} /></button>}
+          {payment && !paymentVisible && <button type="button" className="court-resume-payment" onClick={() => setPaymentVisible(true)}>Tiếp tục thanh toán · {money.format(payment.amount)} ₫ <ArrowRight size={15} /></button>}
 
           <div className="court-section-heading">
-            <div><span className="court-eyebrow court-eyebrow-dark">LỰA CHỌN CỦA BẠN</span><h2>Sân đang hoạt động</h2></div>
-            <span className="court-results-count">{loading ? "Đang tìm sân..." : `${courts.length} sân phù hợp`}</span>
+            <div className="court-heading-left">
+              <span className="court-eyebrow court-eyebrow-dark">CỤM SÂN ĐANG MỞ LỊCH</span>
+              <h2>SÂN ĐANG HOẠT ĐỘNG</h2>
+            </div>
+
+            <div className="court-heading-right">
+              <div className="court-sport-tabs" role="tablist" aria-label="Lọc nhanh theo bộ môn">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sport === ""}
+                  className={sport === "" ? "is-active" : ""}
+                  onClick={() => setSport("")}
+                >
+                  Tất cả
+                </button>
+                {BOOKING_SPORTS.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    role="tab"
+                    aria-selected={sport === item}
+                    className={sport === item ? "is-active" : ""}
+                    onClick={() => setSport(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+              <span className="court-results-count">{loading ? "Đang tìm sân..." : `${courts.length} cụm sân`}</span>
+            </div>
           </div>
 
           {loading ? <div className="court-loading"><span className="court-spinner" />Đang tải danh sách sân...</div> : courts.length === 0 ? (
-            <div className="court-empty"><div className="court-empty-icon"><MapPin size={24} /></div><h3>Chưa có sân phù hợp</h3><p>Thử đổi khu vực hoặc môn thể thao. Danh sách sẽ hiển thị khi có dữ liệu sân được thêm vào hệ thống.</p></div>
-          ) : <div className="court-grid">{courts.map((court) => {
+            <div className="court-empty"><div className="court-empty-icon"><MapPin size={24} /></div><h3>Chưa có sân phù hợp</h3><p>Thử đổi khu vực hoặc bộ môn thể thao để xem toàn bộ cụm sân đang mở lịch.</p></div>
+          ) : <div className="court-grid">{courts.map((court, idx) => {
             const safeImg = safeCssUrl(court.image_url);
+            const regionLabel = [court.district, court.province].filter(Boolean).join(", ") || "SportHub O2O";
             return (
             <article className="court-listing-card" key={court.court_id}>
-              <div className="court-card-image" style={safeImg ? { backgroundImage: `url("${safeImg}")` } : undefined}>
-                {!safeImg && <div className="court-card-image-placeholder"><Trophy size={38} /></div>}
-                <span className="court-sport-tag">{court.court_type}</span>
-                {location && court.distance_km != null && <span className="court-distance"><LocateFixed size={13} />{court.distance_km} km</span>}
+              <div
+                className="court-card-image"
+                onClick={() => selectCourt(court)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectCourt(court); } }}
+                aria-label={`Xem chi tiết ${court.court_name}`}
+              >
+                {safeImg ? (
+                  <img src={safeImg} alt={court.court_name} loading="lazy" className="court-card-photo" />
+                ) : (
+                  <div className="court-card-image-placeholder"><Trophy size={38} /></div>
+                )}
+                <div className="court-card-scrim" aria-hidden="true" />
+                <div className="court-card-top-badges">
+                  <span className="court-sport-tag">{court.court_type}</span>
+                  <span className="court-open-tag"><i aria-hidden="true" />Đang nhận đặt</span>
+                </div>
+                {location && court.distance_km != null && <span className="court-distance"><LocateFixed size={12} />{court.distance_km} km</span>}
               </div>
               <div className="court-card-body">
-                <div className="court-card-topline"><h3>{court.court_name}</h3><span className="court-open-tag">Đang nhận đặt</span></div>
-                <p className="court-address"><MapPin size={15} />{[court.address_line, court.district, court.province].filter(Boolean).join(", ") || "Đang cập nhật địa chỉ"}</p>
+                <div className="court-card-meta-mono">
+                  <span>{String(idx + 1).padStart(2, "0")} · {regionLabel}</span>
+                </div>
+                <div className="court-card-topline"><h3>{court.court_name}</h3></div>
+                <p className="court-address"><MapPin size={14} />{[court.address_line, court.district, court.province].filter(Boolean).join(", ") || "Đang cập nhật địa chỉ"}</p>
                 {court.description && <p className="court-description">{court.description}</p>}
-                <div className="court-card-footer"><strong><small>Từ </small>{money.format(court.price_from ?? court.price_per_hour)} ₫<small>/ giờ</small></strong><button onClick={() => selectCourt(court)}>Xem trước <ArrowRight size={16} /></button></div>
+                <div className="court-card-footer">
+                  <div className="court-card-price">
+                    <small>Giá từ</small>
+                    <strong>{money.format(court.price_from ?? court.price_per_hour)}đ<em>/giờ</em></strong>
+                  </div>
+                  <button type="button" onClick={() => selectCourt(court)}>Chọn giờ <ArrowUpRight size={15} /></button>
+                </div>
                 {court.pricing_basis === "reference" && <p className="court-reference-label">Giá tham khảo · thay đổi theo khung giờ</p>}
               </div>
             </article>
@@ -316,7 +400,7 @@ export default function Courts() {
       <Footer />
 
       {selectedCourt && !payment && <div className="court-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setSelectedCourt(null); setError(""); } }}>
-        <section className="court-booking-modal" aria-labelledby="court-booking-title">
+        <section className="court-booking-modal" role="dialog" aria-modal="true" aria-labelledby="court-booking-title">
           <button className="court-modal-close" onClick={() => { setSelectedCourt(null); setError(""); }} aria-label="Đóng"><X size={20} /></button>
           <span className="court-eyebrow court-eyebrow-dark">CHI TIẾT SÂN · {selectedCourt.court_type}</span><h2 id="court-booking-title">{selectedCourt.court_name}</h2>
           {(() => {
@@ -326,7 +410,7 @@ export default function Courts() {
               <img className="court-detail-image" src={activeImage} alt={`${selectedCourt.court_name} – ảnh ${galleryIndex + 1}`} />
               {gallery.length > 1 && <div className="court-gallery-thumbnails" aria-label="Ảnh sân">
                 {gallery.map((image, index) => <button key={`${image}-${index}`} className={index === galleryIndex ? "is-active" : ""} onClick={() => setGalleryIndex(index)} aria-label={`Xem ảnh ${index + 1}`}>
-                  <img src={image} alt="" loading="lazy" />
+                  <img src={image} alt="" decoding="async" />
                 </button>)}
               </div>}
               <span className="court-gallery-count">{galleryIndex + 1} / {gallery.length} ảnh</span>
@@ -371,7 +455,7 @@ export default function Courts() {
         </section>
       </div>}
 
-      {payment && paymentVisible && <div className="court-modal-backdrop"><section className="court-payment-modal" aria-labelledby="court-payment-title">
+      {payment && paymentVisible && <div className="court-modal-backdrop"><section className="court-payment-modal" role="dialog" aria-modal="true" aria-labelledby="court-payment-title">
         <button className="court-modal-close" onClick={closePayment} aria-label="Đóng"><X size={20} /></button>
         <div className="court-payment-icon"><CheckCircle2 size={26} /></div>
         <span className="court-eyebrow court-eyebrow-dark">GIỮ SÂN THÀNH CÔNG</span><h2 id="court-payment-title">Hoàn tất thanh toán</h2>

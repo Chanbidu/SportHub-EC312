@@ -1,5 +1,6 @@
 import { useAdminLocale, adminMessage } from "../../layout/admin-locale.js";
 import AdminSelect from "../../layout/AdminSelect.jsx";
+import AdminInfoTip from "../../layout/AdminInfoTip.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Check, CheckCircle2, Clock3,
@@ -117,8 +118,8 @@ function EmptyState({ onReset }) {
 function StatCard({ label, value, icon: Icon, tone = "blue", subtitle }) {
   const { locale } = useAdminLocale();
   const colors = {
-    blue: "bg-blue-50 text-blue-700", green: "bg-emerald-50 text-emerald-700",
-    amber: "bg-amber-50 text-amber-700", violet: "bg-violet-50 text-violet-700",
+    blue: "bg-slate-100 text-slate-700", green: "bg-emerald-50 text-emerald-700",
+    amber: "bg-amber-50 text-amber-700", violet: "bg-blue-50 text-blue-700",
   };
   return <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
     <div className="flex items-start justify-between gap-3">
@@ -381,15 +382,19 @@ export default function AdminCoupons() {
   }, [page, limit, pagination.total, locale, t]);
 
   return <div className="mx-auto max-w-[1600px] space-y-6 text-slate-900">
-    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div>
-        <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-blue-700"><Gift size={15}/> {t("Thương mại / Ưu đãi", "Commerce / Promotions")}</div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{t("Quản lý mã giảm giá", "Coupon management")}</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-[22px] font-extrabold tracking-tight text-slate-950 sm:text-[26px]">{t("Quản lý mã giảm giá", "Coupon management")}</h1>
+          <AdminInfoTip label={t("Quy tắc quản lý mã giảm giá", "Coupon policy")}>
+            {t("Mã đã được sử dụng không thể xóa để tránh mất lịch sử ưu đãi — hãy tắt mã nếu muốn ngừng áp dụng. Các mã được backend xác thực điều kiện khi thanh toán đơn hàng.", "Used coupons cannot be deleted to preserve history — disable them instead. Backend validates all eligibility rules at checkout.")}
+          </AdminInfoTip>
+        </div>
         <p className="mt-1 text-sm text-slate-500">{t("Thiết lập, theo dõi và kiểm soát các chương trình khuyến mãi cho đơn hàng sản phẩm SportHub.", "Create, monitor and manage promotions for SportHub product orders.")}</p>
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">
-        <button type="button" onClick={refresh} className={secondaryBtn} disabled={loading} title={t("Tải lại dữ liệu", "Reload data")}><RefreshCw size={17} className={loading ? "animate-spin" : ""}/> {t("Làm mới", "Refresh")}</button>
-        <button type="button" onClick={() => setEditor(null)} className={primaryBtn}><Plus size={18}/> {t("Tạo mã mới", "Create coupon")}</button>
+        <button type="button" onClick={refresh} className={secondaryBtn} disabled={loading} title={t("Tải lại dữ liệu", "Reload data")}><RefreshCw size={16} className={loading ? "animate-spin" : ""}/> {t("Làm mới", "Refresh")}</button>
+        <button type="button" onClick={() => setEditor(null)} className={primaryBtn}><Plus size={17}/> {t("Tạo mã mới", "Create coupon")}</button>
       </div>
     </div>
 
@@ -457,7 +462,6 @@ export default function AdminCoupons() {
         </div>
       </div>}
     </section>
-    <div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-900"><ShieldCheck size={18} className="shrink-0"/><span>{t("Chỉ tài khoản Admin được quản lý mã. Mã đã được sử dụng không thể xóa để tránh mất lịch sử ưu đãi. Các mã được áp dụng tại checkout sản phẩm theo điều kiện backend.", "Only admins can manage coupons. Used coupons cannot be deleted to preserve history. The backend validates coupons at checkout.")}</span></div>
     {editor !== undefined && <Editor coupon={editor} onClose={() => setEditor(undefined)} onSave={saveCoupon}/>}
     {detailId !== null && <Details couponId={detailId} onClose={() => setDetailId(null)} onEdit={setEditor}/>}
   </div>;

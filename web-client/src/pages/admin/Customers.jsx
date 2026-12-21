@@ -1,5 +1,6 @@
 import { useAdminLocale, adminMessage } from "../../layout/admin-locale.js";
 import AdminSelect from "../../layout/AdminSelect.jsx";
+import AdminInfoTip from "../../layout/AdminInfoTip.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle, Ban, CalendarDays, CheckCircle2,
@@ -102,9 +103,9 @@ function Avatar({ user, size = "md" }) {
   const avatar = user?.avatar_url;
   useEffect(() => setBroken(false), [avatar]);
   return avatar && !broken ? (
-    <img className={`${sizes} shrink-0 rounded-2xl border border-slate-200 object-cover`} src={avatar} alt={t("Ảnh đại diện thành viên", "Member avatar")} onError={() => setBroken(true)} />
+    <img className={`${sizes} shrink-0 rounded-xl border border-slate-200 object-cover`} src={avatar} alt={t("Ảnh đại diện thành viên", "Member avatar")} onError={() => setBroken(true)} />
   ) : (
-    <div className={`${sizes} flex shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-100 to-indigo-100 font-extrabold text-blue-700`} aria-hidden="true">
+    <div className={`${sizes} flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 font-bold text-slate-700`} aria-hidden="true">
       {initials(user)}
     </div>
   );
@@ -126,8 +127,8 @@ function SmallStatus({ status, labels }) {
 
 function StatCard({ icon: Icon, title, value, note, tone = "blue", isLoading }) {
   const tones = {
-    blue: "bg-blue-50 text-blue-700", green: "bg-emerald-50 text-emerald-700",
-    amber: "bg-amber-50 text-amber-700", violet: "bg-violet-50 text-violet-700",
+    blue: "bg-slate-100 text-slate-700", green: "bg-emerald-50 text-emerald-700",
+    amber: "bg-amber-50 text-amber-700", violet: "bg-blue-50 text-blue-700",
   };
   return (
     <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
@@ -325,29 +326,35 @@ export default function AdminCustomers() {
   };
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-10 text-slate-900">
-      <section className="relative overflow-hidden rounded-3xl bg-[#0d1b36] px-5 py-7 text-white shadow-lg shadow-slate-800/10 sm:px-8 sm:py-8">
-        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border-[52px] border-blue-400/10"/>
-        <div className="pointer-events-none absolute -bottom-40 right-36 h-64 w-64 rounded-full bg-blue-500/10 blur-3xl"/>
-        <div className="relative flex flex-wrap items-start justify-between gap-5">
-          <div className="max-w-xl"><div className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.22em] text-blue-300"><ShieldCheck size={15}/> {t("SportHub Admin · Khách hàng", "SportHub Admin · Customers")}</div><h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t("Quản lý khách hàng", "Customer management")}</h1><p className="mt-2 text-sm leading-6 text-slate-300">{t("Theo dõi tài khoản thành viên, lịch sử mua hàng, đặt sân và trạng thái truy cập — dữ liệu trực tiếp từ hệ thống.", "Track member accounts, orders, court bookings and access status using live system data.")}</p></div>
-          <button className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/20 disabled:opacity-60" onClick={refresh} disabled={loading}><RefreshCw size={17} className={loading?"animate-spin":""}/>{t("Làm mới", "Refresh")}</button>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-[22px] font-extrabold tracking-tight text-slate-950 sm:text-[26px]">{t("Quản lý khách hàng", "Customer management")}</h1>
+            <AdminInfoTip label={t("Quy tắc quản lý khách hàng", "Customer management policy")}>
+              {t("Trang này chỉ thao tác với tài khoản member. Khóa tài khoản sẽ thu hồi phiên đăng nhập hiện có; dữ liệu đơn hàng và lịch đặt sân vẫn được giữ nguyên. Doanh thu ghi nhận dùng cùng quy tắc với Tổng quan.", "This page manages member accounts. Banning an account revokes existing sessions while preserving orders and booking history. Recorded revenue follows the same rules as Overview.")}
+            </AdminInfoTip>
+          </div>
+          <p className="mt-1 text-sm text-slate-500">{t("Theo dõi tài khoản thành viên, lịch sử mua hàng, đặt sân và trạng thái truy cập.", "Track member accounts, orders, court bookings and access status.")}</p>
         </div>
-      </section>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <button className={secondaryButton} onClick={refresh} disabled={loading}><RefreshCw size={16} className={loading?"animate-spin":""}/>{t("Làm mới", "Refresh")}</button>
+        </div>
+      </div>
 
       {notice && <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status"><span className="flex items-center gap-2"><CheckCircle2 size={18}/>{messageText(notice)}</span><button onClick={()=>setNotice("")} aria-label={t("Đóng thông báo", "Dismiss notification")}><X size={16}/></button></div>}
       {error && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert"><span className="flex items-center gap-2"><AlertCircle size={18}/>{messageText(error)}</span><button className="font-semibold underline" onClick={refresh}>{t("Thử lại", "Retry")}</button></div>}
 
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4 sm:gap-4" aria-label={t("Thống kê thành viên", "Member statistics")}>
-        <StatCard icon={Users} title={t("Tổng thành viên", "Total members")} value={stats.total} note={t("Tài khoản có vai trò member", "Accounts with the member role")} tone="blue" isLoading={loading && revision===0}/>
+        <StatCard icon={Users} title={t("Tổng thành viên", "Total members")} value={stats.total} note={t("Tài khoản thành viên đã đăng ký", "Registered member accounts")} tone="blue" isLoading={loading && revision===0}/>
         <StatCard icon={ShieldCheck} title={t("Đang hoạt động", "Active")} value={stats.active} note={t("Không bị khóa truy cập", "Accounts with access enabled")} tone="green" isLoading={loading && revision===0}/>
         <StatCard icon={Ban} title={t("Đã khóa", "Banned")} value={stats.banned} note={t("Bị hạn chế đăng nhập", "Sign-in restricted")} tone="amber" isLoading={loading && revision===0}/>
-        <StatCard icon={Sparkles} title={t("Mới trong tháng", "New this month")} value={stats.new_this_month} note={t("Tài khoản đăng ký tháng này", "Accounts registered this month")} tone="violet" isLoading={loading && revision===0}/>
+        <StatCard icon={CalendarDays} title={t("Mới trong tháng", "New this month")} value={stats.new_this_month} note={t("Tài khoản đăng ký tháng này", "Accounts registered this month")} tone="violet" isLoading={loading && revision===0}/>
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label={t("Danh sách khách hàng", "Customer list")}>
         <div className="border-b border-slate-100 px-4 py-5 sm:px-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-extrabold text-slate-900">{t("Danh sách thành viên", "Member list")}</h2><p className="mt-1 text-xs text-slate-500">{t("Tìm kiếm và xem hồ sơ khách hàng trong hệ thống.", "Search and view customer profiles in the system.")}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{formatNum(pagination.total)} {t("kết quả", "results")}</span></div>
-          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_190px_120px]">
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_190px_145px]">
             <label className="relative block"><Search size={18} className="pointer-events-none absolute left-3.5 top-3.5 text-slate-400"/><input value={searchDraft} onChange={(e)=>setSearchDraft(e.target.value)} className={`${inputClass} pl-10`} placeholder={t("Tìm tên, email, số điện thoại, ID...", "Search name, email, phone number, ID...")} aria-label={t("Tìm kiếm khách hàng", "Search customers")} maxLength={100}/></label>
             <AdminSelect className={inputClass} value={status} onChange={(e)=>{setStatus(e.target.value);setPage(1);}} aria-label={t("Lọc trạng thái", "Filter by status")}><option value="all">{t("Tất cả trạng thái", "All statuses")}</option><option value="active">{t("Đang hoạt động", "Active")}</option><option value="banned">{t("Đã khóa", "Banned")}</option></AdminSelect>
             <AdminSelect className={inputClass} value={limit} onChange={(e)=>{setLimit(Number(e.target.value));setPage(1);}} aria-label={t("Số dòng mỗi trang", "Rows per page")}><option value={10}>{t("10 / trang", "10 / page")}</option><option value={15}>{t("15 / trang", "15 / page")}</option><option value={25}>{t("25 / trang", "25 / page")}</option><option value={50}>{t("50 / trang", "50 / page")}</option></AdminSelect>
@@ -361,7 +368,6 @@ export default function AdminCustomers() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-4 sm:px-6"><p className="text-xs text-slate-500">{t("Hiển thị", "Showing")} <strong>{formatNum(visibleRange.start)}–{formatNum(visibleRange.end)}</strong> {t("trên", "of")} <strong>{formatNum(pagination.total)}</strong> {t("khách hàng", "customers")}</p><div className="flex items-center gap-2"><button aria-label={t("Trang trước", "Previous page")} className={secondaryButton} disabled={page<=1} onClick={()=>setPage(p=>p-1)}><ChevronLeft size={17}/></button><span className="px-1 text-sm font-semibold text-slate-700">{formatNum(page)} / {formatNum(pagination.total_pages)}</span><button aria-label={t("Trang sau", "Next page")} className={secondaryButton} disabled={page>=Number(pagination.total_pages||1)} onClick={()=>setPage(p=>p+1)}><ChevronRight size={17}/></button></div></div>
         </>}
       </section>
-      <p className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-4 text-xs leading-5 text-blue-800"><ShieldAlert size={17} className="mt-0.5 shrink-0"/>{t("Trang này chỉ thao tác với tài khoản member. Khóa tài khoản sẽ thu hồi phiên đăng nhập hiện có; dữ liệu đơn hàng và lịch đặt sân vẫn được giữ nguyên. Doanh thu ghi nhận dùng cùng quy tắc với Dashboard.", "This page manages member accounts. Banning an account revokes existing sessions while preserving orders and booking history. Recorded revenue follows the same rules as the Dashboard.")}</p>
       {detailId !== null && <DetailDrawer id={detailId} onClose={()=>setDetailId(null)} onChangeRequest={openStatusChange}/>}
       {confirmUser && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4" role="presentation" onMouseDown={(e)=>{if(e.target===e.currentTarget&&!saving)setConfirmUser(null);}}><form onSubmit={submitStatus} role="dialog" aria-modal="true" aria-label={t("Xác nhận thay đổi trạng thái", "Confirm status change")} className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"><div className="flex items-start gap-3"><span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${roleStatus(confirmUser)?"bg-emerald-50 text-emerald-700":"bg-rose-50 text-rose-700"}`}>{roleStatus(confirmUser)?<UnlockKeyhole size={22}/>:<LockKeyhole size={22}/>}</span><div><h3 className="text-lg font-extrabold text-slate-900">{roleStatus(confirmUser)?t("Mở khóa tài khoản?", "Unban this account?"):t("Khóa tài khoản?", "Ban this account?")}</h3><p className="mt-1 break-all text-sm text-slate-600">{confirmUser.email}</p></div></div><p className="mt-4 text-sm leading-6 text-slate-600">{roleStatus(confirmUser)?t("Thành viên sẽ có thể đăng nhập lại sau khi mở khóa. Các phiên cũ vẫn hết hiệu lực.", "The member can sign in again after being unbanned. Previous sessions remain invalid."):t("Khóa sẽ chặn thành viên đăng nhập và thu hồi phiên hiện có. Đơn hàng và lịch sử vẫn được lưu.", "Banning prevents sign-in and revokes existing sessions. Orders and history are preserved.")}</p>{!roleStatus(confirmUser)&&<label className="mt-4 block text-sm font-semibold text-slate-700">{t("Lý do khóa", "Ban reason")} <span className="text-rose-600">*</span><textarea className={`${inputClass} mt-2 min-h-[100px] resize-y`} value={banReason} onChange={(e)=>setBanReason(e.target.value)} placeholder={t("Ví dụ: Vi phạm điều khoản sử dụng...", "Example: Violation of the terms of use...")} maxLength={500} required/></label>}{actionError&&<p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{messageText(actionError)}</p>}<div className="mt-5 flex justify-end gap-2"><button type="button" onClick={()=>setConfirmUser(null)} disabled={saving} className={secondaryButton}>{t("Đóng", "Close")}</button><button type="submit" disabled={saving} className={roleStatus(confirmUser)?primaryButton:"inline-flex min-h-10 items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-50"}>{saving?<LoaderCircle size={17} className="animate-spin"/>:roleStatus(confirmUser)?<UnlockKeyhole size={17}/>:<LockKeyhole size={17}/>} {roleStatus(confirmUser)?t("Xác nhận mở khóa", "Confirm unban"):t("Xác nhận khóa", "Confirm ban")}</button></div></form></div>}
     </div>

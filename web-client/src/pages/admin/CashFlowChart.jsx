@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { AlertCircle, ChartNoAxesCombined, LoaderCircle, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ChartNoAxesCombined, LoaderCircle, RefreshCw } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import AdminInfoTip from '../../layout/AdminInfoTip.jsx';
 import AdminSelect from '../../layout/AdminSelect.jsx';
 import { useAdminLocale } from '../../layout/admin-locale.js';
 import { cashFlowFilterError, defaultCashFlowFilters, normalizeCashFlow } from './cash-flow.js';
@@ -48,7 +49,7 @@ function CashFlowTooltip({ active, payload, money, t }) {
 }
 
 /** Uses received/payout dates; approved liabilities and demo refunds never reduce this chart. */
-export default function CashFlowChart({ refreshToken = '' }) {
+export default function CashFlowChart({ refreshToken = '', embedded = false }) {
   const { language, locale, t } = useAdminLocale();
   const titleId = useId();
   const descriptionId = useId();
@@ -145,10 +146,18 @@ export default function CashFlowChart({ refreshToken = '' }) {
 
   return <section className="sh-cashflow" aria-labelledby={titleId}>
     <div className="sh-cashflow-heading">
-      <div><h2 id={titleId}><ChartNoAxesCombined size={22} aria-hidden="true" />{t('Dòng tiền SportHub', 'SportHub cash flow')}</h2>
-        <p>{t('Tiền thực thu từ sản phẩm và đặt sân, trừ khoản hoàn đã ghi nhận.', 'Product and court receipts, less recorded refund payouts.')}</p></div>
+      <div>
+        <h2 id={titleId}>
+          {!embedded && <ChartNoAxesCombined size={19} aria-hidden="true" />}
+          <span>{t('Dòng tiền SportHub', 'SportHub cash flow')}</span>
+          <AdminInfoTip label={t('Quy tắc tính dòng tiền', 'Cash flow rules')}>
+            <p className="m-0">{t('Dòng tiền thuần = tổng tiền đã thu − tổng tiền đã hoàn. Tiền mặt chỉ tính sau khi Admin xác nhận đã thu; hủy lịch và hoàn mô phỏng (Demo) không trừ vào thực thu.', 'Net cash flow = successful receipts − recorded refunds. Cash counts only after confirmation; cancellations and Demo refunds are excluded.')}</p>
+          </AdminInfoTip>
+        </h2>
+        <p>{t('Thực thu sản phẩm & đặt sân theo ngày giao dịch.', 'Product & court receipts by transaction date.')}</p>
+      </div>
       <button type="button" className="sh-cashflow-refresh" disabled={loading} onClick={() => setReload(value => value + 1)}>
-        <RefreshCw size={15} className={loading ? 'animate-spin' : ''} aria-hidden="true" />{t('Làm mới', 'Refresh')}
+        <RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" />{t('Làm mới', 'Refresh')}
       </button>
     </div>
     <form className="sh-cashflow-filters" onSubmit={submitFilters}>
@@ -188,14 +197,14 @@ export default function CashFlowChart({ refreshToken = '' }) {
           <div className="sh-cashflow-legend" role="group" aria-label={t('Ẩn hoặc hiện đường biểu đồ', 'Show or hide chart lines')}>
             {SERIES.map(series => <button type="button" key={series.key} aria-pressed={!hidden.includes(series.key)} onClick={() => toggleSeries(series.key)}><span className={`sh-cashflow-swatch sh-cashflow-swatch--${series.tone}`} aria-hidden="true" />{t(...series.label)}</button>)}
           </div>
-          {allZero && <p className="sh-cashflow-note">{t('Chưa có khoản thu hoặc khoản hoàn đã ghi nhận trong kỳ đã chọn.', 'No receipts or recorded refunds in the selected period.')}</p>}
-          <div className="sh-cashflow-notes" id={descriptionId}>
-            <p><ShieldCheck size={14} aria-hidden="true" />{t('Dòng tiền thuần = tổng tiền thanh toán thành công − tổng tiền đã hoàn. Booking chưa thu tiền và khoản hoàn Demo không được tính.', 'Net cash flow = successful receipts − recorded refund payouts. Unpaid bookings and Demo refunds are excluded.')}</p>
-            <p>{t('Tiền mặt chỉ được tính sau khi Admin xác nhận đã thu. Hủy sân hoặc duyệt hoàn tiền chưa chi không tự làm giảm dòng tiền. Các khoản được xếp theo ngày thu/chi.', 'Cash counts only after an administrator confirms receipt. Cancellations and approved but unpaid refunds do not reduce cash flow. Events are grouped by receipt or payout date.')}</p>
-            {report.demoRefunds.count > 0 && <p className="sh-cashflow-demo">{t('Demo: {count} khoản hoàn mô phỏng, tổng {amount}, đã loại khỏi dòng tiền thực thu.', 'Demo: {count} simulated refunds totaling {amount} are excluded from cash flow.', { count: report.demoRefunds.count, amount: money(report.demoRefunds.amount) })}</p>}
-            {report.reviewPayments?.count > 0 && <p>{t('Có {count} giao dịch sân đã nhận tiền cần đối soát ({amount}). Tiền đã nhận vẫn nằm trong tổng thu.', '{count} received court payments need review ({amount}). Received money remains included in receipts.', { count: report.reviewPayments.count, amount: money(report.reviewPayments.amount) })}</p>}
-            {report.limitations.map(code => LIMITATIONS[code] && <p key={code}>{t(...LIMITATIONS[code])}</p>)}
-          </div>
+          {allZero && <p className="sh-cashflow-note">{t('Chưa có khoản thu hoặc hoàn tiền trong kỳ đã chọn.', 'No receipts or refunds in the selected period.')}</p>}
+          {(report.demoRefunds.count > 0 || report.reviewPayments?.count > 0 || report.limitations.length > 0) && (
+            <div className="sh-cashflow-notes" id={descriptionId}>
+              {report.demoRefunds.count > 0 && <p className="sh-cashflow-demo">{t('Demo: {count} khoản hoàn mô phỏng ({amount}) đã loại khỏi thực thu.', 'Demo: {count} simulated refunds ({amount}) excluded from receipts.', { count: report.demoRefunds.count, amount: money(report.demoRefunds.amount) })}</p>}
+              {report.reviewPayments?.count > 0 && <p>{t('{count} giao dịch sân cần đối soát ({amount}).', '{count} court payments need review ({amount}).', { count: report.reviewPayments.count, amount: money(report.reviewPayments.amount) })}</p>}
+              {report.limitations.map(code => LIMITATIONS[code] && <p key={code}>{t(...LIMITATIONS[code])}</p>)}
+            </div>
+          )}
           <details className="sh-cashflow-table"><summary>{t('Xem bảng dòng tiền', 'View cash flow table')}</summary><div tabIndex={0} role="region" aria-label={t('Bảng dòng tiền SportHub', 'SportHub cash flow table')}>
             <table><caption className="sr-only">{t('Khoản thu và tiền hoàn đã ghi nhận, đơn vị VND', 'Recorded receipts and refund payouts, in VND')}</caption><thead><tr><th scope="col">{t('Thời gian', 'Period')}</th>{SERIES.map(series => <th scope="col" key={series.key}>{t(...series.label)}</th>)}</tr></thead>
               <tbody>{points.map(row => <tr key={row.periodStart}><th scope="row">{row.periodLabel}</th>{SERIES.map(series => <td key={series.key}>{money(row[series.key])}</td>)}</tr>)}</tbody>

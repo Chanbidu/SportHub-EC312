@@ -593,3 +593,208 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================
+   Light Mode Overrides — Gear Finder & Quick View Modals
+   ============================================================ */
+
+html[data-theme="light"] .zosan-gf-overlay,
+html.theme-light .zosan-gf-overlay {
+  background: rgba(15, 23, 42, 0.48);
+}
+
+html[data-theme="light"] .zosan-gf-modal,
+html.theme-light .zosan-gf-modal,
+html[data-theme="light"] .zosan-qv-modal,
+html.theme-light .zosan-qv-modal {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+  box-shadow: 0 28px 65px rgba(15, 23, 42, 0.22);
+}
+
+html[data-theme="light"] .zosan-gf-head,
+html.theme-light .zosan-gf-head {
+  border-bottom-color: rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="light"] .zosan-gf-eyebrow,
+html.theme-light .zosan-gf-eyebrow,
+html[data-theme="light"] .zosan-gf-target-icon,
+html.theme-light .zosan-gf-target-icon,
+html[data-theme="light"] .zosan-gf-check,
+html.theme-light .zosan-gf-check,
+html[data-theme="light"] .zosan-gf-rec-brand,
+html.theme-light .zosan-gf-rec-brand,
+html[data-theme="light"] .zosan-qv-meta,
+html.theme-light .zosan-qv-meta,
+html[data-theme="light"] .zosan-qv-secondary.is-active,
+html.theme-light .zosan-qv-secondary.is-active {
+  color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-gf-head h2,
+html.theme-light .zosan-gf-head h2,
+html[data-theme="light"] .zosan-gf-stage h3,
+html.theme-light .zosan-gf-stage h3,
+html[data-theme="light"] .zosan-qv-content h2,
+html.theme-light .zosan-qv-content h2,
+html[data-theme="light"] .zosan-gf-option strong,
+html.theme-light .zosan-gf-option strong,
+html[data-theme="light"] .zosan-gf-rec-info h4,
+html.theme-light .zosan-gf-rec-info h4 {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-gf-close,
+html.theme-light .zosan-gf-close,
+html[data-theme="light"] .zosan-qv-close,
+html.theme-light .zosan-qv-close,
+html[data-theme="light"] .zosan-qv-secondary,
+html.theme-light .zosan-qv-secondary {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #334155;
+}
+
+html[data-theme="light"] .zosan-gf-close:hover,
+html.theme-light .zosan-gf-close:hover,
+html[data-theme="light"] .zosan-qv-close:hover,
+html.theme-light .zosan-qv-close:hover {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0284c7;
+  border-color: rgba(2, 132, 199, 0.35);
+}
+
+html[data-theme="light"] .zosan-gf-progress,
+html.theme-light .zosan-gf-progress {
+  background: #f8fafc;
+  border-bottom-color: rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="light"] .zosan-gf-step-dot span,
+html.theme-light .zosan-gf-step-dot span {
+  background: rgba(2, 132, 199, 0.1);
+  border-color: rgba(2, 132, 199, 0.35);
+  color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-gf-step-dot.is-active span,
+html.theme-light .zosan-gf-step-dot.is-active span {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .zosan-gf-step-dot small,
+html.theme-light .zosan-gf-step-dot small,
+html[data-theme="light"] .zosan-qv-desc,
+html.theme-light .zosan-qv-desc {
+  color: #334155;
+}
+
+html[data-theme="light"] .zosan-gf-sublabel,
+html.theme-light .zosan-gf-sublabel,
+html[data-theme="light"] .zosan-gf-option p,
+html.theme-light .zosan-gf-option p,
+html[data-theme="light"] .zosan-gf-loading,
+html.theme-light .zosan-gf-loading,
+html[data-theme="light"] .zosan-gf-rec-reason,
+html.theme-light .zosan-gf-rec-reason,
+html[data-theme="light"] .zosan-qv-price-row del,
+html.theme-light .zosan-qv-price-row del {
+  color: #64748b;
+}
+
+html[data-theme="light"] .zosan-gf-option,
+html.theme-light .zosan-gf-option,
+html[data-theme="light"] .zosan-gf-rec-card,
+html.theme-light .zosan-gf-rec-card {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-gf-option:hover,
+html.theme-light .zosan-gf-option:hover,
+html[data-theme="light"] .zosan-gf-rec-card:hover,
+html.theme-light .zosan-gf-rec-card:hover {
+  background: #f1f5f9;
+  border-color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-gf-option.is-selected,
+html.theme-light .zosan-gf-option.is-selected {
+  background: rgba(2, 132, 199, 0.08);
+  border-color: #0284c7;
+  box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.3);
+}
+
+html[data-theme="light"] .zosan-gf-foot,
+html.theme-light .zosan-gf-foot {
+  background: #f8fafc;
+  border-top-color: rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="light"] .zosan-gf-btn-back,
+html.theme-light .zosan-gf-btn-back {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #334155;
+}
+
+html[data-theme="light"] .zosan-gf-retry,
+html.theme-light .zosan-gf-retry {
+  background: rgba(2, 132, 199, 0.08);
+  border-color: rgba(2, 132, 199, 0.32);
+  color: #0369a1;
+}
+
+html[data-theme="light"] .zosan-gf-rec-thumb,
+html.theme-light .zosan-gf-rec-thumb,
+html[data-theme="light"] .zosan-qv-media,
+html.theme-light .zosan-qv-media {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #64748b;
+}
+
+html[data-theme="light"] .zosan-gf-rec-foot strong,
+html.theme-light .zosan-gf-rec-foot strong,
+html[data-theme="light"] .zosan-qv-price-row strong,
+html.theme-light .zosan-qv-price-row strong {
+  color: #e11d48;
+}
+
+html[data-theme="light"] .zosan-gf-rec-star,
+html.theme-light .zosan-gf-rec-star,
+html[data-theme="light"] .zosan-qv-stars,
+html.theme-light .zosan-qv-stars {
+  color: #b45309;
+}
+
+html[data-theme="light"] .zosan-gf-rec-o2o,
+html.theme-light .zosan-gf-rec-o2o {
+  color: #0369a1;
+}
+
+html[data-theme="light"] .zosan-qv-verified,
+html.theme-light .zosan-qv-verified {
+  color: #047857;
+}
+
+html[data-theme="light"] .zosan-qv-o2o-box,
+html.theme-light .zosan-qv-o2o-box {
+  background: rgba(2, 132, 199, 0.07);
+  border-color: rgba(2, 132, 199, 0.25);
+  color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-qv-o2o-box strong,
+html.theme-light .zosan-qv-o2o-box strong {
+  color: #0c4a6e;
+}
+
+html[data-theme="light"] .zosan-qv-o2o-box span,
+html.theme-light .zosan-qv-o2o-box span {
+  color: #0369a1;
+}

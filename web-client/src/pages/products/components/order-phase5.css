@@ -947,3 +947,204 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ============================================================
+   Light Mode Overrides — Order Timeline, Return Modal & Tracking
+   ============================================================ */
+
+html[data-theme="light"] .zosan-p5-eyebrow,
+html.theme-light .zosan-p5-eyebrow,
+html[data-theme="light"] .zosan-track-nav a,
+html.theme-light .zosan-track-nav a,
+html[data-theme="light"] .zosan-track-total strong,
+html.theme-light .zosan-track-total strong,
+html[data-theme="light"] .zosan-track-cskh-card svg,
+html.theme-light .zosan-track-cskh-card svg {
+  color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-timeline-box,
+html.theme-light .zosan-timeline-box,
+html[data-theme="light"] .zosan-track-form,
+html.theme-light .zosan-track-form,
+html[data-theme="light"] .zosan-track-result,
+html.theme-light .zosan-track-result,
+html[data-theme="light"] .zosan-track-cskh-card,
+html.theme-light .zosan-track-cskh-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .zosan-timeline-head h4,
+html.theme-light .zosan-timeline-head h4,
+html[data-theme="light"] .zosan-event-body strong,
+html.theme-light .zosan-event-body strong,
+html[data-theme="light"] .zosan-p5-modal-head h2,
+html.theme-light .zosan-p5-modal-head h2,
+html[data-theme="light"] .zosan-p5-success h3,
+html.theme-light .zosan-p5-success h3,
+html[data-theme="light"] .zosan-track-hero h1,
+html.theme-light .zosan-track-hero h1,
+html[data-theme="light"] .zosan-track-result-top h2,
+html.theme-light .zosan-track-result-top h2,
+html[data-theme="light"] .zosan-track-items h3,
+html.theme-light .zosan-track-items h3,
+html[data-theme="light"] .zosan-track-cskh-card strong,
+html.theme-light .zosan-track-cskh-card strong {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-timeline-carrier,
+html.theme-light .zosan-timeline-carrier {
+  background: rgba(2, 132, 199, 0.08);
+  border-color: rgba(2, 132, 199, 0.3);
+  color: #0369a1;
+}
+
+html[data-theme="light"] .zosan-timeline-cancelled,
+html.theme-light .zosan-timeline-cancelled,
+html[data-theme="light"] .zosan-p5-error,
+html.theme-light .zosan-p5-error,
+html[data-theme="light"] .zosan-track-error,
+html.theme-light .zosan-track-error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+html[data-theme="light"] .zosan-stepper-icon,
+html.theme-light .zosan-stepper-icon {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.2);
+  color: #64748b;
+}
+
+html[data-theme="light"] .zosan-stepper-item.is-done .zosan-stepper-icon,
+html.theme-light .zosan-stepper-item.is-done .zosan-stepper-icon {
+  background: rgba(2, 132, 199, 0.12);
+  border-color: #0284c7;
+  color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-stepper-item.is-current .zosan-stepper-icon,
+html.theme-light .zosan-stepper-item.is-current .zosan-stepper-icon {
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.2);
+}
+
+html[data-theme="light"] .zosan-stepper-label,
+html.theme-light .zosan-stepper-label,
+html[data-theme="light"] .zosan-p5-field label,
+html.theme-light .zosan-p5-field label,
+html[data-theme="light"] .zosan-track-field label,
+html.theme-light .zosan-track-field label {
+  color: #334155;
+}
+
+html[data-theme="light"] .zosan-events-list,
+html.theme-light .zosan-events-list {
+  border-top-color: rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="light"] .zosan-events-list h5,
+html.theme-light .zosan-events-list h5,
+html[data-theme="light"] .zosan-event-meta,
+html.theme-light .zosan-event-meta,
+html[data-theme="light"] .zosan-track-nav,
+html.theme-light .zosan-track-nav,
+html[data-theme="light"] .zosan-track-hero p,
+html.theme-light .zosan-track-hero p,
+html[data-theme="light"] .zosan-track-result-top p,
+html.theme-light .zosan-track-result-top p,
+html[data-theme="light"] .zosan-track-total span,
+html.theme-light .zosan-track-total span,
+html[data-theme="light"] .zosan-track-item-row span,
+html.theme-light .zosan-track-item-row span,
+html[data-theme="light"] .zosan-track-cskh-card p,
+html.theme-light .zosan-track-cskh-card p,
+html[data-theme="light"] .zosan-track-security-note,
+html.theme-light .zosan-track-security-note {
+  color: #64748b;
+}
+
+html[data-theme="light"] .zosan-p5-overlay,
+html.theme-light .zosan-p5-overlay {
+  background: rgba(15, 23, 42, 0.48);
+}
+
+html[data-theme="light"] .zosan-p5-modal,
+html.theme-light .zosan-p5-modal {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+  box-shadow: 0 28px 65px rgba(15, 23, 42, 0.22);
+}
+
+html[data-theme="light"] .zosan-p5-close,
+html.theme-light .zosan-p5-close,
+html[data-theme="light"] .zosan-p5-radio-row button,
+html.theme-light .zosan-p5-radio-row button {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #334155;
+}
+
+html[data-theme="light"] .zosan-p5-radio-row button.is-active,
+html.theme-light .zosan-p5-radio-row button.is-active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .zosan-p5-field select,
+html.theme-light .zosan-p5-field select,
+html[data-theme="light"] .zosan-p5-field textarea,
+html.theme-light .zosan-p5-field textarea,
+html[data-theme="light"] .zosan-track-field input,
+html.theme-light .zosan-track-field input {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+  color-scheme: light;
+}
+
+html[data-theme="light"] .zosan-p5-btn-ghost,
+html.theme-light .zosan-p5-btn-ghost {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #334155;
+}
+
+html[data-theme="light"] .zosan-p5-success,
+html.theme-light .zosan-p5-success,
+html[data-theme="light"] .zosan-track-total small,
+html.theme-light .zosan-track-total small {
+  color: #047857;
+}
+
+html[data-theme="light"] .zosan-p5-success p,
+html.theme-light .zosan-p5-success p {
+  color: #475569;
+}
+
+html[data-theme="light"] .zosan-track-page,
+html.theme-light .zosan-track-page {
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-track-item-row,
+html.theme-light .zosan-track-item-row {
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-track-cskh-card:hover,
+html.theme-light .zosan-track-cskh-card:hover {
+  border-color: #0284c7;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+}

@@ -518,3 +518,176 @@
   color: #ffffff;
   border-color: #0284c7;
 }
+
+/* Light mode overrides for Store Picker, Live Search Dropdown, and Mega Menu */
+html[data-theme="light"] .zosan-store-dropdown,
+html.theme-light .zosan-store-dropdown,
+.zosan-header.theme-light .zosan-store-dropdown,
+html[data-theme="light"] .zosan-live-search-dropdown,
+html.theme-light .zosan-live-search-dropdown,
+.zosan-header.theme-light .zosan-live-search-dropdown,
+html[data-theme="light"] .zosan-mega-menu,
+html.theme-light .zosan-mega-menu,
+.zosan-header.theme-light .zosan-mega-menu {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+  box-shadow: 0 24px 55px rgba(15, 23, 42, 0.16);
+}
+
+html[data-theme="light"] .zosan-store-drop-head,
+html.theme-light .zosan-store-drop-head,
+.zosan-header.theme-light .zosan-store-drop-head,
+html[data-theme="light"] .zosan-mega-footer,
+html.theme-light .zosan-mega-footer,
+.zosan-header.theme-light .zosan-mega-footer {
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="light"] .zosan-store-drop-head strong,
+html.theme-light .zosan-store-drop-head strong,
+.zosan-header.theme-light .zosan-store-drop-head strong,
+html[data-theme="light"] .zosan-store-item strong,
+html.theme-light .zosan-store-item strong,
+.zosan-header.theme-light .zosan-store-item strong,
+html[data-theme="light"] .zosan-live-search-meta strong,
+html.theme-light .zosan-live-search-meta strong,
+.zosan-header.theme-light .zosan-live-search-meta strong {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-store-drop-head span,
+html.theme-light .zosan-store-drop-head span,
+.zosan-header.theme-light .zosan-store-drop-head span,
+html[data-theme="light"] .zosan-store-item small,
+html.theme-light .zosan-store-item small,
+.zosan-header.theme-light .zosan-store-item small,
+html[data-theme="light"] .zosan-live-search-empty,
+html.theme-light .zosan-live-search-empty,
+.zosan-header.theme-light .zosan-live-search-empty,
+html[data-theme="light"] .zosan-live-search-clear,
+html.theme-light .zosan-live-search-clear,
+.zosan-header.theme-light .zosan-live-search-clear {
+  color: #64748b;
+}
+
+html[data-theme="light"] .zosan-store-item,
+html.theme-light .zosan-store-item,
+.zosan-header.theme-light .zosan-store-item {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-store-item:hover,
+html.theme-light .zosan-store-item:hover,
+.zosan-header.theme-light .zosan-store-item:hover {
+  background: #f1f5f9;
+  border-color: rgba(2, 132, 199, 0.35);
+}
+
+html[data-theme="light"] .zosan-store-item.is-active,
+html.theme-light .zosan-store-item.is-active,
+.zosan-header.theme-light .zosan-store-item.is-active {
+  background: rgba(2, 132, 199, 0.1);
+  border-color: #0284c7;
+  color: #0c4a6e;
+}
+
+html[data-theme="light"] .zosan-live-search-item,
+html.theme-light .zosan-live-search-item,
+.zosan-header.theme-light .zosan-live-search-item {
+  color: #0f172a;
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .zosan-live-search-item:hover,
+html.theme-light .zosan-live-search-item:hover,
+.zosan-header.theme-light .zosan-live-search-item:hover {
+  background: #f1f5f9;
+}
+
+html[data-theme="light"] .zosan-live-search-thumb,
+html.theme-light .zosan-live-search-thumb,
+.zosan-header.theme-light .zosan-live-search-thumb {
+  background: #f1f5f9;
+}
+
+html[data-theme="light"] .zosan-live-search-meta span,
+html.theme-light .zosan-live-search-meta span,
+.zosan-header.theme-light .zosan-live-search-meta span,
+html[data-theme="light"] .zosan-mega-promo,
+html.theme-light .zosan-mega-promo,
+.zosan-header.theme-light .zosan-mega-promo {
+  color: #e11d48;
+}
+
+html[data-theme="light"] .zosan-live-search-all,
+html.theme-light .zosan-live-search-all,
+.zosan-header.theme-light .zosan-live-search-all {
+  background: rgba(2, 132, 199, 0.08);
+  color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-live-search-all:hover,
+html.theme-light .zosan-live-search-all:hover,
+.zosan-header.theme-light .zosan-live-search-all:hover {
+  background: rgba(2, 132, 199, 0.16);
+}
+
+html[data-theme="light"] .zosan-mega-col h4,
+html.theme-light .zosan-mega-col h4,
+.zosan-header.theme-light .zosan-mega-col h4,
+html[data-theme="light"] .zosan-mega-track,
+html.theme-light .zosan-mega-track,
+.zosan-header.theme-light .zosan-mega-track {
+  color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-mega-col li a,
+html.theme-light .zosan-mega-col li a,
+.zosan-header.theme-light .zosan-mega-col li a {
+  color: #334155;
+}
+
+html[data-theme="light"] .zosan-mega-col li a:hover,
+html.theme-light .zosan-mega-col li a:hover,
+.zosan-header.theme-light .zosan-mega-col li a:hover {
+  color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-mega-brand-chip,
+html.theme-light .zosan-mega-brand-chip,
+.zosan-header.theme-light .zosan-mega-brand-chip {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-mega-brand-chip:hover,
+html.theme-light .zosan-mega-brand-chip:hover,
+.zosan-header.theme-light .zosan-mega-brand-chip:hover {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .zosan-mega-o2o-box,
+html.theme-light .zosan-mega-o2o-box,
+.zosan-header.theme-light .zosan-mega-o2o-box {
+  background: rgba(2, 132, 199, 0.08);
+  border-color: rgba(2, 132, 199, 0.28);
+  color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-mega-o2o-box strong,
+html.theme-light .zosan-mega-o2o-box strong,
+.zosan-header.theme-light .zosan-mega-o2o-box strong {
+  color: #0c4a6e;
+}
+
+html[data-theme="light"] .zosan-mega-o2o-box p,
+html.theme-light .zosan-mega-o2o-box p,
+.zosan-header.theme-light .zosan-mega-o2o-box p {
+  color: #0369a1;
+}

@@ -597,3 +597,213 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================
+   Light Mode Overrides — Conversion Suite & Brand Strip
+   ============================================================ */
+
+html[data-theme="light"] .zosan-cart-upsell-wrap,
+html.theme-light .zosan-cart-upsell-wrap,
+html[data-theme="light"] .zosan-conv-suite,
+html.theme-light .zosan-conv-suite {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-cs-card,
+html.theme-light .zosan-cs-card,
+html[data-theme="light"] .zosan-brand-strip,
+html.theme-light .zosan-brand-strip,
+html[data-theme="light"] .zosan-recent-section,
+html.theme-light .zosan-recent-section {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #0f172a;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .zosan-cs-head-inline,
+html.theme-light .zosan-cs-head-inline,
+html[data-theme="light"] .zosan-brand-strip-label,
+html.theme-light .zosan-brand-strip-label,
+html[data-theme="light"] .zosan-cs-addon-body span,
+html.theme-light .zosan-cs-addon-body span,
+html[data-theme="light"] .zosan-cs-store-left svg,
+html.theme-light .zosan-cs-store-left svg,
+html[data-theme="light"] .zosan-recent-info span,
+html.theme-light .zosan-recent-info span,
+html[data-theme="light"] .zosan-cs-inst-result strong.is-highlight,
+html.theme-light .zosan-cs-inst-result strong.is-highlight {
+  color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-cs-head-inline strong,
+html.theme-light .zosan-cs-head-inline strong,
+html[data-theme="light"] .zosan-cs-head-inline h3,
+html.theme-light .zosan-cs-head-inline h3,
+html[data-theme="light"] .zosan-cs-section-head h3,
+html.theme-light .zosan-cs-section-head h3,
+html[data-theme="light"] .zosan-cs-bundle-info a,
+html.theme-light .zosan-cs-bundle-info a,
+html[data-theme="light"] .zosan-cs-inst-result strong,
+html.theme-light .zosan-cs-inst-result strong,
+html[data-theme="light"] .zosan-cs-store-left strong,
+html.theme-light .zosan-cs-store-left strong {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-brand-pill,
+html.theme-light .zosan-brand-pill {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-brand-pill:hover,
+html.theme-light .zosan-brand-pill:hover,
+html[data-theme="light"] .zosan-brand-pill.is-active,
+html.theme-light .zosan-brand-pill.is-active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .zosan-cs-freeship,
+html.theme-light .zosan-cs-freeship {
+  background: linear-gradient(135deg, #ecfdf5, #f8fafc);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+html[data-theme="light"] .zosan-cs-freeship-row,
+html.theme-light .zosan-cs-freeship-row {
+  color: #334155;
+}
+
+html[data-theme="light"] .zosan-cs-freeship-row svg,
+html.theme-light .zosan-cs-freeship-row svg,
+html[data-theme="light"] .zosan-cs-freeship-row strong,
+html.theme-light .zosan-cs-freeship-row strong,
+html[data-theme="light"] .zosan-cs-bundle-total small,
+html.theme-light .zosan-cs-bundle-total small,
+html[data-theme="light"] .zosan-cs-inst-result strong.is-free,
+html.theme-light .zosan-cs-inst-result strong.is-free,
+html[data-theme="light"] .zosan-cs-store-right span,
+html.theme-light .zosan-cs-store-right span {
+  color: #047857;
+}
+
+html[data-theme="light"] .zosan-cs-track,
+html.theme-light .zosan-cs-track {
+  background: rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="light"] .zosan-cs-voucher-chip,
+html.theme-light .zosan-cs-voucher-chip {
+  background: rgba(2, 132, 199, 0.08);
+  border-color: rgba(2, 132, 199, 0.38);
+  color: #0369a1;
+}
+
+html[data-theme="light"] .zosan-cs-voucher-chip.is-copied,
+html.theme-light .zosan-cs-voucher-chip.is-copied {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .zosan-cs-addon-card,
+html.theme-light .zosan-cs-addon-card,
+html[data-theme="light"] .zosan-recent-card,
+html.theme-light .zosan-recent-card,
+html[data-theme="light"] .zosan-cs-bundle-item,
+html.theme-light .zosan-cs-bundle-item,
+html[data-theme="light"] .zosan-cs-store-row,
+html.theme-light .zosan-cs-store-row {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-cs-addon-card:hover,
+html.theme-light .zosan-cs-addon-card:hover,
+html[data-theme="light"] .zosan-recent-card:hover,
+html.theme-light .zosan-recent-card:hover {
+  border-color: #0284c7;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .zosan-cs-bundle-item.is-selected,
+html.theme-light .zosan-cs-bundle-item.is-selected {
+  background: rgba(2, 132, 199, 0.08);
+  border-color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-cs-addon-thumb,
+html.theme-light .zosan-cs-addon-thumb,
+html[data-theme="light"] .zosan-cs-bundle-thumb,
+html.theme-light .zosan-cs-bundle-thumb,
+html[data-theme="light"] .zosan-recent-thumb,
+html.theme-light .zosan-recent-thumb {
+  background: #ffffff;
+  color: #64748b;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .zosan-cs-bundle-thumb,
+html.theme-light .zosan-cs-bundle-thumb {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .zosan-cs-addon-body strong,
+html.theme-light .zosan-cs-addon-body strong,
+html[data-theme="light"] .zosan-cs-bundle-total strong,
+html.theme-light .zosan-cs-bundle-total strong,
+html[data-theme="light"] .zosan-cs-bundle-prices strong,
+html.theme-light .zosan-cs-bundle-prices strong,
+html[data-theme="light"] .zosan-cs-store-right strong,
+html.theme-light .zosan-cs-store-right strong,
+html[data-theme="light"] .zosan-recent-info strong,
+html.theme-light .zosan-recent-info strong {
+  color: #e11d48;
+}
+
+html[data-theme="light"] .zosan-cs-inst-controls label,
+html.theme-light .zosan-cs-inst-controls label,
+html[data-theme="light"] .zosan-cs-inst-result span,
+html.theme-light .zosan-cs-inst-result span,
+html[data-theme="light"] .zosan-cs-store-left small,
+html.theme-light .zosan-cs-store-left small,
+html[data-theme="light"] .zosan-cs-bundle-prices del,
+html.theme-light .zosan-cs-bundle-prices del {
+  color: #64748b;
+}
+
+html[data-theme="light"] .zosan-cs-pill-group button,
+html.theme-light .zosan-cs-pill-group button {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #334155;
+}
+
+html[data-theme="light"] .zosan-cs-pill-group button.is-active,
+html.theme-light .zosan-cs-pill-group button.is-active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .zosan-cs-inst-result,
+html.theme-light .zosan-cs-inst-result {
+  background: #f8fafc;
+  border-color: rgba(2, 132, 199, 0.24);
+}
+
+html[data-theme="light"] .zosan-cs-bundle-check,
+html.theme-light .zosan-cs-bundle-check {
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .zosan-cs-bundle-item.is-selected .zosan-cs-bundle-check,
+html.theme-light .zosan-cs-bundle-item.is-selected .zosan-cs-bundle-check {
+  background: #0284c7;
+}

@@ -1585,3 +1585,171 @@
 .zosan-payment-overlay { position:fixed; inset:0; z-index:2000; padding:24px; background:#030711cc; display:flex; align-items:center; justify-content:center; }
 .zosan-payment-dialog { background:#0d1728; color:#e8f0fa; padding:28px; border-radius:20px; width:min(850px,100%); max-height:90vh; overflow:auto; }
 @media(max-width:600px) { .zosan-payment-overlay {padding:12px;} .zosan-payment-dialog {padding:18px;} .zosan-payment-panel .summary-row {flex-direction:column;gap:4px;} .zosan-payment-panel .summary-row > strong {text-align:left;} }
+
+/* ============================================================
+   Light Mode Overrides — Checkout & VietQR
+   ============================================================ */
+
+html[data-theme="light"] .zosan-checkout-page,
+html.theme-light .zosan-checkout-page {
+  --chk-bg: #f8fafc;
+  --chk-surface: #ffffff;
+  --chk-soft: #f1f5f9;
+  --chk-muted: #64748b;
+  --chk-text: #0f172a;
+  --chk-text-soft: #334155;
+  --chk-primary: #05102b;
+  --chk-blue: #0284c7;
+  --chk-green: #047857;
+  --chk-red: #e11d48;
+  --chk-orange: #b45309;
+  --chk-border: rgba(15, 23, 42, 0.1);
+  --chk-border-strong: rgba(15, 23, 42, 0.18);
+  background:
+    radial-gradient(ellipse at 18% 8%, rgba(2, 132, 199, 0.08), transparent 36%),
+    radial-gradient(ellipse at 88% 38%, rgba(16, 185, 129, 0.06), transparent 34%),
+    var(--chk-bg);
+  color: var(--chk-text);
+}
+
+html[data-theme="light"] .zosan-checkout-page .zosan-checkout-card,
+html.theme-light .zosan-checkout-page .zosan-checkout-card,
+html[data-theme="light"] .zosan-checkout-page .zosan-checkout-success-card,
+html.theme-light .zosan-checkout-page .zosan-checkout-success-card {
+  background: #ffffff;
+  border-color: var(--chk-border);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.07);
+}
+
+html[data-theme="light"] .zosan-checkout-page .card-header,
+html.theme-light .zosan-checkout-page .card-header {
+  background: #f8fafc;
+  border-color: var(--chk-border);
+}
+
+html[data-theme="light"] .zosan-checkout-page .form-group input,
+html.theme-light .zosan-checkout-page .form-group input,
+html[data-theme="light"] .zosan-checkout-page .form-group textarea,
+html.theme-light .zosan-checkout-page .form-group textarea,
+html[data-theme="light"] .zosan-checkout-page .coupon-input-group input,
+html.theme-light .zosan-checkout-page .coupon-input-group input {
+  background: #f8fafc;
+  color: var(--chk-text);
+  border-color: var(--chk-border-strong);
+}
+
+html[data-theme="light"] .zosan-checkout-page .form-group input::placeholder,
+html.theme-light .zosan-checkout-page .form-group input::placeholder,
+html[data-theme="light"] .zosan-checkout-page .form-group textarea::placeholder,
+html.theme-light .zosan-checkout-page .form-group textarea::placeholder,
+html[data-theme="light"] .zosan-checkout-page .coupon-input-group input::placeholder,
+html.theme-light .zosan-checkout-page .coupon-input-group input::placeholder {
+  color: #94a3b8;
+}
+
+html[data-theme="light"] .zosan-checkout-page .payment-option,
+html.theme-light .zosan-checkout-page .payment-option {
+  background: #ffffff;
+  border-color: var(--chk-border);
+}
+
+html[data-theme="light"] .zosan-checkout-page .payment-option:hover,
+html.theme-light .zosan-checkout-page .payment-option:hover,
+html[data-theme="light"] .zosan-checkout-page .payment-option.is-active,
+html.theme-light .zosan-checkout-page .payment-option.is-active {
+  border-color: #0284c7;
+  background: rgba(2, 132, 199, 0.06);
+}
+
+html[data-theme="light"] .zosan-checkout-page .badge-tag,
+html.theme-light .zosan-checkout-page .badge-tag,
+html[data-theme="light"] .zosan-checkout-page .order-number-banner,
+html.theme-light .zosan-checkout-page .order-number-banner,
+html[data-theme="light"] .zosan-checkout-page .vietqr-brand-badge,
+html.theme-light .zosan-checkout-page .vietqr-brand-badge {
+  background: rgba(2, 132, 199, 0.08);
+  color: #0369a1;
+  border-color: rgba(2, 132, 199, 0.25);
+}
+
+html[data-theme="light"] .zosan-checkout-page .zosan-checkout-success-card .zosan-checkout-eyebrow,
+html.theme-light .zosan-checkout-page .zosan-checkout-success-card .zosan-checkout-eyebrow,
+html[data-theme="light"] .zosan-checkout-page .vietqr-info-val.highlight,
+html.theme-light .zosan-checkout-page .vietqr-info-val.highlight {
+  color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-checkout-page .vietqr-card,
+html.theme-light .zosan-checkout-page .vietqr-card {
+  background: #f8fafc;
+  border-color: var(--chk-border);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .zosan-checkout-page .vietqr-timer,
+html.theme-light .zosan-checkout-page .vietqr-timer {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.35);
+}
+
+html[data-theme="light"] .zosan-checkout-page .vietqr-info-row,
+html.theme-light .zosan-checkout-page .vietqr-info-row {
+  background: #ffffff;
+  border-color: var(--chk-border);
+}
+
+html[data-theme="light"] .zosan-checkout-page .vietqr-copy-btn,
+html.theme-light .zosan-checkout-page .vietqr-copy-btn {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: var(--chk-border-strong);
+}
+
+html[data-theme="light"] .zosan-checkout-page .vietqr-copy-btn:hover,
+html.theme-light .zosan-checkout-page .vietqr-copy-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-checkout-page .vietqr-demo-box,
+html.theme-light .zosan-checkout-page .vietqr-demo-box {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.08), rgba(16, 185, 129, 0.08));
+  border-color: rgba(2, 132, 199, 0.25);
+}
+
+html[data-theme="light"] .zosan-checkout-page .vietqr-demo-title,
+html.theme-light .zosan-checkout-page .vietqr-demo-title {
+  color: #0369a1;
+}
+
+html[data-theme="light"] .zosan-checkout-page .vietqr-paid-success,
+html.theme-light .zosan-checkout-page .vietqr-paid-success {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
+}
+
+html[data-theme="light"] .zosan-checkout-page .vietqr-paid-success strong,
+html.theme-light .zosan-checkout-page .vietqr-paid-success strong {
+  color: #14532d;
+}
+
+html[data-theme="light"] .zosan-checkout-page .vietqr-paid-success p,
+html.theme-light .zosan-checkout-page .vietqr-paid-success p {
+  color: #15803d;
+}
+
+html[data-theme="light"] .zosan-checkout-page .zosan-btn-secondary,
+html.theme-light .zosan-checkout-page .zosan-btn-secondary {
+  color: #0f172a;
+  background: #f1f5f9;
+  border-color: var(--chk-border-strong);
+}
+
+html[data-theme="light"] .zosan-checkout-page .zosan-btn-secondary:hover,
+html.theme-light .zosan-checkout-page .zosan-btn-secondary:hover {
+  color: #0f172a;
+  background: #e2e8f0;
+}

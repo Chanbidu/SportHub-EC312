@@ -158,3 +158,80 @@
   margin-top: 2px;
   text-wrap: pretty;
 }
+
+/* ============================================================
+   Light Mode Overrides — Smart CX Support Dock
+   ============================================================ */
+
+html[data-theme="light"] .zosan-cx-fab.is-open,
+html.theme-light .zosan-cx-fab.is-open {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.16);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme="light"] .zosan-cx-dot,
+html.theme-light .zosan-cx-dot {
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+html[data-theme="light"] .zosan-cx-menu,
+html.theme-light .zosan-cx-menu {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+  box-shadow: 0 20px 52px rgba(15, 23, 42, 0.16);
+}
+
+html[data-theme="light"] .zosan-cx-menu-head,
+html.theme-light .zosan-cx-menu-head {
+  border-bottom-color: rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="light"] .zosan-cx-menu-head strong,
+html.theme-light .zosan-cx-menu-head strong {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-cx-menu-head span,
+html.theme-light .zosan-cx-menu-head span,
+html[data-theme="light"] .zosan-cx-item small,
+html.theme-light .zosan-cx-item small {
+  color: #64748b;
+}
+
+html[data-theme="light"] .zosan-cx-close,
+html.theme-light .zosan-cx-close {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #334155;
+}
+
+html[data-theme="light"] .zosan-cx-group-label,
+html.theme-light .zosan-cx-group-label,
+html[data-theme="light"] .zosan-cx-item svg,
+html.theme-light .zosan-cx-item svg {
+  color: #0284c7;
+}
+
+html[data-theme="light"] .zosan-cx-item,
+html.theme-light .zosan-cx-item {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-cx-item:hover,
+html.theme-light .zosan-cx-item:hover {
+  background: #f1f5f9;
+  border-color: rgba(2, 132, 199, 0.4);
+  color: #0f172a;
+}
+
+html[data-theme="light"] .zosan-cx-item.is-highlight,
+html.theme-light .zosan-cx-item.is-highlight {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.1), rgba(37, 99, 235, 0.08));
+  border-color: rgba(2, 132, 199, 0.35);
+  color: #0c4a6e;
+}

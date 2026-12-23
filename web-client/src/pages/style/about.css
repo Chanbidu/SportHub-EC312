@@ -38,6 +38,10 @@
 
   --about-accent-light: #05102b;
 
+  --about-scroll-thumb-light: rgba(5, 16, 43, 0.16);
+
+  --about-scroll-thumb-hover-light: rgba(5, 16, 43, 0.34);
+
   --about-page-bg-dark: #07101e;
 
   --about-card-dark: #0d1727;
@@ -55,6 +59,10 @@
   --about-hover-dark: rgba(255, 255, 255, 0.065);
 
   --about-accent-dark: #ffffff;
+
+  --about-scroll-thumb-dark: rgba(148, 163, 184, 0.24);
+
+  --about-scroll-thumb-hover-dark: rgba(148, 163, 184, 0.48);
 
   --about-radius-xl: 20px;
 
@@ -85,6 +93,10 @@
   --about-hover: var(--about-hover-light);
 
   --about-accent: var(--about-accent-light);
+
+  --about-scroll-thumb: var(--about-scroll-thumb-light);
+
+  --about-scroll-thumb-hover: var(--about-scroll-thumb-hover-light);
 
   min-height: 100vh;
 
@@ -130,6 +142,10 @@
   --about-hover: var(--about-hover-dark);
 
   --about-accent: var(--about-accent-dark);
+
+  --about-scroll-thumb: var(--about-scroll-thumb-dark);
+
+  --about-scroll-thumb-hover: var(--about-scroll-thumb-hover-dark);
 }
 
 /* ============================================================
@@ -153,7 +169,7 @@
 
   color: var(--about-muted);
 
-  font-size: 11px;
+  font-size: 12px;
 
   line-height: 1;
 
@@ -231,7 +247,7 @@
 .about-mobile-selector-content span {
   color: var(--about-muted);
 
-  font-size: 10px;
+  font-size: 12px;
 
   font-weight: 750;
 
@@ -323,7 +339,7 @@
 .about-sidebar-header span {
   color: var(--about-muted);
 
-  font-size: 9px;
+  font-size: 12px;
 
   line-height: 1;
 
@@ -375,9 +391,48 @@
 
   flex: 1;
 
-  padding: 9px;
+  padding: 9px 7px 9px 9px;
 
   overflow-y: auto;
+
+  scrollbar-gutter: stable;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .about-tab-nav {
+    scrollbar-width: thin;
+    scrollbar-color: var(--about-scroll-thumb) transparent;
+  }
+}
+
+.about-tab-nav::-webkit-scrollbar,
+.about-page .about-table-wrap::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.about-tab-nav::-webkit-scrollbar-track,
+.about-page .about-table-wrap::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 8px 0;
+}
+
+.about-tab-nav::-webkit-scrollbar-button,
+.about-page .about-table-wrap::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.about-tab-nav::-webkit-scrollbar-thumb,
+.about-page .about-table-wrap::-webkit-scrollbar-thumb {
+  background: var(--about-scroll-thumb);
+  border-radius: 999px;
+}
+
+.about-tab-nav::-webkit-scrollbar-thumb:hover,
+.about-page .about-table-wrap::-webkit-scrollbar-thumb:hover {
+  background: var(--about-scroll-thumb-hover);
 }
 
 /* ============================================================
@@ -524,7 +579,7 @@
 .about-sidebar-footer strong {
   color: var(--about-heading);
 
-  font-size: 10px;
+  font-size: 12.5px;
 
   line-height: 1.3;
 
@@ -534,7 +589,7 @@
 .about-sidebar-footer span {
   color: var(--about-muted);
 
-  font-size: 9px;
+  font-size: 12px;
 
   line-height: 1.4;
 }
@@ -574,7 +629,7 @@
 
   color: var(--about-muted);
 
-  font-size: 10px;
+  font-size: 12px;
 
   line-height: 1;
 
@@ -604,7 +659,7 @@
 
   color: var(--about-muted);
 
-  font-size: 11px;
+  font-size: 12.5px;
 
   line-height: 1.5;
 }
@@ -1184,7 +1239,7 @@
   }
 
   .about-tab-label {
-    font-size: 11px;
+    font-size: 12.5px;
   }
 }
 
@@ -1310,7 +1365,7 @@
   }
 
   .about-toc-link {
-    font-size: 11px;
+    font-size: 12.5px;
   }
 }
 
@@ -1377,7 +1432,7 @@
   .about-size-table td {
     padding: 10px 7px;
 
-    font-size: 11px;
+    font-size: 12.5px;
   }
 
   .about-bottom-button {
@@ -1385,7 +1440,7 @@
 
     padding: 0 10px;
 
-    font-size: 11px;
+    font-size: 12.5px;
   }
 }
 
@@ -1403,11 +1458,11 @@
   }
 
   .about-toc-link {
-    font-size: 10px;
+    font-size: 12.5px;
   }
 
   .about-toc-label {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .about-size-table {

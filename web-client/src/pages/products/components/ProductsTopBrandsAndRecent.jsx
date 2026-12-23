@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Clock, Package, Sparkles } from "lucide-react";
+import { useLanguage } from "../../../i18n";
 import "./conversion-suite.css";
 
 const RECENT_KEY = "zosan_recently_viewed_v1";
 
 const SPOTLIGHT_BRANDS = [
-  { slug: "", label: "Tất cả hãng" },
+  { slug: "", label: null },
   { slug: "yonex", label: "YONEX" },
   { slug: "victor", label: "VICTOR" },
   { slug: "li-ning", label: "LI-NING" },
@@ -21,10 +22,11 @@ const SPOTLIGHT_BRANDS = [
   { slug: "kumpoo", label: "KUMPOO" },
 ];
 
-function formatMoney(v) {
+function formatMoney(v, locale = "vi-VN", isEn = false, contactText = "") {
   const n = Number(v || 0);
-  if (!Number.isFinite(n) || n <= 0) return "Liên hệ";
-  return `${new Intl.NumberFormat("vi-VN").format(n)}đ`;
+  if (!Number.isFinite(n) || n <= 0) return contactText;
+  const formatted = new Intl.NumberFormat(locale).format(n);
+  return isEn ? `${formatted} VND` : `${formatted}đ`;
 }
 
 export function recordRecentlyViewed(product) {
@@ -62,10 +64,12 @@ export function recordRecentlyViewed(product) {
 }
 
 export function BrandSpotlightStrip({ activeBrand, onSelectBrand }) {
+  const { tr } = useLanguage();
+
   return (
-    <div className="zosan-brand-strip" aria-label="Thương hiệu nổi bật">
+    <div className="zosan-brand-strip" aria-label={tr("Thương hiệu nổi bật", "Featured brands")}>
       <span className="zosan-brand-strip-label">
-        <Sparkles size={13} /> Hãng nổi bật:
+        <Sparkles size={13} /> {tr("Hãng nổi bật:", "Top brands:")}
       </span>
       <div className="zosan-brand-strip-scroll">
         {SPOTLIGHT_BRANDS.map((b) => (
@@ -75,7 +79,7 @@ export function BrandSpotlightStrip({ activeBrand, onSelectBrand }) {
             className={`zosan-brand-pill ${activeBrand === b.slug ? "is-active" : ""}`}
             onClick={() => onSelectBrand(b.slug)}
           >
-            {b.label}
+            {b.slug === "" ? tr("Tất cả hãng", "All brands") : b.label}
           </button>
         ))}
       </div>
@@ -84,6 +88,7 @@ export function BrandSpotlightStrip({ activeBrand, onSelectBrand }) {
 }
 
 export function RecentlyViewedStrip() {
+  const { isEn, locale, tr } = useLanguage();
   const [items, setItems] = useState([]);
 
   useEffect(() => {
@@ -98,13 +103,22 @@ export function RecentlyViewedStrip() {
 
   if (items.length === 0) return null;
 
+  const contactLabel = tr("Liên hệ", "Contact us");
+
   return (
-    <section className="zosan-recent-section" aria-label="Sản phẩm bạn vừa xem">
+    <section
+      className="zosan-recent-section"
+      aria-label={tr("Sản phẩm bạn vừa xem", "Recently viewed products")}
+    >
       <div className="zosan-cs-head-inline" style={{ marginBottom: 14 }}>
         <Clock size={17} />
         <div>
-          <span className="zosan-p3-eyebrow">GỢI Ý TIẾP TỤC MUA SẮM</span>
-          <h3 style={{ margin: 0, fontSize: 18 }}>Sản phẩm bạn vừa xem gần đây</h3>
+          <span className="zosan-p3-eyebrow">
+            {tr("GỢI Ý TIẾP TỤC MUA SẮM", "CONTINUE SHOPPING")}
+          </span>
+          <h3 style={{ margin: 0, fontSize: 18 }}>
+            {tr("Sản phẩm bạn vừa xem gần đây", "Recently viewed products")}
+          </h3>
         </div>
       </div>
 
@@ -117,7 +131,7 @@ export function RecentlyViewedStrip() {
             <div className="zosan-recent-info">
               {it.brand && <span>{it.brand}</span>}
               <h4>{it.name}</h4>
-              <strong>{formatMoney(it.price)}</strong>
+              <strong>{formatMoney(it.price, locale, isEn, contactLabel)}</strong>
             </div>
           </Link>
         ))}

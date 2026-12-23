@@ -8,9 +8,12 @@ import {
   Loader2,
 } from 'lucide-react';
 
+import { tr as i18nTr, useLanguage } from '../../i18n';
 import {
   communityRequest,
   formatCommunityDate,
+  translateCommunityAuthor,
+  translateCommunityError,
 } from './community-api';
 
 const COMMENT_LIMIT = 10;
@@ -34,7 +37,12 @@ async function communityMutation(path, method, body) {
   const token = tokenResult.data?.csrf_token;
 
   if (!token) {
-    throw new Error('Không lấy được mã xác thực. Hãy tải lại trang.');
+    const messageVi = 'Không lấy được mã xác thực. Hãy tải lại trang.';
+    const messageEn = 'Unable to obtain a security token. Please reload the page.';
+    const error = new Error(i18nTr(messageVi, messageEn));
+    error.messageVi = messageVi;
+    error.messageEn = messageEn;
+    throw error;
   }
 
   return communityRequest(path, {
@@ -54,16 +62,17 @@ export default function CommunityInteractions({
   initialLikeCount = 0,
   initialCommentCount = 0,
 }) {
+  const { language, isEn, tr } = useLanguage();
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [authError, setAuthError] = useState('');
+  const [authError, setAuthError] = useState(null);
   const [authRevision, setAuthRevision] = useState(0);
 
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(Number(initialLikeCount));
   const [likeLoading, setLikeLoading] = useState(true);
   const [likeBusy, setLikeBusy] = useState(false);
-  const [likeError, setLikeError] = useState('');
+  const [likeError, setLikeError] = useState(null);
   const [likeRevision, setLikeRevision] = useState(0);
 
   const [comments, setComments] = useState([]);
@@ -73,7 +82,7 @@ export default function CommunityInteractions({
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [commentsLoading, setCommentsLoading] = useState(true);
-  const [commentsError, setCommentsError] = useState('');
+  const [commentsError, setCommentsError] = useState(null);
   const [commentsRevision, setCommentsRevision] = useState(0);
 
   const [newComment, setNewComment] = useState('');
@@ -81,8 +90,8 @@ export default function CommunityInteractions({
   const [editingContent, setEditingContent] = useState('');
 
   const [commentBusy, setCommentBusy] = useState(false);
-  const [actionError, setActionError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [actionError, setActionError] = useState(null);
+  const [notice, setNotice] = useState(null);
 
   // Ref ngăn gửi trùng ngay cả trước khi React cập nhật giao diện.
   const likeLock = useRef(false);
@@ -126,7 +135,7 @@ export default function CommunityInteractions({
 
     async function loadUser() {
       setAuthLoading(true);
-      setAuthError('');
+      setAuthError(null);
 
       try {
         const result = await communityRequest('/auth/me', {
@@ -143,7 +152,7 @@ export default function CommunityInteractions({
 
         // Chưa đăng nhập là trạng thái bình thường của khách.
         if (error.status !== 401) {
-          setAuthError(error.message);
+          setAuthError(error);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -163,7 +172,7 @@ export default function CommunityInteractions({
 
     async function loadLikes() {
       setLikeLoading(true);
-      setLikeError('');
+      setLikeError(null);
 
       try {
         const result = await communityRequest(
@@ -180,7 +189,7 @@ export default function CommunityInteractions({
         );
       } catch (error) {
         if (!controller.signal.aborted) {
-          setLikeError(error.message);
+          setLikeError(error);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -200,7 +209,7 @@ export default function CommunityInteractions({
 
     async function loadComments() {
       setCommentsLoading(true);
-      setCommentsError('');
+      setCommentsError(null);
 
       try {
         const result = await communityRequest(
@@ -228,7 +237,7 @@ export default function CommunityInteractions({
         setHasMore(Boolean(result.pagination.has_more));
       } catch (error) {
         if (!controller.signal.aborted) {
-          setCommentsError(error.message);
+          setCommentsError(error);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -252,7 +261,7 @@ export default function CommunityInteractions({
 
   function reloadComments() {
     setCommentsLoading(true);
-    setCommentsError('');
+    setCommentsError(null);
     setPage(1);
     setCommentsRevision((value) => value + 1);
   }
@@ -267,7 +276,7 @@ export default function CommunityInteractions({
 
     likeLock.current = true;
     setLikeBusy(true);
-    setLikeError('');
+    setLikeError(null);
 
     try {
       const result = await communityMutation(
@@ -285,7 +294,7 @@ export default function CommunityInteractions({
     } catch (error) {
       if (!mounted.current) return;
 
-      setLikeError(error.message);
+      setLikeError(error);
       handleSessionError(error);
     } finally {
       likeLock.current = false;
@@ -302,8 +311,8 @@ export default function CommunityInteractions({
 
     commentLock.current = true;
     setCommentBusy(true);
-    setActionError('');
-    setNotice('');
+    setActionError(null);
+    setNotice(null);
 
     try {
       await communityMutation(path, method, body);
@@ -315,7 +324,7 @@ export default function CommunityInteractions({
     } catch (error) {
       if (!mounted.current) return;
 
-      setActionError(error.message);
+      setActionError(error);
       handleSessionError(error);
     } finally {
       commentLock.current = false;
@@ -330,12 +339,18 @@ export default function CommunityInteractions({
     const content = value.trim();
 
     if (!content) {
-      setActionError('Bạn chưa nhập nội dung bình luận.');
+      setActionError({
+        vi: 'Bạn chưa nhập nội dung bình luận.',
+        en: 'Please enter a comment.',
+      });
       return null;
     }
 
     if (characterCount(content) > MAX_COMMENT_LENGTH) {
-      setActionError('Bình luận chỉ được tối đa 2.000 ký tự.');
+      setActionError({
+        vi: 'Bình luận chỉ được tối đa 2.000 ký tự.',
+        en: 'Comments may be at most 2,000 characters.',
+      });
       return null;
     }
 
@@ -361,7 +376,7 @@ export default function CommunityInteractions({
       { content },
       () => {
         setNewComment('');
-        setNotice('Đã gửi bình luận.');
+        setNotice({ vi: 'Đã gửi bình luận.', en: 'Comment posted.' });
       }
     );
   }
@@ -369,8 +384,8 @@ export default function CommunityInteractions({
   function startEditing(comment) {
     setEditingId(String(comment.id));
     setEditingContent(comment.content);
-    setActionError('');
-    setNotice('');
+    setActionError(null);
+    setNotice(null);
   }
 
   function cancelEditing() {
@@ -392,7 +407,7 @@ export default function CommunityInteractions({
       { content },
       () => {
         cancelEditing();
-        setNotice('Đã cập nhật bình luận.');
+        setNotice({ vi: 'Đã cập nhật bình luận.', en: 'Comment updated.' });
       }
     );
   }
@@ -400,7 +415,7 @@ export default function CommunityInteractions({
   function deleteComment(commentId) {
     if (commentLock.current || commentsLoading) return;
 
-    if (!window.confirm('Bạn muốn xóa bình luận này?')) return;
+    if (!window.confirm(tr('Bạn muốn xóa bình luận này?', 'Delete this comment?'))) return;
 
     runCommentAction(
       `/community/comments/${commentId}`,
@@ -411,7 +426,7 @@ export default function CommunityInteractions({
           cancelEditing();
         }
 
-        setNotice('Đã xóa bình luận.');
+        setNotice({ vi: 'Đã xóa bình luận.', en: 'Comment deleted.' });
       }
     );
   }
@@ -421,7 +436,7 @@ export default function CommunityInteractions({
   return (
     <section
       className="sh-community-interactions"
-      aria-label="Tương tác với bài viết"
+      aria-label={tr('Tương tác với bài viết', 'Article interactions')}
     >
       <div className="flex flex-wrap items-center gap-4">
         <button
@@ -432,7 +447,11 @@ export default function CommunityInteractions({
           onClick={toggleLike}
           disabled={authLoading || likeLoading || likeBusy}
           aria-pressed={liked}
-          aria-label={liked ? 'Bỏ thả tim bài viết' : 'Thả tim bài viết'}
+          aria-label={
+            liked
+              ? tr('Bỏ thả tim bài viết', 'Unlike this article')
+              : tr('Thả tim bài viết', 'Like this article')
+          }
         >
           {likeLoading || likeBusy ? (
             <Loader2 size={19} className="animate-spin" />
@@ -440,19 +459,26 @@ export default function CommunityInteractions({
             <Heart size={19} fill={liked ? 'currentColor' : 'none'} />
           )}
 
-          <span>{liked ? 'Đã thích' : 'Thả tim'}</span>
+          <span>{liked ? tr('Đã thích', 'Liked') : tr('Thả tim', 'Like')}</span>
           <strong>{likeCount}</strong>
         </button>
 
         <span className="inline-flex items-center gap-2">
           <MessageCircle size={19} />
-          {commentCount} bình luận
+          {isEn
+            ? `${commentCount} ${commentCount === 1 ? 'comment' : 'comments'}`
+            : `${commentCount} bình luận`}
         </span>
       </div>
 
       {likeError && (
         <div className="community-error mt-4" role="alert">
-          {likeError}
+          {translateCommunityError(
+            likeError,
+            language,
+            'Không thể xử lý lượt tim lúc này.',
+            'Unable to load or update likes right now.'
+          )}
 
           <button
             type="button"
@@ -463,22 +489,27 @@ export default function CommunityInteractions({
               setLikeRevision((value) => value + 1);
             }}
           >
-            Tải lại trạng thái tim
+            {tr('Tải lại trạng thái tim', 'Reload like status')}
           </button>
         </div>
       )}
 
       <h2 className="mt-8 text-xl font-bold">
-        Bình luận ({commentCount})
+        {tr('Bình luận ({count})', 'Comments ({count})', { count: commentCount })}
       </h2>
 
       {authLoading ? (
         <p className="mt-4" role="status">
-          Đang kiểm tra đăng nhập...
+          {tr('Đang kiểm tra đăng nhập...', 'Checking sign-in status...')}
         </p>
       ) : authError ? (
         <div className="community-error mt-4" role="alert">
-          {authError}
+          {translateCommunityError(
+            authError,
+            language,
+            'Không thể kiểm tra tài khoản.',
+            'Unable to verify your account.'
+          )}
 
           <button
             type="button"
@@ -488,7 +519,7 @@ export default function CommunityInteractions({
               setAuthRevision((value) => value + 1);
             }}
           >
-            Thử lại
+            {tr('Thử lại', 'Try again')}
           </button>
         </div>
       ) : user ? (
@@ -497,7 +528,7 @@ export default function CommunityInteractions({
             htmlFor={`new-comment-${postId}`}
             className="mb-2 block font-medium"
           >
-            Chia sẻ ý kiến của bạn
+            {tr('Chia sẻ ý kiến của bạn', 'Share your thoughts')}
           </label>
 
           <textarea
@@ -506,13 +537,16 @@ export default function CommunityInteractions({
             rows={4}
             value={newComment}
             onChange={(event) => setNewComment(event.target.value)}
-            placeholder="Viết bình luận về bài viết..."
+            placeholder={tr('Viết bình luận về bài viết...', 'Write a comment on this article...')}
             disabled={commentBusy}
           />
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm">
-              {characterCount(newComment)}/{MAX_COMMENT_LENGTH} ký tự
+              {tr('{count}/{max} ký tự', '{count}/{max} characters', {
+                count: characterCount(newComment),
+                max: MAX_COMMENT_LENGTH,
+              })}
             </span>
 
             <button
@@ -530,39 +564,54 @@ export default function CommunityInteractions({
                 <Send size={17} />
               )}
 
-              Gửi bình luận
+              {tr('Gửi bình luận', 'Post comment')}
             </button>
           </div>
         </form>
       ) : (
         <div className="sh-comment-login mt-4">
-          <p>Đăng nhập để thả tim và tham gia bình luận cùng SportHub.</p>
+          <p>
+            {tr(
+              'Đăng nhập để thả tim và tham gia bình luận cùng SportHub.',
+              'Sign in to like and join the discussion on SportHub.'
+            )}
+          </p>
 
           <button
             type="button"
             className="community-button mt-3"
             onClick={openLogin}
           >
-            Đăng nhập
+            {tr('Đăng nhập', 'Sign in')}
           </button>
         </div>
       )}
 
       {actionError && (
         <div className="community-error mt-4" role="alert">
-          {actionError}
+          {translateCommunityError(
+            actionError,
+            language,
+            'Không thể xử lý bình luận lúc này.',
+            'Unable to process your comment right now.'
+          )}
         </div>
       )}
 
       {notice && (
         <p className="mt-4 text-sm" role="status">
-          {notice}
+          {tr(notice.vi, notice.en)}
         </p>
       )}
 
       {commentsError && (
         <div className="community-error mt-5" role="alert">
-          {commentsError}
+          {translateCommunityError(
+            commentsError,
+            language,
+            'Không thể tải bình luận.',
+            'Unable to load comments.'
+          )}
 
           <button
             type="button"
@@ -573,7 +622,7 @@ export default function CommunityInteractions({
               setCommentsRevision((value) => value + 1);
             }}
           >
-            Thử lại
+            {tr('Thử lại', 'Try again')}
           </button>
         </div>
       )}
@@ -581,12 +630,14 @@ export default function CommunityInteractions({
       <div className="mt-6 space-y-4">
         {comments.map((comment) => {
           const isOwner =
-  user?.id != null &&
-  String(user.id) === String(comment.user_id);
+            user?.id != null &&
+            String(user.id) === String(comment.user_id);
 
           const canDelete = isOwner || user?.role === 'admin';
           const isEditing = editingId === String(comment.id);
-          const authorName = comment.author_name || 'Thành viên';
+          const authorName =
+            translateCommunityAuthor(comment.author_name, language) ||
+            tr('Thành viên', 'Member');
 
           return (
             <article key={comment.id} className="sh-comment-item">
@@ -598,18 +649,18 @@ export default function CommunityInteractions({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <strong>{authorName}</strong>
-                    
+
                     {isOwner && (
-                      <span className="text-xs">Bạn</span>
+                      <span className="text-xs">{tr('Bạn', 'You')}</span>
                     )}
 
                     <span className="text-xs opacity-70">
-                      {formatCommunityDate(comment.created_at)}
+                      {formatCommunityDate(comment.created_at, language)}
                     </span>
 
                     {comment.updated_at !== comment.created_at && (
                       <span className="text-xs opacity-70">
-                        Đã chỉnh sửa
+                        {tr('Đã chỉnh sửa', 'Edited')}
                       </span>
                     )}
                   </div>
@@ -623,7 +674,7 @@ export default function CommunityInteractions({
                         htmlFor={`edit-comment-${comment.id}`}
                         className="mb-2 block text-sm"
                       >
-                        Chỉnh sửa bình luận
+                        {tr('Chỉnh sửa bình luận', 'Edit comment')}
                       </label>
 
                       <textarea
@@ -639,8 +690,10 @@ export default function CommunityInteractions({
                       />
 
                       <p className="mt-1 text-xs">
-                        {characterCount(editingContent)}/
-                        {MAX_COMMENT_LENGTH} ký tự
+                        {tr('{count}/{max} ký tự', '{count}/{max} characters', {
+                          count: characterCount(editingContent),
+                          max: MAX_COMMENT_LENGTH,
+                        })}
                       </p>
 
                       <div className="mt-3 flex gap-2">
@@ -654,7 +707,7 @@ export default function CommunityInteractions({
                               MAX_COMMENT_LENGTH
                           }
                         >
-                          Lưu thay đổi
+                          {tr('Lưu thay đổi', 'Save changes')}
                         </button>
 
                         <button
@@ -663,7 +716,7 @@ export default function CommunityInteractions({
                           onClick={cancelEditing}
                           disabled={commentBusy}
                         >
-                          Hủy
+                          {tr('Hủy', 'Cancel')}
                         </button>
                       </div>
                     </form>
@@ -683,7 +736,7 @@ export default function CommunityInteractions({
                           disabled={commentControlsDisabled}
                         >
                           <Pencil size={14} />
-                          Sửa
+                          {tr('Sửa', 'Edit')}
                         </button>
                       )}
 
@@ -695,7 +748,7 @@ export default function CommunityInteractions({
                           disabled={commentControlsDisabled}
                         >
                           <Trash2 size={14} />
-                          Xóa
+                          {tr('Xóa', 'Delete')}
                         </button>
                       )}
                     </div>
@@ -709,7 +762,10 @@ export default function CommunityInteractions({
 
       {!commentsLoading && !commentsError && comments.length === 0 && (
         <p className="py-8 text-center opacity-70">
-          Chưa có bình luận. Hãy là người đầu tiên chia sẻ!
+          {tr(
+            'Chưa có bình luận. Hãy là người đầu tiên chia sẻ!',
+            'No comments yet. Be the first to share your thoughts!'
+          )}
         </p>
       )}
 
@@ -719,7 +775,7 @@ export default function CommunityInteractions({
           role="status"
         >
           <Loader2 size={19} className="animate-spin" />
-          Đang tải bình luận...
+          {tr('Đang tải bình luận...', 'Loading comments...')}
         </div>
       )}
 
@@ -734,7 +790,7 @@ export default function CommunityInteractions({
               setPage((value) => value + 1);
             }}
           >
-            Tải thêm bình luận
+            {tr('Tải thêm bình luận', 'Load more comments')}
           </button>
         </div>
       )}

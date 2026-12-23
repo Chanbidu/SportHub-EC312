@@ -102,8 +102,8 @@ async function api(path, options = {}) {
 
 function StatusPill({ value, payment = false }) {
   const cfg = (payment ? PAYMENT() : STATUS())[value];
-  if (payment) return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${cfg?.cls || "bg-slate-100 text-slate-600"}`}>{cfg?.title || value || t("Chưa có", "Not available")}</span>;
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ${cfg?.cls || "bg-slate-50 text-slate-600 ring-slate-200"}`}>
+  if (payment) return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${cfg?.cls || "bg-slate-100 text-slate-600"}`}>{cfg?.title || value || t("Chưa có", "Not available")}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ring-inset ${cfg?.cls || "bg-slate-50 text-slate-600 ring-slate-200"}`}>
     <span className={`size-1.5 rounded-full ${cfg?.dot || "bg-slate-400"}`} />{cfg?.title || value || "—"}
   </span>;
 }
@@ -223,7 +223,7 @@ function BookingDetails({ bookingId, onClose, onUpdated }) {
               <Info label={t("Mã chuyển khoản / VNPay", "Transfer / VNPay reference")}>{detail.vnp_txn_ref || detail.transfer_code}</Info><Info label={t("Mã giao dịch cổng TT", "Gateway transaction ID")}>{detail.vnp_transaction_no || detail.sepay_transaction_id}</Info>
               <Info label={t("Ngày nhận tiền", "Payment received at")}>{displayDateTime(detail.paid_at)}</Info>
               <Info label={t("Email biên nhận", "Receipt email")}>{detail.email_status === "sent" ? t("Đã gửi", "Sent") : detail.email_status === "failed" ? t("Gửi lỗi", "Failed to send") : t("Chưa gửi", "Not sent")}</Info>
-              <Info label={t("Hết hạn giữ chỗ", "Reservation expired")}>{displayDateTime(detail.expires_at)}</Info>
+              <Info label={t("Hết hạn giữ chỗ", "Reservation expiry")}>{displayDateTime(detail.expires_at)}</Info>
             </div>
             {detail.payment_status === "needs_review" && <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800"><ShieldAlert size={17} className="mt-0.5 shrink-0"/>{t("Giao dịch cần kiểm tra. Không xác nhận thanh toán bằng cách đổi trạng thái booking.", "This transaction needs review. Changing the booking status does not confirm payment.")}</div>}
           </section>
@@ -295,7 +295,7 @@ export default function AdminBookings() {
         <div className="flex items-center gap-2">
           <h1 className="text-[22px] font-extrabold tracking-tight text-slate-950 sm:text-[26px]">{t("Quản lý đơn đặt sân", "Booking management")}</h1>
           <AdminInfoTip label={t("Quy tắc thanh toán đặt sân", "Booking payment rules")}>
-            {t("VNPay được hệ thống xác thực tự động. Tiền mặt chỉ ghi nhận khi Admin xác nhận đã thu. Hoàn tiền thử nghiệm (Demo) không trừ dòng tiền thực tế.", "VNPay is verified automatically by the backend. Cash is recorded only after admin collection confirmation. Demo refunds do not reduce actual cash flow.")}
+            {t("VNPay được hệ thống xác thực tự động. Tiền mặt chỉ ghi nhận khi Admin xác nhận đã thu. Các khoản hoàn được quản lý tách biệt trên sổ đối soát.", "VNPay is verified automatically by the backend. Cash is recorded only after admin collection confirmation. Refunds are tracked separately on the reconciliation ledger.")}
           </AdminInfoTip>
         </div>
         <p className="mt-1 max-w-3xl text-sm text-slate-500">{t("Theo dõi lịch sử đặt sân, kiểm tra thanh toán và quản lý tiến độ khách sử dụng sân.", "Track booking history, review payments and manage customer sessions.")}</p>
@@ -320,7 +320,7 @@ export default function AdminBookings() {
 
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-100 p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-900">{t("Danh sách booking", "Booking list")}</h2><p className="mt-1 text-xs text-slate-500">{t("Thời gian hiển thị theo múi giờ Việt Nam (GMT+7). Hôm nay có", "Times are shown in Vietnam time (GMT+7). Bookings today:")} <strong>{num().format(Number(summary.today) || 0)}</strong> {t("lịch đặt.", "bookings.")}</p></div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-900">{t("Danh sách booking", "Booking list")}</h2><p className="mt-1 text-xs text-slate-500">{t("Thời gian hiển thị theo múi giờ Việt Nam (GMT+7). Hôm nay có", "Times are shown in Vietnam time (GMT+7). Today:")} <strong>{num().format(Number(summary.today) || 0)}</strong> {t("lịch đặt.", "bookings.")}</p></div>
           {filterActive && <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-900"><FilterX size={14}/> {t("Xóa bộ lọc", "Clear filters")}</button>}</div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="relative sm:col-span-2"><span className="sr-only">{t("Tìm booking", "Search bookings")}</span><Search size={17} className="pointer-events-none absolute left-3 top-3 text-slate-400"/><input className={`${inputClass} pl-10`} value={keywordDraft} onChange={(e) => setKeywordDraft(e.target.value)} placeholder={t("Mã booking, sân, khách hàng, email, mã chuyển khoản...", "Booking ID, court, customer, email, transfer reference...")} maxLength={100}/></label>
@@ -334,19 +334,29 @@ export default function AdminBookings() {
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[860px] text-left text-sm">
-          <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500"><tr>
+          <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-500"><tr>
             <th className="px-3 py-3 whitespace-nowrap">{t("Mã booking", "Booking ID")}</th><th className="px-3 py-3">{t("Sân / địa điểm", "Court / location")}</th><th className="px-3 py-3">{t("Khách hàng", "Customer")}</th><th className="px-3 py-3 whitespace-nowrap">{t("Ngày & giờ", "Date & time")}</th><th className="px-3 py-3 whitespace-nowrap">{t("Trạng thái", "Status")}</th><th className="px-3 py-3 whitespace-nowrap">{t("Thanh toán", "Payment")}</th><th className="px-3 py-3 text-right whitespace-nowrap">{t("Chi tiết", "Details")}</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? Array.from({ length: 5 }, (_, i) => <tr key={i}>{Array.from({ length: 7 }, (_, j) => <td key={j} className="px-3 py-5"><div className="h-3 animate-pulse rounded-full bg-slate-100"/></td>)}</tr>) : (data.bookings || []).length === 0 ? <tr><td colSpan={7} className="px-6 py-16 text-center"><CalendarDays size={34} className="mx-auto mb-3 text-slate-300"/><p className="font-semibold text-slate-700">{t("Không có booking phù hợp", "No matching bookings")}</p><p className="mt-1 text-xs text-slate-400">{t("Thử thay đổi bộ lọc hoặc chọn ngày khác.", "Try changing the filters or selecting another date.")}</p></td></tr> : (data.bookings || []).map((item) => {
               const customer = [item.first_name, item.last_name].filter(Boolean).join(" ").trim() || item.email || t("Thành viên", "Member");
               return <tr key={item.booking_id} className="align-middle transition-colors hover:bg-slate-50/70">
-                <td className="px-3 py-4 whitespace-nowrap"><strong className="text-[13px] text-blue-800">#{item.booking_id}</strong><div className="mt-1 text-[11px] text-slate-400">{displayDateTime(item.created_at)}</div></td>
+                <td className="px-3 py-4 whitespace-nowrap"><strong className="text-[13px] text-blue-800">#{item.booking_id}</strong><div className="mt-1 text-xs text-slate-400">{displayDateTime(item.created_at)}</div></td>
                 <td className="max-w-52 px-3 py-4"><div className="line-clamp-2 font-semibold text-slate-900">{item.court_name}</div><div className="mt-1 flex items-center gap-1 text-xs text-slate-500"><MapPin size={12}/>{[item.district, item.province].filter(Boolean).join(", ") || item.address_line || "—"}</div></td>
                 <td className="px-3 py-4"><div className="max-w-40 truncate font-medium text-slate-800" title={customer}>{customer}</div><div className="mt-1 max-w-40 truncate text-xs text-slate-500" title={item.email}>{item.email}</div></td>
                 <td className="px-3 py-4 whitespace-nowrap"><span className="font-semibold text-slate-800">{displayDate(item.start_time)}</span><div className="mt-1 text-xs text-slate-500">{displayHour(item.start_time)} – {displayHour(item.end_time)}</div></td>
                 <td className="px-3 py-4 whitespace-nowrap"><StatusPill value={item.display_status || item.status}/></td>
-                <td className="px-3 py-4 whitespace-nowrap"><StatusPill payment value={item.payment_status}/><div className="mt-1.5 text-xs font-semibold text-slate-800">{money(item.amount)}</div></td>
+                <td className="px-3 py-4 whitespace-nowrap">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusPill payment value={item.payment_status}/>
+                    {item.refund_request_status === "pending" && <span className="inline-flex rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-800">{t("Chờ duyệt hoàn", "Refund pending")}</span>}
+                    {item.customer_confirm_status === "disputed" && <span className="inline-flex rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">{t("Báo đối soát", "Disputed")}</span>}
+                  </div>
+                  <div className="mt-1.5 text-xs font-semibold text-slate-800">
+                    {money(item.amount)}
+                    {Number(item.refunded_amount) > 0 && <span className="ml-1.5 font-bold text-rose-600">−{money(item.refunded_amount)}</span>}
+                  </div>
+                </td>
                 <td className="px-3 py-4 text-right whitespace-nowrap"><button type="button" onClick={() => setSelectedId(item.booking_id)} className="inline-flex items-center gap-1.5 rounded-lg border border-blue-100 px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-50"><Eye size={14}/> {t("Xem", "View")}</button></td>
               </tr>;
             })}

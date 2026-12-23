@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Copy, Package, Sparkles, Tag, Truck } from "lucide-react";
+import { formatCouponForLocale, useLanguage } from "../../../i18n";
 import "./conversion-suite.css";
 
 const FREESHIP_THRESHOLD = 1000000;
 
-function formatMoney(v) {
-  return `${new Intl.NumberFormat("vi-VN").format(Number(v || 0))}đ`;
+function formatMoney(v, locale = "vi-VN", isEn = false) {
+  const formatted = new Intl.NumberFormat(locale).format(Number(v || 0));
+  return isEn ? `${formatted} VND` : `${formatted}đ`;
 }
 
 function getThumb(p) {
@@ -19,6 +21,7 @@ function getThumb(p) {
 }
 
 export default function CartUpsellFreeship({ subtotal = 0 }) {
+  const { isEn, locale, tr } = useLanguage();
   const [addons, setAddons] = useState([]);
   const [coupons, setCoupons] = useState([]);
   const [copiedCode, setCopiedCode] = useState("");
@@ -70,9 +73,21 @@ export default function CartUpsellFreeship({ subtotal = 0 }) {
         <div className="zosan-cs-freeship-row">
           <Truck size={18} />
           {remaining > 0 ? (
+            isEn ? (
+              <span>
+                Add <strong>{formatMoney(remaining, locale, isEn)}</strong> more for{" "}
+                <strong>Free nationwide shipping</strong> (or choose Free Court Hub Pickup at checkout).
+              </span>
+            ) : (
+              <span>
+                Mua thêm <strong>{formatMoney(remaining, locale, isEn)}</strong> để được{" "}
+                <strong>Miễn phí vận chuyển toàn quốc</strong> (hoặc chọn Nhận tại Cụm sân 0đ ở bước thanh toán).
+              </span>
+            )
+          ) : isEn ? (
             <span>
-              Mua thêm <strong>{formatMoney(remaining)}</strong> để được{" "}
-              <strong>Miễn phí vận chuyển toàn quốc</strong> (hoặc chọn Nhận tại Cụm sân 0đ ở bước thanh toán).
+              🎉 Congratulations! Your order qualifies for{" "}
+              <strong>Free standard nationwide shipping!</strong>
             </span>
           ) : (
             <span>
@@ -90,21 +105,24 @@ export default function CartUpsellFreeship({ subtotal = 0 }) {
         <div className="zosan-cs-card zosan-cs-cart-vouchers">
           <div className="zosan-cs-head-inline">
             <Tag size={15} />
-            <strong>Mã giảm giá khả dụng cho giỏ hàng của bạn:</strong>
+            <strong>
+              {tr("Mã giảm giá khả dụng cho giỏ hàng của bạn:", "Available discount codes for your cart:")}
+            </strong>
           </div>
           <div className="zosan-cs-voucher-row">
             {coupons.map((c) => {
               const copied = copiedCode === c.code;
+              const locCoupon = formatCouponForLocale(c, isEn);
               return (
                 <button
                   key={c.code}
                   type="button"
                   className={`zosan-cs-voucher-chip ${copied ? "is-copied" : ""}`}
                   onClick={() => copyCode(c.code)}
-                  title={c.description || c.coupon_name}
+                  title={locCoupon.desc || locCoupon.name}
                 >
                   <span>
-                    <b>{c.code}</b> · {c.coupon_name}
+                    <b>{c.code}</b> · {locCoupon.name}
                   </span>
                   {copied ? <Check size={13} /> : <Copy size={13} />}
                 </button>
@@ -119,7 +137,12 @@ export default function CartUpsellFreeship({ subtotal = 0 }) {
         <div className="zosan-cs-card">
           <div className="zosan-cs-head-inline" style={{ marginBottom: 12 }}>
             <Sparkles size={16} />
-            <strong>Gợi ý phụ kiện mua kèm (Cước, Quấn cán, Balo, Túi vợt)</strong>
+            <strong>
+              {tr(
+                "Gợi ý phụ kiện mua kèm (Cước, Quấn cán, Balo, Túi vợt)",
+                "Recommended add-on accessories (Strings, Overgrips, Backpacks, Racket Bags)",
+              )}
+            </strong>
           </div>
           <div className="zosan-cs-addon-grid">
             {addons.map((item) => {
@@ -133,8 +156,8 @@ export default function CartUpsellFreeship({ subtotal = 0 }) {
                   </div>
                   <div className="zosan-cs-addon-body">
                     <h4>{item.product_name}</h4>
-                    <strong>{formatMoney(price)}</strong>
-                    <span>Xem &amp; Thêm vào giỏ →</span>
+                    <strong>{formatMoney(price, locale, isEn)}</strong>
+                    <span>{tr("Xem & Thêm vào giỏ →", "View & Add to cart →")}</span>
                   </div>
                 </Link>
               );

@@ -9,6 +9,7 @@ import './cash-flow-chart.css';
 
 const API = `${(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')}/admin/dashboard/cash-flow`;
 const SERIES = [
+  { key: 'totalPayments', tone: 'gross', label: ['Tổng thực thu', 'Total receipts'] },
   { key: 'productPayments', tone: 'products', label: ['Thu từ sản phẩm', 'Product receipts'] },
   { key: 'courtCash', tone: 'cash', label: ['Sân · tiền mặt', 'Courts · cash'] },
   { key: 'courtVnpay', tone: 'vnpay', label: ['Sân · VNPay', 'Courts · VNPay'] },
@@ -121,10 +122,12 @@ export default function CashFlowChart({ refreshToken = '', embedded = false }) {
     };
     window.addEventListener('focus', refresh);
     window.addEventListener('zosan:booking-finance-change', refresh);
+    window.addEventListener('zosan:finance-change', refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       window.removeEventListener('focus', refresh);
       window.removeEventListener('zosan:booking-finance-change', refresh);
+      window.removeEventListener('zosan:finance-change', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
   }, []);
@@ -151,7 +154,7 @@ export default function CashFlowChart({ refreshToken = '', embedded = false }) {
           {!embedded && <ChartNoAxesCombined size={19} aria-hidden="true" />}
           <span>{t('Dòng tiền SportHub', 'SportHub cash flow')}</span>
           <AdminInfoTip label={t('Quy tắc tính dòng tiền', 'Cash flow rules')}>
-            <p className="m-0">{t('Dòng tiền thuần = tổng tiền đã thu − tổng tiền đã hoàn. Tiền mặt chỉ tính sau khi Admin xác nhận đã thu; hủy lịch và hoàn mô phỏng (Demo) không trừ vào thực thu.', 'Net cash flow = successful receipts − recorded refunds. Cash counts only after confirmation; cancellations and Demo refunds are excluded.')}</p>
+            <p className="m-0">{t('Dòng tiền thuần = tổng tiền đã thu − tổng tiền đã hoàn. Tiền mặt chỉ tính sau khi Admin xác nhận đã thu; hủy lịch chưa hoàn tiền không trừ vào thực thu.', 'Net cash flow = successful receipts − recorded refunds. Cash counts only after confirmation; cancellations without payout do not deduct from receipts.')}</p>
           </AdminInfoTip>
         </h2>
         <p>{t('Thực thu sản phẩm & đặt sân theo ngày giao dịch.', 'Product & court receipts by transaction date.')}</p>
@@ -179,15 +182,20 @@ export default function CashFlowChart({ refreshToken = '', embedded = false }) {
           : t('Không thể nhận số liệu hợp lệ. Hãy tải lại báo cáo.', 'Valid report data could not be loaded. Please retry.')}</p><button type="button" className="sh-cashflow-refresh" onClick={() => setReload(value => value + 1)}>{t('Thử lại', 'Try again')}</button></div>
         : report && <>
           <div className="sh-cashflow-summary">
-            {[['totalPayments', 'Tổng tiền đã thu', 'Total receipts'], ['refunds', 'Tiền đã hoàn', 'Recorded refunds'], ['netCashFlow', 'Dòng tiền thuần', 'Net cash flow']].map(([key, vi, en]) => <div key={key} className={`sh-cashflow-summary--${key}`}><span>{t(vi, en)}</span><strong>{money(report.totals[key])}</strong></div>)}
+            {[['totalPayments', 'Tổng tiền đã thu', 'Total receipts'], ['refunds', 'Tiền đã hoàn', 'Recorded refunds'], ['netCashFlow', 'Dòng tiền thuần', 'Net cash flow']].map(([key, vi, en]) => (
+              <div key={key} className={`sh-cashflow-summary--${key}`}>
+                <span>{t(vi, en)}</span>
+                <strong>{key === 'refunds' && report.totals[key] > 0 ? `−${money(report.totals[key])}` : money(report.totals[key])}</strong>
+              </div>
+            ))}
           </div>
           <div className="sh-cashflow-chart-meta"><span>{formatDate(report.filters.from_date)} – {formatDate(report.filters.to_date)} · {t('Giờ Việt Nam', 'Vietnam time')} · {t(...SOURCES.find(([value]) => value === report.filters.source).slice(1))}</span><span>VND</span></div>
           <div className="sh-cashflow-plot" role="group" aria-label={t('Biểu đồ đường tiền thu sản phẩm, tiền mặt sân, VNPay sân, chuyển khoản, hoàn tiền và dòng tiền thuần', 'Line chart of product receipts, court cash, court VNPay, transfers, refunds and net cash flow')} aria-describedby={descriptionId}>
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <LineChart data={points} margin={{ top: 18, right: 18, bottom: 12, left: 0 }} accessibilityLayer>
                 <CartesianGrid stroke="var(--sh-line)" strokeDasharray="4 5" vertical={false} />
-                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--sh-muted)' }} minTickGap={22} dy={8} />
-                <YAxis tickFormatter={shortMoney} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--sh-muted)' }} width={76} allowDecimals={false} domain={allZero ? [-1, 1] : ['auto', 'auto']} ticks={allZero ? [0] : undefined} />
+                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--sh-muted)' }} minTickGap={22} dy={8} />
+                <YAxis tickFormatter={shortMoney} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--sh-muted)' }} width={76} allowDecimals={false} domain={allZero ? [-1, 1] : ['auto', 'auto']} ticks={allZero ? [0] : undefined} />
                 <ReferenceLine y={0} stroke="var(--sh-subtle)" strokeDasharray="3 4" />
                 <Tooltip content={<CashFlowTooltip money={money} t={t} />} cursor={{ stroke: 'var(--sh-subtle)', strokeDasharray: '3 4' }} />
                 {SERIES.map(series => <Line key={series.key} name={t(...series.label)} dataKey={series.key} type="linear" stroke={`var(--cashflow-${series.tone})`} strokeWidth={series.key === 'netCashFlow' ? 3.5 : 2} strokeDasharray={series.key === 'refunds' ? '6 4' : undefined} dot={points.length <= 35 ? { r: 2.5, fill: 'var(--sh-paper)' } : false} activeDot={{ r: 5 }} hide={hidden.includes(series.key)} isAnimationActive={false} />)}
@@ -200,7 +208,7 @@ export default function CashFlowChart({ refreshToken = '', embedded = false }) {
           {allZero && <p className="sh-cashflow-note">{t('Chưa có khoản thu hoặc hoàn tiền trong kỳ đã chọn.', 'No receipts or refunds in the selected period.')}</p>}
           {(report.demoRefunds.count > 0 || report.reviewPayments?.count > 0 || report.limitations.length > 0) && (
             <div className="sh-cashflow-notes" id={descriptionId}>
-              {report.demoRefunds.count > 0 && <p className="sh-cashflow-demo">{t('Demo: {count} khoản hoàn mô phỏng ({amount}) đã loại khỏi thực thu.', 'Demo: {count} simulated refunds ({amount}) excluded from receipts.', { count: report.demoRefunds.count, amount: money(report.demoRefunds.amount) })}</p>}
+              {report.demoRefunds.count > 0 && <p className="sh-cashflow-demo">{t('Đối soát: {count} khoản hoàn VNPay ({amount}) được theo dõi riêng trên sổ đối soát.', 'Reconciliation: {count} VNPay refunds ({amount}) are tracked separately.', { count: report.demoRefunds.count, amount: money(report.demoRefunds.amount) })}</p>}
               {report.reviewPayments?.count > 0 && <p>{t('{count} giao dịch sân cần đối soát ({amount}).', '{count} court payments need review ({amount}).', { count: report.reviewPayments.count, amount: money(report.reviewPayments.amount) })}</p>}
               {report.limitations.map(code => LIMITATIONS[code] && <p key={code}>{t(...LIMITATIONS[code])}</p>)}
             </div>

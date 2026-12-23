@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useAdminLocale } from "../layout/admin-locale.js";
+import { useLanguage } from "../i18n";
 import AccountSelect from "./components/AccountSelect.jsx";
 import { VIETNAM_REGIONS } from "./courts/vietnamLocations.js";
 import ProfileGoogleLink from "./ProfileGoogleLink.jsx";
@@ -55,7 +55,7 @@ function getInitials(firstName, lastName) {
    ========================================================= */
 
 export default function Profile() {
-  const { language, locale } = useAdminLocale();
+  const { language, locale } = useLanguage();
   const tr = value => profileText(value, language);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -250,7 +250,7 @@ export default function Profile() {
     if (event.shiftKey && (document.activeElement === controls[0] || document.activeElement === dialog)) { event.preventDefault();controls.at(-1).focus(); }
     else if (!event.shiftKey && document.activeElement === controls.at(-1)) { event.preventDefault();controls[0].focus(); }
   };
-  const orderStatus = value => tr(({pending:'Chờ xử lý',confirmed:'Đã xác nhận',processing:'Đang xử lý',preparing:'Đang chuẩn bị',packing:'Đang chuẩn bị',shipping:'Đang giao',shipped:'Đang giao',delivered:'Đã giao',completed:'Hoàn thành',cancelled:'Đã hủy',refunded:'Đã hoàn tiền',failed:'Thất bại'})[value] || value || 'Đang xử lý');
+  const orderStatus = value => tr(({pending:'Chờ xử lý',confirmed:'Đã xác nhận',processing:'Đang xử lý',preparing:'Đang chuẩn bị',packing:'Đang chuẩn bị',shipping:'Đang giao',shipped:'Đang giao',delivered:'Đã giao',completed:'Hoàn thành',cancelled:'Đã hủy',refunded:'Đã hoàn tiền',returned:'Đã trả hàng',paid:'Đã thanh toán',unpaid:'Chưa thanh toán',failed:'Thất bại'})[value] || value || 'Đang xử lý');
   const renderAvatar = className => avatarUrl && !avatarFailed ? <img src={avatarUrl} alt={`${tr('Ảnh đại diện')} ${fullName}`} className={className} referrerPolicy="no-referrer" onError={() => setAvatarFailed(true)} />
     : <div className={`${className} profile-avatar-fallback`} aria-label={`${tr('Ảnh đại diện')} ${fullName}`}>{initials}</div>;
   const message = value => value && <div className={`profile-message ${value.type === 'success' ? 'success' : 'error'}`} role={value.type === 'success' ? 'status' : 'alert'}>
@@ -285,7 +285,19 @@ export default function Profile() {
           {message(avatarMessage)}
           <h2 className="profile-overview-name">{fullName}</h2><p className="profile-overview-email">{email}</p>
           <div className="profile-membership"><div className="profile-membership-icon"><Crown size={16} /></div><div><span>{tr('Hạng thành viên')}</span><strong>{membership}</strong></div></div>
-          <div className="profile-loyalty"><span>SportHub Coin</span><strong>{loyaltyCoin.toLocaleString(locale)}</strong></div>
+          <div className="profile-loyalty">
+            <span>SportHub Coin</span>
+            <strong>{loyaltyCoin.toLocaleString(locale)}</strong>
+            {user?.loyalty_summary && (
+              <small style={{ display: 'block', marginTop: 4, fontSize: 12, opacity: 0.78 }}>
+                {user.loyalty_summary.next_tier
+                  ? (language === 'en'
+                      ? `${new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(user.loyalty_summary.remaining_to_next || 0))} more to reach ${user.loyalty_summary.next_tier}`
+                      : `Còn ${new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(user.loyalty_summary.remaining_to_next || 0))} lên hạng ${user.loyalty_summary.next_tier}`)
+                  : (language === 'en' ? 'Top membership tier' : 'Hạng thành viên cao nhất')}
+              </small>
+            )}
+          </div>
           <div className="profile-provider"><span>{tr('Phương thức đăng nhập')}</span><strong>{hasGoogle && hasPassword ? `Google + ${tr('Email & mật khẩu')}` : hasGoogle ? 'Google' : tr('Email & mật khẩu')}</strong></div>
         </div></aside>
         <section className="profile-main">
@@ -325,7 +337,7 @@ export default function Profile() {
             {loadingOrders || ordersOwnerId !== user.user_id ? <p className="profile-order-loading py-4">{tr('Đang tải lịch sử đơn hàng...')}</p> : ordersError ? <div className="profile-message error" role="alert"><span>{tr(ordersError)}</span><button type="button" className="profile-secondary-button" onClick={() => { setLoadingOrders(true);setOrdersError(null);setOrdersRefresh(value => value + 1); }}>{tr('Thử lại')}</button></div>
               : orders.length === 0 ? <div className="profile-order-empty p-6 rounded-lg text-center">{tr('Bạn chưa có đơn hàng nào. Hãy khám phá sản phẩm và mua sắm ngay nhé!')}</div>
                 : <div className="overflow-x-auto mt-4"><table className="profile-orders-table w-full text-left border-collapse"><thead><tr className="text-sm"><th className="py-3 px-4">{tr('Mã đơn hàng')}</th><th className="py-3 px-4">{tr('Ngày đặt')}</th><th className="py-3 px-4">{tr('Tổng tiền')}</th><th className="py-3 px-4">{tr('Trạng thái')}</th></tr></thead>
-                  <tbody>{orders.map(order => <tr key={order.order_id} className="text-sm"><td className="py-3 px-4 font-medium">{order.order_number || `#${order.order_id}`}</td><td className="profile-order-date py-3 px-4">{profileDate(order.created_at,locale)}</td>
+                  <tbody>{orders.map(order => <tr key={order.order_id} className="text-sm"><td className="py-3 px-4 font-medium"><Link to={`/orders?order_id=${order.order_id}`} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>{order.order_number || `#${order.order_id}`}</Link></td><td className="profile-order-date py-3 px-4">{profileDate(order.created_at,locale)}</td>
                     <td className="profile-order-total py-3 px-4 font-semibold">{new Intl.NumberFormat(locale,{ style:'currency',currency:'VND',maximumFractionDigits:0 }).format(Number(order.total_amount || 0))}</td><td className="py-3 px-4"><span className="profile-order-status px-2.5 py-1 rounded-full text-xs font-medium">{orderStatus(order.status)}</span></td></tr>)}</tbody></table></div>}
             <div className="profile-form-actions"><Link className="profile-secondary-button" to="/orders">{tr('Xem tất cả đơn hàng')}</Link></div>
           </div>

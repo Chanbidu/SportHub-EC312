@@ -1477,6 +1477,16 @@ $router->add('POST', 'orders/{identifier}/return-request', [
     'class' => 'EcommerceFeatureController',
     'method' => 'createReturnRequest',
 ]);
+$router->add('PATCH', 'return-requests/{identifier}', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'resubmitReturnRequest',
+]);
+$router->add('POST', 'return-requests/{identifier}/confirm', [
+    'file' => 'EcommerceFeatureController.php',
+    'class' => 'EcommerceFeatureController',
+    'method' => 'confirmReturnRefund',
+]);
 
 /*
  * GET /api/orders/{identifier}
@@ -1619,6 +1629,9 @@ $router->add('GET', 'admin/returns/{identifier}', [
 $router->add('PATCH', 'admin/returns/{identifier}/status', [
     'file' => 'AdminReturnController.php', 'class' => 'AdminReturnController', 'method' => 'updateStatus'
 ]);
+$router->add('POST', 'admin/returns/{identifier}/resolve-dispute', [
+    'file' => 'AdminReturnController.php', 'class' => 'AdminReturnController', 'method' => 'resolveDispute'
+]);
 
 // ADMIN CUSTOMERS
 $router->add('GET', 'admin/customers/csrf', [
@@ -1647,10 +1660,13 @@ $router->add('PATCH', 'admin/customers/{identifier}/status', [
 // Booking finance: separate from schedule, product payments and refund liabilities.
 $router->add('GET', 'admin/dashboard/cash-flow', ['file'=>'AdminDashboardController.php','class'=>'AdminDashboardController','method'=>'cashFlow']);
 $router->add('GET', 'bookings/{identifier}/finance', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'showOwn']);
+$router->add('POST', 'bookings/{identifier}/refund-request', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'submitOwnRefundRequest']);
+$router->add('POST', 'bookings/{identifier}/refund-confirm', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'confirmOwnRefundReceipt']);
 $router->add('GET', 'admin/bookings/{identifier}/finance', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'show']);
 $router->add('POST', 'admin/bookings/{identifier}/collect-cash', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'collectCash']);
 $router->add('POST', 'admin/bookings/{identifier}/cancel', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'cancel']);
 $router->add('POST', 'admin/bookings/{identifier}/refund', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'refund']);
+$router->add('POST', 'admin/bookings/{identifier}/refund-review', ['file'=>'AdminBookingFinanceController.php','class'=>'AdminBookingFinanceController','method'=>'reviewRefundRequest']);
 
 // ===== ADMIN BOOKINGS =====
 

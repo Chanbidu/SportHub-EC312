@@ -128,7 +128,7 @@ final class AdminCashFlow
                             SELECT order_id, COALESCE(MIN(paid_at), MIN(created_at)) AS first_paid_at,
                                 (COUNT(paid_at) = 0) AS missing_paid_at,
                                 SUM(CASE WHEN status = 'refunded' THEN amount ELSE 0 END) AS refunded_amount,
-                                MAX(CASE WHEN status = 'refunded' THEN updated_at ELSE NULL END) AS refunded_on
+                                MAX(CASE WHEN status = 'refunded' THEN COALESCE(paid_at, updated_at) ELSE NULL END) AS refunded_on
                             FROM payment_transactions
                             WHERE status IN ('paid', 'success', 'refunded') AND currency = 'VND'
                             GROUP BY order_id

@@ -332,8 +332,10 @@ export default function Footer() {
             </p>
 
             <p>
-              {footer.address}: Số 39 Trần Quang Diệu, Khóm 7, Phường An Xuyên,
-              Thành phố Cà Mau
+              {footer.address}:{" "}
+              {language === "en"
+                ? "39 Tran Quang Dieu St., Group 7, An Xuyen Ward, Ca Mau City"
+                : "Số 39 Trần Quang Diệu, Khóm 7, Phường An Xuyên, Thành phố Cà Mau"}
             </p>
 
             <div

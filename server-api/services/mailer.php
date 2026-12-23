@@ -14,11 +14,9 @@ $mail->Host =
 
 $mail->SMTPAuth = true;
 
-$mail->Username =
-    getenv('MAIL_USERNAME');
+$mail->Username = trim((string)getenv('MAIL_USERNAME'));
 
-$mail->Password =
-    getenv('MAIL_PASSWORD');
+$mail->Password = preg_replace('/\s+/', '', (string)getenv('MAIL_PASSWORD'));
 
 $mail->SMTPSecure =
     PHPMailer::ENCRYPTION_STARTTLS;

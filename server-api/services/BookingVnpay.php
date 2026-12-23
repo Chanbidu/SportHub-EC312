@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/BookingFinance.php';
 require_once __DIR__ . '/BookingEmailService.php';
 require_once __DIR__ . '/NotificationService.php';
+require_once __DIR__ . '/LoyaltyService.php';
 
 final class BookingVnpayException extends RuntimeException
 {
@@ -206,6 +207,7 @@ final class BookingVnpay
                 $customerUserId = (int)$booking['user_id'];
                 $amountFormatted = number_format((float)$payment['amount'], 0, ',', '.') . ' ₫';
                 if ($status === 'paid') {
+                    LoyaltyService::syncUser($pdo, $customerUserId);
                     BookingEmailService::sendPaymentConfirmation($pdo, $bookingIdInt, $paymentIdInt);
                     NotificationService::notifyFromHook(
                         $pdo,

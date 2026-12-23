@@ -18,6 +18,7 @@ import {
 import GearFinderModal from "../products/components/GearFinderModal.jsx";
 import HomeLiveCourtPreview from "./home/HomeLiveCourtPreview.jsx";
 import { RevealSection } from "./home/TiltCard.jsx";
+import { formatCouponForLocale } from "../../i18n";
 import "../style/homepage/home-ecommerce.css";
 
 const PARTNER_BRANDS = [
@@ -184,10 +185,10 @@ const RACKET_TAB_PRIORITY_SLUGS = [
   "vot-cau-long-victor-drivex-12-o-zheng-siwei",
 ];
 
-function formatMoney(v) {
+function formatMoney(v, isEn = false) {
   const n = Number(v || 0);
-  if (!Number.isFinite(n) || n <= 0) return "Liên hệ";
-  return `${new Intl.NumberFormat("vi-VN").format(Math.round(n))}đ`;
+  if (!Number.isFinite(n) || n <= 0) return isEn ? "Contact" : "Liên hệ";
+  return `${new Intl.NumberFormat(isEn ? "en-US" : "vi-VN").format(Math.round(n))}₫`;
 }
 
 function getThumb(p) {
@@ -692,8 +693,8 @@ export default function HomeEcommerceShowcase({
                       </div>
                       <div className="ed-drop-hero-foot">
                         <div className="ed-price-stack">
-                          <strong>{formatMoney(price)}</strong>
-                          {compare > price && <del>{formatMoney(compare)}</del>}
+                          <strong>{formatMoney(price, isEn)}</strong>
+                          {compare > price && <del>{formatMoney(compare, isEn)}</del>}
                         </div>
                         <span className="ed-cream-pill is-sm">
                           <span>{isEn ? "Shop Drop" : "Săn deal ngay"}</span>
@@ -735,8 +736,8 @@ export default function HomeEcommerceShowcase({
                         <h4>{p.product_name}</h4>
                         <div className="ed-drop-side-foot">
                           <div className="ed-price-inline">
-                            <strong>{formatMoney(price)}</strong>
-                            {compare > price && <del>{formatMoney(compare)}</del>}
+                            <strong>{formatMoney(price, isEn)}</strong>
+                            {compare > price && <del>{formatMoney(compare, isEn)}</del>}
                           </div>
                           <span className="ed-side-arrow">
                             <ArrowUpRight size={14} />
@@ -844,8 +845,8 @@ export default function HomeEcommerceShowcase({
                       <h3>{p.product_name}</h3>
                       <div className="ed-studio-foot">
                         <div className="ed-price-inline">
-                          <strong>{formatMoney(price)}</strong>
-                          {compare > price && <del>{formatMoney(compare)}</del>}
+                          <strong>{formatMoney(price, isEn)}</strong>
+                          {compare > price && <del>{formatMoney(compare, isEn)}</del>}
                         </div>
                         <span className="ed-studio-arrow" aria-hidden="true">
                           <ArrowUpRight size={14} />
@@ -906,6 +907,7 @@ export default function HomeEcommerceShowcase({
           <div className="ed-ticket-grid">
             {displayCoupons.map((c) => {
               const isCopied = copiedCode === c.code;
+              const localizedCoupon = formatCouponForLocale(c, isEn);
               return (
                 <div key={c.code} className="ed-ticket-card">
                   <div className="ed-ticket-stub">
@@ -914,8 +916,8 @@ export default function HomeEcommerceShowcase({
                   </div>
                   <div className="ed-ticket-perf" aria-hidden="true" />
                   <div className="ed-ticket-main">
-                    <h4>{c.coupon_name}</h4>
-                    <p>{c.description}</p>
+                    <h4>{localizedCoupon.name}</h4>
+                    <p>{localizedCoupon.desc}</p>
                     <div className="ed-ticket-actions">
                       <button
                         type="button"

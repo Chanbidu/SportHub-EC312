@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { useLanguage } from "../../i18n";
 
-const WEEKDAY_HEADERS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
-const FULL_WEEKDAYS = [
+const WEEKDAY_HEADERS_VI = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+const WEEKDAY_HEADERS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const FULL_WEEKDAYS_VI = [
   "Chủ nhật",
   "Thứ hai",
   "Thứ ba",
@@ -10,6 +12,43 @@ const FULL_WEEKDAYS = [
   "Thứ năm",
   "Thứ sáu",
   "Thứ bảy",
+];
+const FULL_WEEKDAYS_EN = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+const MONTH_NAMES_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const SHORT_MONTHS_EN = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
 function parseIsoDate(iso) {
@@ -40,26 +79,34 @@ function addDaysIso(iso, days) {
   return toIsoDate(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
 }
 
-function formatVietnameseDate(iso) {
+function formatDisplayDate(iso, isEn) {
   const parsed = parseIsoDate(iso);
   if (!parsed) return iso || "";
   const dt = new Date(parsed.year, parsed.month - 1, parsed.day);
-  const weekday = FULL_WEEKDAYS[dt.getDay()];
+  if (isEn) {
+    const weekday = FULL_WEEKDAYS_EN[dt.getDay()];
+    const monthName = SHORT_MONTHS_EN[parsed.month - 1];
+    return `${weekday}, ${monthName} ${parsed.day}, ${parsed.year}`;
+  }
+  const weekday = FULL_WEEKDAYS_VI[dt.getDay()];
   return `${weekday}, ${String(parsed.day).padStart(2, "0")}/${String(parsed.month).padStart(2, "0")}/${parsed.year}`;
 }
 
 /**
- * Interactive Vietnamese calendar picker rendered inline inside the booking modal
+ * Interactive calendar picker rendered inline inside the booking modal
  * so users can always open and pick dates reliably across browsers and themes.
  */
 export default function CourtDatePicker({
   value,
   min,
   onChange,
-  ariaLabel = "Chọn ngày đặt sân",
+  ariaLabel,
 }) {
+  const { isEn, tr } = useLanguage();
   const rootRef = useRef(null);
   const [open, setOpen] = useState(false);
+  const weekdayHeaders = isEn ? WEEKDAY_HEADERS_EN : WEEKDAY_HEADERS_VI;
+  const resolvedAriaLabel = ariaLabel || tr("Chọn ngày đặt sân", "Select booking date");
 
   const activeParsed = useMemo(
     () => parseIsoDate(value) || parseIsoDate(min) || {
@@ -116,11 +163,11 @@ export default function CourtDatePicker({
   const quickOptions = useMemo(() => {
     const todayIso = min || toIsoDate(minParsed.year, minParsed.month, minParsed.day);
     return [
-      { label: "Hôm nay", iso: todayIso },
-      { label: "Ngày mai", iso: addDaysIso(todayIso, 1) },
-      { label: "Ngày kia", iso: addDaysIso(todayIso, 2) },
+      { label: isEn ? "Today" : "Hôm nay", iso: todayIso },
+      { label: isEn ? "Tomorrow" : "Ngày mai", iso: addDaysIso(todayIso, 1) },
+      { label: isEn ? "In 2 days" : "Ngày kia", iso: addDaysIso(todayIso, 2) },
     ];
-  }, [min, minParsed]);
+  }, [min, minParsed, isEn]);
 
   const calendarCells = useMemo(() => {
     const firstDay = new Date(viewMonth.year, viewMonth.month - 1, 1);
@@ -155,14 +202,14 @@ export default function CourtDatePicker({
       <button
         type="button"
         className={`court-date-trigger ${open ? "is-open" : ""}`}
-        aria-label={ariaLabel}
+        aria-label={resolvedAriaLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
       >
         <span className="court-date-trigger-main">
           <CalendarDays size={18} aria-hidden="true" />
-          <span>{formatVietnameseDate(value)}</span>
+          <span>{formatDisplayDate(value, isEn)}</span>
         </span>
         <ChevronDown
           size={17}
@@ -172,7 +219,7 @@ export default function CourtDatePicker({
       </button>
 
       {open && (
-        <div className="court-date-popover" role="dialog" aria-label="Lịch chọn ngày đặt sân">
+        <div className="court-date-popover" role="dialog" aria-label={tr("Lịch chọn ngày đặt sân", "Booking date calendar")}>
           <div className="court-date-quick">
             {quickOptions.map((item) => (
               <button
@@ -191,18 +238,20 @@ export default function CourtDatePicker({
               type="button"
               className="court-date-nav-btn"
               disabled={!canGoPrevMonth}
-              aria-label="Tháng trước"
+              aria-label={tr("Tháng trước", "Previous month")}
               onClick={() => shiftMonth(-1)}
             >
               <ChevronLeft size={16} />
             </button>
             <strong>
-              Tháng {viewMonth.month} / {viewMonth.year}
+              {isEn
+                ? `${MONTH_NAMES_EN[viewMonth.month - 1]} ${viewMonth.year}`
+                : `Tháng ${viewMonth.month} / ${viewMonth.year}`}
             </strong>
             <button
               type="button"
               className="court-date-nav-btn"
-              aria-label="Tháng sau"
+              aria-label={tr("Tháng sau", "Next month")}
               onClick={() => shiftMonth(1)}
             >
               <ChevronRight size={16} />
@@ -210,7 +259,7 @@ export default function CourtDatePicker({
           </div>
 
           <div className="court-date-weekdays" aria-hidden="true">
-            {WEEKDAY_HEADERS.map((day) => (
+            {weekdayHeaders.map((day) => (
               <span key={day}>{day}</span>
             ))}
           </div>
@@ -224,7 +273,11 @@ export default function CourtDatePicker({
                   key={cell.iso}
                   type="button"
                   disabled={cell.disabled}
-                  aria-label={`Ngày ${cell.day} tháng ${viewMonth.month} năm ${viewMonth.year}`}
+                  aria-label={
+                    isEn
+                      ? `${MONTH_NAMES_EN[viewMonth.month - 1]} ${cell.day}, ${viewMonth.year}`
+                      : `Ngày ${cell.day} tháng ${viewMonth.month} năm ${viewMonth.year}`
+                  }
                   aria-pressed={cell.isSelected}
                   className={[
                     "court-date-day",

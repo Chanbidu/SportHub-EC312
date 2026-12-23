@@ -9,15 +9,8 @@ import {
   Truck,
   XCircle,
 } from "lucide-react";
+import { useLanguage } from "../../../i18n";
 import "./order-phase5.css";
-
-const STEPS = [
-  { key: "pending", label: "Đặt hàng", icon: ShoppingBag },
-  { key: "confirmed", label: "Xác nhận", icon: ClipboardCheck },
-  { key: "packing", label: "Đóng gói / Kỹ thuật", icon: PackageCheck },
-  { key: "shipping", label: "Đang giao", icon: Truck },
-  { key: "completed", label: "Hoàn thành", icon: CheckCircle2 },
-];
 
 function resolveStepIndex(status) {
   switch (String(status || "").toLowerCase()) {
@@ -38,11 +31,16 @@ function resolveStepIndex(status) {
   }
 }
 
-function formatDateTime(val) {
+function formatDateTime(val, locale = "vi-VN") {
   if (!val) return "";
-  const d = new Date(String(val).replace(" ", "T"));
+  const raw = String(val).trim();
+  const normalized = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$/.test(raw)
+    ? `${raw.replace(" ", "T")}Z`
+    : raw.replace(" ", "T");
+  const d = new Date(normalized);
   if (Number.isNaN(d.getTime())) return String(val);
-  return d.toLocaleString("vi-VN", {
+  return d.toLocaleString(locale, {
+    timeZone: "Asia/Ho_Chi_Minh",
     hour: "2-digit",
     minute: "2-digit",
     day: "2-digit",
@@ -52,7 +50,17 @@ function formatDateTime(val) {
 }
 
 export default function OrderTrackingTimeline({ order }) {
+  const { locale, tr } = useLanguage();
   if (!order) return null;
+
+  const steps = [
+    { key: "pending", label: tr("Đặt hàng", "Order Placed"), icon: ShoppingBag },
+    { key: "confirmed", label: tr("Xác nhận", "Confirmed"), icon: ClipboardCheck },
+    { key: "packing", label: tr("Đóng gói / Kỹ thuật", "Packing / Pro Setup"), icon: PackageCheck },
+    { key: "shipping", label: tr("Đang giao", "Shipping"), icon: Truck },
+    { key: "completed", label: tr("Hoàn thành", "Completed"), icon: CheckCircle2 },
+  ];
+
   const status = String(order.status || "").toLowerCase();
   const isTerminalCancel = ["cancelled", "refunded", "failed"].includes(status);
   const currentIndex = resolveStepIndex(status);
@@ -63,11 +71,15 @@ export default function OrderTrackingTimeline({ order }) {
     <div className="zosan-timeline-box">
       <div className="zosan-timeline-head">
         <div>
-          <span className="zosan-p5-eyebrow">TIẾN TRÌNH XỬ LÝ &amp; VẬN ĐƠN</span>
+          <span className="zosan-p5-eyebrow">
+            {tr("TIẾN TRÌNH XỬ LÝ & VẬN ĐƠN", "ORDER & SHIPMENT PROGRESS")}
+          </span>
           <h4>
             {shipment?.tracking_number
-              ? `Mã vận đơn: ${shipment.tracking_number}`
-              : `Đơn hàng #${order.order_number}`}
+              ? tr("Mã vận đơn: {code}", "Tracking number: {code}", {
+                  code: shipment.tracking_number,
+                })
+              : tr("Đơn hàng #{code}", "Order #{code}", { code: order.order_number })}
           </h4>
         </div>
         {shipment && (
@@ -84,20 +96,20 @@ export default function OrderTrackingTimeline({ order }) {
         <div className="zosan-timeline-cancelled">
           <XCircle size={18} />
           <span>
-            Đơn hàng đang ở trạng thái{" "}
+            {tr("Đơn hàng đang ở trạng thái", "This order is currently")}{" "}
             <strong>
               {status === "cancelled"
-                ? "Đã hủy"
+                ? tr("Đã hủy", "Cancelled")
                 : status === "refunded"
-                  ? "Đã hoàn tiền"
-                  : "Thất bại"}
+                  ? tr("Đã hoàn tiền", "Refunded")
+                  : tr("Thất bại", "Failed")}
             </strong>
             .
           </span>
         </div>
       ) : (
-        <ol className="zosan-stepper" aria-label="Tiến trình đơn hàng">
-          {STEPS.map((st, idx) => {
+        <ol className="zosan-stepper" aria-label={tr("Tiến trình đơn hàng", "Order progress")}>
+          {steps.map((st, idx) => {
             const Icon = st.icon;
             const done = idx <= currentIndex;
             const active = idx === currentIndex;
@@ -118,7 +130,7 @@ export default function OrderTrackingTimeline({ order }) {
 
       {events.length > 0 && (
         <div className="zosan-events-list">
-          <h5>Lịch sử vận đơn chi tiết</h5>
+          <h5>{tr("Lịch sử vận đơn chi tiết", "Detailed tracking history")}</h5>
           <ul>
             {events.map((ev, idx) => (
               <li key={ev.tracking_event_id ?? idx} className={idx === 0 ? "is-latest" : ""}>
@@ -127,7 +139,7 @@ export default function OrderTrackingTimeline({ order }) {
                   <strong>{ev.description || ev.status}</strong>
                   <div className="zosan-event-meta">
                     <span>
-                      <Clock size={12} /> {formatDateTime(ev.event_time)}
+                      <Clock size={12} /> {formatDateTime(ev.event_time, locale)}
                     </span>
                     {ev.location && (
                       <span>

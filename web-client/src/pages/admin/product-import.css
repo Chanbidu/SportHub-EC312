@@ -1,7 +1,7 @@
 .sh-product-import-overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(3,10,23,.66); backdrop-filter: blur(4px); }
 .sh-product-import { width: min(1220px,100%); max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--sh-line); border-radius: 24px; background: var(--sh-paper); color: var(--sh-ink); box-shadow: 0 30px 90px rgba(0,0,0,.3); }
 .sh-product-import > header { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 20px 25px; border-bottom: 1px solid var(--sh-line); }
-.sh-import-eyebrow { display: block; color: var(--sh-primary); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.sh-import-eyebrow { display: block; color: var(--sh-primary); font-size: 12px; font-weight: 800; letter-spacing: .14em; }
 .sh-product-import h2 { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; font-size: 22px; color: var(--sh-heading); font-weight: 800; }
 .sh-product-import button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 13px; border: 1px solid var(--sh-line); border-radius: 11px; background: var(--sh-paper-soft); color: var(--sh-ink); font-size: 12px; font-weight: 750; cursor: pointer; }
 .sh-product-import button:hover { background: var(--sh-paper-hover); }
@@ -13,7 +13,7 @@
 .sh-import-intro { margin: 0; color: var(--sh-muted); font-size: 13px; line-height: 1.75; }
 .sh-import-steps { display: flex; flex-wrap: wrap; gap: 14px 28px; margin: 20px 0 25px; padding: 0; list-style: none; }
 .sh-import-steps li { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--sh-muted); }
-.sh-import-steps li > span { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; background: var(--sh-paper-soft); border: 1px solid var(--sh-line); font-size: 11px; }
+.sh-import-steps li > span { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; background: var(--sh-paper-soft); border: 1px solid var(--sh-line); font-size: 12px; }
 .sh-import-steps .is-current { color: var(--sh-primary); }
 .sh-import-steps .is-current > span { border-color: #2563eb; background: #2563eb; color: #fff; }
 .sh-import-steps .is-complete > span { background: var(--sh-primary-soft); color: var(--sh-primary); }
@@ -24,18 +24,18 @@
 .sh-import-dropzone { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 16px; padding: 21px 18px; border: 1px dashed var(--sh-primary); border-radius: 15px; background: var(--sh-primary-soft); }
 .sh-import-dropzone > svg { color: var(--sh-primary); flex-shrink: 0; }
 .sh-import-dropzone label { display: block; font-size: 14px; font-weight: 750; cursor: pointer; }
-.sh-import-dropzone p { margin: 6px 0 10px; color: var(--sh-muted); font-size: 11px; }
-.sh-import-dropzone input[type='file'] { max-width: 100%; min-height: 0 !important; padding: 7px; font-size: 11px; }
-.sh-import-selected-file { display: block; width: 100%; overflow-wrap: anywhere; color: var(--sh-muted); font-size: 11px; }
+.sh-import-dropzone p { margin: 6px 0 10px; color: var(--sh-muted); font-size: 12px; }
+.sh-import-dropzone input[type='file'] { max-width: 100%; min-height: 0 !important; padding: 7px; font-size: 12px; }
+.sh-import-selected-file { display: block; width: 100%; overflow-wrap: anywhere; color: var(--sh-muted); font-size: 12px; }
 .sh-import-url-guide { display: flex; align-items: flex-start; gap: 9px; margin-top: 15px; color: var(--sh-muted); }
 .sh-import-url-guide svg { flex-shrink: 0; color: var(--sh-primary); margin-top: 3px; }
 .sh-import-url-guide p { margin: 0; font-size: 12px; line-height: 1.75; }
 .sh-import-help { margin-top: 15px; padding: 12px 14px; border: 1px solid var(--sh-line); border-radius: 11px; font-size: 12px; line-height: 1.75; }
 .sh-import-help summary { cursor: pointer; font-weight: 750; }
 .sh-import-help p { margin: 9px 0 0; }
-.sh-import-help code, .sh-import-problems code, .sh-import-row-errors code { font-size: 11px; overflow-wrap: anywhere; }
+.sh-import-help code, .sh-import-problems code, .sh-import-row-errors code { font-size: 12px; overflow-wrap: anywhere; }
 .sh-import-file-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
-.sh-import-file-actions > span { color: var(--sh-muted); font-size: 11px; line-height: 1.65; }
+.sh-import-file-actions > span { color: var(--sh-muted); font-size: 12px; line-height: 1.65; }
 .sh-import-alert, .sh-import-problems { display: flex; align-items: flex-start; gap: 10px; margin-top: 17px; padding: 14px; border: 1px solid var(--sh-line); border-radius: 12px; background: var(--sh-primary-soft); font-size: 12px; line-height: 1.7; }
 .sh-import-alert > svg { flex-shrink: 0; margin-top: 2px; }
 .sh-import-problems { display: block; }
@@ -43,28 +43,28 @@
 .sh-import-preview { margin-top: 22px; }
 .sh-import-summary { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
 .sh-import-summary > div { padding: 14px 16px; border: 1px solid var(--sh-line); border-radius: 13px; background: var(--sh-paper-soft); }
-.sh-import-summary span { display: block; color: var(--sh-muted); font-size: 11px; font-weight: 650; }
+.sh-import-summary span { display: block; color: var(--sh-muted); font-size: 12px; font-weight: 650; }
 .sh-import-summary strong { display: block; margin-top: 5px; font-size: 25px; font-weight: 800; }
 .sh-import-table { max-height: 420px; overflow: auto; border: 1px solid var(--sh-line); border-radius: 12px; margin-top: 17px; }
 .sh-import-table table { width: 100%; min-width: 1050px; font-size: 12px; border-collapse: collapse; }
-.sh-import-table th { position: sticky; top: 0; z-index: 1; padding: 12px; background: var(--sh-paper-soft); color: var(--sh-muted); font-size: 10px; text-align: left; white-space: nowrap; }
+.sh-import-table th { position: sticky; top: 0; z-index: 1; padding: 12px; background: var(--sh-paper-soft); color: var(--sh-muted); font-size: 12px; text-align: left; white-space: nowrap; }
 .sh-import-table td { padding: 13px 12px; border-top: 1px solid var(--sh-line); vertical-align: top; min-width: 80px; }
 .sh-import-table td:nth-child(2) { min-width: 190px; max-width: 240px; overflow-wrap: anywhere; }
 .sh-import-table td:nth-child(7) { min-width: 200px; }
 .sh-import-table td > strong, .sh-import-table td > small { display: block; }
-.sh-import-table td > small { margin-top: 5px; color: var(--sh-muted); font-size: 10px; overflow-wrap: anywhere; }
+.sh-import-table td > small { margin-top: 5px; color: var(--sh-muted); font-size: 12px; overflow-wrap: anywhere; }
 .sh-import-table .has-errors { background: color-mix(in srgb, #ef4444 5%, var(--sh-paper)); }
 .sh-import-images { display: flex; align-items: center; gap: 4px; }
 .sh-import-images img { width: 38px; height: 42px; object-fit: cover; border: 1px solid var(--sh-line); border-radius: 6px; background: var(--sh-paper-soft); }
-.sh-import-images > span { font-size: 10px; color: var(--sh-muted); }
-.sh-import-no-image { display: inline-flex; align-items: center; gap: 6px; color: var(--sh-muted); font-size: 10px; }
-.sh-import-row-errors { margin: 0; padding-left: 13px; font-size: 11px; line-height: 1.65; }
-.sh-import-row-valid { display: inline-flex; align-items: center; gap: 5px; color: var(--sh-primary); white-space: nowrap; font-size: 11px; font-weight: 700; }
+.sh-import-images > span { font-size: 12px; color: var(--sh-muted); }
+.sh-import-no-image { display: inline-flex; align-items: center; gap: 6px; color: var(--sh-muted); font-size: 12px; }
+.sh-import-row-errors { margin: 0; padding-left: 13px; font-size: 12px; line-height: 1.65; }
+.sh-import-row-valid { display: inline-flex; align-items: center; gap: 5px; color: var(--sh-primary); white-space: nowrap; font-size: 12px; font-weight: 700; }
 .sh-import-blocked { margin: 14px 0 0; color: var(--sh-muted); font-size: 12px; line-height: 1.7; }
 .sh-import-ack { display: flex; align-items: flex-start; gap: 9px; margin-top: 17px; padding: 14px; border: 1px solid var(--sh-line); border-radius: 12px; background: var(--sh-primary-soft); font-size: 12px; font-weight: 650; line-height: 1.75; }
 .sh-import-ack input { margin-top: 4px; accent-color: #2563eb; flex-shrink: 0; }
 .sh-product-import > footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 25px; border-top: 1px solid var(--sh-line); background: var(--sh-paper); }
-.sh-product-import > footer > p { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--sh-muted); font-size: 10px; line-height: 1.65; }
+.sh-product-import > footer > p { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--sh-muted); font-size: 12px; line-height: 1.65; }
 .sh-product-import > footer > p svg { flex-shrink: 0; }
 .sh-product-import > footer > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
-@media (max-width: 700px) { .sh-product-import-overlay { padding: 9px; } .sh-product-import { border-radius: 17px; max-height: 96dvh; } .sh-product-import > header, .sh-product-import > footer, .sh-import-body { padding: 16px; } .sh-product-import h2 { font-size: 18px; } .sh-import-preparation { align-items: flex-start; flex-direction: column; } .sh-import-summary { grid-template-columns: repeat(2,minmax(0,1fr)); } .sh-product-import > footer { align-items: flex-start; flex-direction: column; } .sh-product-import > footer > div { width: 100%; } .sh-product-import > footer > div button { flex: 1; } .sh-import-steps { gap: 10px 15px; } .sh-import-steps li { font-size: 10px; } }
+@media (max-width: 700px) { .sh-product-import-overlay { padding: 9px; } .sh-product-import { border-radius: 17px; max-height: 96dvh; } .sh-product-import > header, .sh-product-import > footer, .sh-import-body { padding: 16px; } .sh-product-import h2 { font-size: 18px; } .sh-import-preparation { align-items: flex-start; flex-direction: column; } .sh-import-summary { grid-template-columns: repeat(2,minmax(0,1fr)); } .sh-product-import > footer { align-items: flex-start; flex-direction: column; } .sh-product-import > footer > div { width: 100%; } .sh-product-import > footer > div button { flex: 1; } .sh-import-steps { gap: 10px 15px; } .sh-import-steps li { font-size: 12px; } }

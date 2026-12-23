@@ -167,9 +167,9 @@
   align-items: center;
   gap: 7px;
   font-family: var(--ed-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ed-amber);
 }
@@ -433,7 +433,7 @@
 
 .ed-dept-meta {
   font-family: var(--ed-mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--ed-ink-soft);
   padding: 5px 10px;
@@ -655,7 +655,7 @@ a:hover .ed-card-stage:not(.has-alt):not(.is-cutout) .ed-img-primary {
   padding: 5px 11px;
   border-radius: 999px;
   font-family: var(--ed-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -847,9 +847,9 @@ a:hover .ed-stage-hover-cta {
 
 .ed-brand-mono {
   font-family: var(--ed-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ed-amber);
 }
@@ -859,7 +859,7 @@ a:hover .ed-stage-hover-cta {
   align-items: center;
   gap: 5px;
   font-family: var(--ed-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ed-ink-soft);
 }
 
@@ -881,7 +881,7 @@ a:hover .ed-stage-hover-cta {
 
 .ed-drop-spec-strip span {
   font-family: var(--ed-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ed-ink-soft);
   padding: 4px 9px;
   border-radius: 999px;
@@ -1049,7 +1049,7 @@ a:hover .ed-stage-hover-cta {
 
 .ed-disc-tag {
   font-family: var(--ed-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #fffaf5;
   background: var(--ed-crimson);
@@ -1157,7 +1157,7 @@ a:hover .ed-stage-hover-cta {
   align-items: center;
   gap: 4px;
   font-family: var(--ed-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ed-ink-soft);
 }
 
@@ -1276,7 +1276,7 @@ a:hover .ed-stage-hover-cta {
 
 .ed-arena-sport-pill {
   font-family: var(--ed-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ed-ink-soft);
@@ -1287,7 +1287,7 @@ a:hover .ed-stage-hover-cta {
   align-items: center;
   gap: 5px;
   font-family: var(--ed-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ed-emerald);
 }
 
@@ -1330,7 +1330,7 @@ a:hover .ed-stage-hover-cta {
 }
 
 .ed-arena-row-price small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ed-muted);
 }
 
@@ -1414,7 +1414,7 @@ a:hover .ed-stage-hover-cta {
   backdrop-filter: blur(12px);
   color: #f5efe7;
   font-family: var(--ed-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
 }
@@ -1612,7 +1612,7 @@ a:hover .ed-stage-hover-cta {
   background: transparent;
   color: var(--ed-ink);
   font-family: var(--ed-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1678,8 +1678,8 @@ a:hover .ed-stage-hover-cta {
 
 .ed-pillar-label {
   font-family: var(--ed-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   color: var(--ed-muted);
 }
 

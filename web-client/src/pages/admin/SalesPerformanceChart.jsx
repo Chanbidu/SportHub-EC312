@@ -134,8 +134,8 @@ export default function SalesPerformanceChart({ performance, embedded = false })
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <LineChart data={months} margin={{ top: 15, right: 14, left: 0, bottom: 12 }} accessibilityLayer>
                 <CartesianGrid stroke="var(--sh-line)" strokeDasharray="4 5" vertical={false} />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--sh-muted)" }} dy={9} minTickGap={14} padding={{ left: 8, right: 8 }} />
-                <YAxis tickFormatter={shortMoney} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--sh-muted)" }} width={70} allowDecimals={false} domain={allZero ? [-1, 1] : ["auto", "auto"]} ticks={allZero ? [0] : undefined} />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "var(--sh-muted)" }} dy={9} minTickGap={14} padding={{ left: 8, right: 8 }} />
+                <YAxis tickFormatter={shortMoney} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "var(--sh-muted)" }} width={70} allowDecimals={false} domain={allZero ? [-1, 1] : ["auto", "auto"]} ticks={allZero ? [0] : undefined} />
                 <ReferenceLine y={0} stroke="var(--sh-subtle)" strokeDasharray="3 4" />
                 <Tooltip content={<PerformanceTooltip money={money} t={t} />} cursor={{ stroke: "var(--sh-subtle)", strokeDasharray: "3 4" }} />
                 {SERIES.map((series) => (

@@ -197,9 +197,10 @@ final class AdminOrderController
             $params[] = $type;
         }
         if ($query !== '') {
-            $clauses[] = '(o.order_number LIKE ? OR u.email LIKE ? OR o.shipping_recipient_name LIKE ?)';
-            $pattern = '%' . $query . '%';
-            array_push($params, $pattern, $pattern, $pattern);
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query);
+            $clauses[] = '(o.order_number LIKE ? OR u.email LIKE ? OR o.shipping_recipient_name LIKE ? OR o.shipping_phone LIKE ?)';
+            $pattern = '%' . $escaped . '%';
+            array_push($params, $pattern, $pattern, $pattern, $pattern);
         }
         $where = $clauses ? ' WHERE ' . implode(' AND ', $clauses) : '';
 
@@ -434,7 +435,7 @@ final class AdminOrderController
                     'order',
                     "Cập nhật đơn hàng #{$orderNo}",
                     "Đơn hàng #{$orderNo} của bạn {$label}.",
-                    '/orders',
+                    '/orders?order_id=' . $id,
                     'order',
                     $id
                 );
@@ -566,6 +567,8 @@ final class AdminOrderController
 
             $pdo->commit();
             if (!$alreadyProcessed && !empty($order['user_id'])) {
+                require_once __DIR__ . '/../services/LoyaltyService.php';
+                LoyaltyService::syncUser($pdo, (int)$order['user_id']);
                 require_once __DIR__ . '/../services/NotificationService.php';
                 $paidText = number_format((float)$order['total_amount'], 0, ',', '.') . ' ₫';
                 NotificationService::notifyFromHook(
@@ -574,7 +577,7 @@ final class AdminOrderController
                     'payment',
                     "Thanh toán đơn #{$order['order_number']} đã được xác nhận",
                     "SportHub đã ghi nhận thanh toán {$paidText} cho đơn hàng #{$order['order_number']}.",
-                    '/orders',
+                    '/orders?order_id=' . $id,
                     'order',
                     $id
                 );

@@ -636,7 +636,7 @@ const en = {
 
         section2: {
           title: "2. Court Booking Cancellation & Refund Policy",
-          text: "Under SportHub's unified court cancellation policy: cancel 24+ hours before start time for 100% refund eligibility, 6 to under 24 hours for 50% refund eligibility, and under 6 hours for no refund. Refunds are processed separately on the finance ledger (cash or VNPay Sandbox Demo record).",
+          text: "Under SportHub's unified court cancellation policy: cancel 24+ hours before start time for 100% refund eligibility, 6 to under 24 hours for 50% refund eligibility, and under 6 hours for no refund. Refunds are processed separately on the finance ledger (cash at court or VNPay).",
         },
 
         section3: {
@@ -1028,7 +1028,7 @@ const en = {
             },
             {
               title: "Step 4 – Choose payment method:",
-              text: "Pay online via VNPay Sandbox (with a 15-minute exclusive slot hold) or choose Pay Cash at Court.",
+              text: "Pay online via VNPay (with a 15-minute exclusive slot hold) or choose Pay Cash at Court.",
             },
             {
               title: "Step 5 – Receive confirmation & play:",
@@ -1068,7 +1068,7 @@ const en = {
             },
             {
               title: "Separate cancellation & refund ledger:",
-              text: "Canceling immediately frees the slot and sends a confirmation email/notification. Eligible refunds are recorded separately by administrators (cash payout or VNPay Sandbox Demo record).",
+              text: "Canceling immediately frees the slot and sends a confirmation email/notification. Eligible refunds are recorded separately by administrators (cash payout or VNPay refund).",
             },
           ],
         },
@@ -1076,8 +1076,8 @@ const en = {
           title: "4. Payment Methods & Automatic Confirmation",
           bullets: [
             {
-              title: "VNPay Sandbox:",
-              text: "Protected by SHA-512 signature verification on IPN and browser return. Late payments after expiry are flagged for reconciliation (needs_review) so you can reschedule or receive a full refund.",
+              title: "VNPay Gateway:",
+              text: "Protected by SHA-512 signature verification on IPN and browser return. Late payments after expiry are flagged for reconciliation so you can reschedule or receive a full refund.",
             },
             {
               title: "Cash at Court:",

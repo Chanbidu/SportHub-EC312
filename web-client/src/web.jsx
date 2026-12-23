@@ -1,5 +1,6 @@
-import React, { Suspense, lazy } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import React, { Suspense, lazy, useLayoutEffect } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { useLanguage } from "./i18n";
 
 // Import của Admin (lazy-loaded để tách bundle Recharts/Tiptap khỏi trang người dùng)
 const AdminLayout = lazy(() => import("./layout/AdminLayout"));
@@ -44,6 +45,7 @@ const CommunityWrite = lazy(() => import("./pages/community/CommunityWrite.jsx")
 const CommunityMyPosts = lazy(() => import("./pages/community/CommunityMyPosts.jsx"));
 
 function RouteFallback() {
+  const { isEn } = useLanguage();
   return (
     <div
       role="status"
@@ -59,15 +61,47 @@ function RouteFallback() {
         fontWeight: 600,
       }}
     >
-      Đang tải…
+      {isEn ? "Loading…" : "Đang tải…"}
     </div>
   );
 }
 
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+
+  useLayoutEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: "auto" });
+        return undefined;
+      }
+    }
+
+    const resetTop = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+
+    resetTop();
+    const raf = requestAnimationFrame(resetTop);
+    const timer = setTimeout(resetTop, 60);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
+  }, [pathname, hash]);
+
+  return null;
+}
+
 export default function Web() {
   return (
-    <Suspense fallback={<RouteFallback />}>
-      <Routes>
+    <>
+      <ScrollToTop />
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
       {/* === CÁC ROUTE CỦA USER BÌNH THƯỜNG === */}
       <Route path="/" element={<Home />} />
       <Route path="/redirect" element={<RedirectPage />} />
@@ -191,7 +225,8 @@ export default function Web() {
 
       <Route path="/blog" element={<Navigate to="/community" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense>
+        </Routes>
+      </Suspense>
+    </>
   );
 }

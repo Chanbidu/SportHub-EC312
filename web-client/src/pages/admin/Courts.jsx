@@ -194,7 +194,7 @@ function CourtFields({ values, onChange }) {
       <div className="relative"><input type="number" min="1" max="99999999" step="any" className={`${inputClass} pr-14`} value={values.price_per_hour} onChange={(e) => change("price_per_hour", e.target.value)} required placeholder="150000"/><span className="pointer-events-none absolute right-4 top-3 text-xs font-semibold text-slate-400">VND</span></div>
     </Field>
     <Field label={t("URL hình ảnh sân", "Court image URL")}>
-      <input className={inputClass} type="text" maxLength={500} value={values.image_url} onChange={(e) => change("image_url", e.target.value)} placeholder="https://... hoặc /courts/..."/>
+      <input className={inputClass} type="text" maxLength={500} value={values.image_url} onChange={(e) => change("image_url", e.target.value)} placeholder={t("https://... hoặc /courts/...", "https://... or /courts/...")}/>
     </Field>
     <Field label={t("Vĩ độ", "Latitude")} hint={t("Nhập cùng kinh độ hoặc để trống cả hai.", "Enter both latitude and longitude, or leave both blank.")}>
       <input className={inputClass} type="number" min="-90" max="90" step="any" value={values.latitude} onChange={(e) => change("latitude", e.target.value)} placeholder="10.870..." />
@@ -487,7 +487,7 @@ export default function AdminCourts() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-left text-sm">
-            <thead className="bg-slate-50/90 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500">
+            <thead className="bg-slate-50/90 text-xs font-bold uppercase tracking-[0.06em] text-slate-500">
               <tr><th className="px-4 py-3.5">{t("Sân thể thao", "Court")}</th><th className="px-3 py-3.5">{t("Khu vực", "Area")}</th><th className="px-3 py-3.5 whitespace-nowrap">{t("Giá thuê", "Rate")}</th><th className="px-3 py-3.5">{t("Chủ sân", "Owner")}</th><th className="px-3 py-3.5 whitespace-nowrap">{t("Trạng thái", "Status")}</th><th className="px-3 py-3.5 whitespace-nowrap">{t("Lịch sắp tới", "Upcoming")}</th><th className="px-4 py-3.5 text-right whitespace-nowrap">{t("Hành động", "Actions")}</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -534,7 +534,7 @@ export default function AdminCourts() {
           {[{ id: "info", label: t("Thông tin", "Information"), icon: Pencil }, { id: "hours", label: t("Giờ hoạt động", "Operating hours"), icon: Clock3 }, { id: "bookings", label: t("Đặt sân sắp tới", "Upcoming bookings"), icon: CalendarClock }].map(({ id, label, icon: Icon }) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => { setTab(id); setModalError(""); }} className={`flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm font-semibold ${tab === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}><Icon size={16}/>{label}</button>)}
         </div>
         {tab === "info" && <form onSubmit={saveInfo} className="space-y-5">{modalError && <div role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{messageText(modalError)}</div>}<CourtFields values={editValues} onChange={setEditValues}/><div className="flex justify-end border-t border-slate-100 pt-4"><button type="submit" disabled={saving} className={buttonPrimary}>{saving ? <Loader2 size={17} className="animate-spin"/> : <Pencil size={17}/>} {t("Lưu thay đổi", "Save changes")}</button></div></form>}
-        {tab === "hours" && <ScheduleEditor hours={hours} setHours={setHours} upcomingBookings={detail.upcoming_bookings || []} saving={saving} onSubmit={saveHours} error={messageText(modalError)}/>}
+        {tab === "hours" && <ScheduleEditor hours={hours} setHours={setHours} upcomingBookings={detail.upcoming_bookings || []} saving={saving} onSubmit={saveHours} error={modalError}/>}
         {tab === "bookings" && <div className="space-y-3">
           <p className="text-sm text-slate-500">{t("Tối đa 20 lượt đặt sắp tới còn hiệu lực, gồm chờ thanh toán chưa hết hạn và đã xác nhận.", "Up to 20 valid upcoming bookings, including unexpired pending payments and confirmed bookings.")}</p>
           {!detail.upcoming_bookings?.length ? <div className="rounded-xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-500">{t("Chưa có booking sắp tới.", "No upcoming bookings.")}</div> :

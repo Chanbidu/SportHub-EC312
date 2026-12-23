@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Loader2, X } from 'lucide-react';
-import { useAdminLocale } from '../layout/admin-locale.js';
+import { useLanguage } from '../i18n';
 import { profileRequest, profileText } from './profile-account.js';
 
 const GOOGLE_SCRIPT = 'https://accounts.google.com/gsi/client';
@@ -23,7 +23,7 @@ function loadIdentity() {
 
 /** Explicit account linking / fresh verification. Never signs into a different SportHub account. */
 export default function ProfileGoogleLink({ reauthenticate = false, csrfToken, onUpdated, onVerified, onAuthExpired, onActionStart, onActionEnd, disabled = false }) {
-  const { language } = useAdminLocale();
+  const { language } = useLanguage();
   const tr = text => profileText(text, language);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);

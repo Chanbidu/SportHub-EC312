@@ -209,12 +209,12 @@ function getImage(item) {
   return value.startsWith("/") ? value : `/${value}`;
 }
 
-function getName(item) {
+function getName(item, language = "vi") {
   return (
     item?.product?.product_name ||
     item?.product_name ||
     item?.name ||
-    "Sản phẩm"
+    (language === "en" ? "Product" : "Sản phẩm")
   );
 }
 
@@ -799,7 +799,7 @@ export default function CartButton({
                 {items.slice(0, 4).map((item) => {
                   const image = getImage(item);
 
-                  const name = getName(item);
+                  const name = getName(item, language);
 
                   const variant = getVariant(item);
 

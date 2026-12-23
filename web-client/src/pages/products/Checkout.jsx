@@ -4,21 +4,59 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import ChatBox from "../components/ChatBox.jsx";
+import { formatCouponForLocale, useLanguage } from "../../i18n";
 import "./style/checkout.css";
 import "./style/checkout-phase4.css";
 
 import PaymentInstructions, { openVnpay } from "./components/PaymentInstructions.jsx";
 import { prefillShippingProfile } from './checkout-profile.js';
-import { getSelectedStore } from "../components/HeaderCommerceTools.jsx";
+import { formatStoreNameForLocale, getSelectedStore } from "../components/HeaderCommerceTools.jsx";
 
 const API_BASE = "/api";
 const CART_EVENT = "zosan-cart-change";
 const SERVICE_STORAGE_KEY = "zosan_checkout_service_note";
 
+function formatShippingMethodForLocale(method, isEn) {
+  if (!isEn) {
+    return {
+      name: method?.method_name || "",
+      desc: method?.description || "",
+    };
+  }
+  const code = String(method?.method_code || "").trim().toLowerCase();
+  if (code === "standard") {
+    return {
+      name: "Standard Delivery",
+      desc: "Nationwide delivery in 2–4 business days (free from 1,000,000₫).",
+    };
+  }
+  if (code === "express" || code === "fast" || code === "24h") {
+    return {
+      name: "24H Express Delivery",
+      desc: "Priority shipping within 24 hours in major cities.",
+    };
+  }
+  if (code === "instant" || code === "2h" || code === "same_day") {
+    return {
+      name: "2H Instant Delivery",
+      desc: "Direct courier delivery within 2 hours inside city limits.",
+    };
+  }
+  return {
+    name: method?.method_name || "Shipping",
+    desc: method?.description || "",
+  };
+}
+
 export default function Checkout() {
+  const { isEn, locale, tr } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const selectedItemIdsParam = searchParams.get("items");
+
+  useEffect(() => {
+    document.title = isEn ? "Checkout - SportHub" : "Thanh toán đơn hàng - SportHub";
+  }, [isEn]);
 
   // State
   const [loading, setLoading] = useState(true);
@@ -165,18 +203,28 @@ export default function Checkout() {
         });
 
         if (cartRes.status === 401) {
-          throw new Error("Vui lòng đăng nhập để thanh toán đơn hàng.");
+          throw new Error(
+            tr(
+              "Vui lòng đăng nhập để thanh toán đơn hàng.",
+              "Please sign in to proceed with checkout.",
+            ),
+          );
         }
 
         const cartData = await cartRes.json();
         if (!cartRes.ok || cartData?.success === false) {
-          throw new Error(cartData?.message || "Không thể tải giỏ hàng.");
+          throw new Error(
+            cartData?.message ||
+              tr("Không thể tải giỏ hàng.", "Unable to load your cart."),
+          );
         }
 
         const rawItems =
           cartData?.data?.cart?.items || cartData?.data?.items || [];
         if (!Array.isArray(rawItems) || rawItems.length === 0) {
-          throw new Error("Giỏ hàng của bạn đang trống.");
+          throw new Error(
+            tr("Giỏ hàng của bạn đang trống.", "Your cart is currently empty."),
+          );
         }
 
         // Lọc theo selected items nếu có query parameter
@@ -204,7 +252,7 @@ export default function Checkout() {
         }
       } catch (err) {
         if (isMounted) {
-          setError(err.message || "Đã có lỗi xảy ra.");
+          setError(err.message || tr("Đã có lỗi xảy ra.", "Something went wrong."));
         }
       } finally {
         if (isMounted) setLoading(false);
@@ -250,20 +298,24 @@ export default function Checkout() {
       if (!res.ok || data.success === false) {
         setCouponMessage({
           type: "error",
-          text: data.message || "Mã giảm giá không hợp lệ.",
+          text:
+            data.message ||
+            tr("Mã giảm giá không hợp lệ.", "Invalid coupon code."),
         });
         setAppliedCoupon(null);
       } else {
         setAppliedCoupon(data.data);
         setCouponMessage({
           type: "success",
-          text: `Đã áp dụng mã: ${data.data.coupon_code} (-${new Intl.NumberFormat("vi-VN").format(data.data.discount_amount)}đ)`,
+          text: isEn
+            ? `Applied code: ${data.data.coupon_code} (-${new Intl.NumberFormat(locale).format(data.data.discount_amount)}₫)`
+            : `Đã áp dụng mã: ${data.data.coupon_code} (-${new Intl.NumberFormat(locale).format(data.data.discount_amount)}₫)`,
         });
       }
     } catch {
       setCouponMessage({
         type: "error",
-        text: "Không thể kiểm tra mã giảm giá.",
+        text: tr("Không thể kiểm tra mã giảm giá.", "Could not validate coupon code."),
       });
     } finally {
       setCouponValidating(false);
@@ -282,7 +334,12 @@ export default function Checkout() {
       !shippingInfo.address_line.trim() ||
       !shippingInfo.province.trim()
     ) {
-      setError("Vui lòng điền đủ Họ tên, SĐT, Địa chỉ và Tỉnh/Thành trước khi lưu vào sổ địa chỉ.");
+      setError(
+        tr(
+          "Vui lòng điền đủ Họ tên, SĐT, Địa chỉ và Tỉnh/Thành trước khi lưu vào sổ địa chỉ.",
+          "Please fill in Recipient Name, Phone, Street Address, and Province/City before saving.",
+        ),
+      );
       return;
     }
     setSavingAddress(true);
@@ -298,7 +355,7 @@ export default function Checkout() {
           ward: shippingInfo.ward.trim(),
           district: shippingInfo.district.trim(),
           province: shippingInfo.province.trim(),
-          address_label: "Địa chỉ giao hàng",
+          address_label: tr("Địa chỉ giao hàng", "Shipping address"),
         }),
       });
       const payload = await res.json().catch(() => null);
@@ -388,8 +445,14 @@ export default function Checkout() {
     ) {
       setError(
         isPickup
-          ? "Vui lòng điền họ tên và số điện thoại người đến nhận hàng tại cửa hàng."
-          : "Vui lòng điền đầy đủ họ tên, số điện thoại, địa chỉ và tỉnh/thành phố.",
+          ? tr(
+              "Vui lòng điền họ tên và số điện thoại người đến nhận hàng tại cửa hàng.",
+              "Please enter the recipient's full name and phone number for store pickup.",
+            )
+          : tr(
+              "Vui lòng điền đầy đủ họ tên, số điện thoại, địa chỉ và tỉnh/thành phố.",
+              "Please fill in recipient name, phone number, street address, and province/city.",
+            ),
       );
       return;
     }
@@ -398,7 +461,6 @@ export default function Checkout() {
     setSubmitting(true);
 
     try {
-      // 1. Tạo đơn hàng qua OrderController (luôn dùng đúng danh sách cartItems đang hiển thị)
       const cartItemIds = cartItems
         .map((item) => Number(item.cart_item_id || item.id))
         .filter((id) => Number.isInteger(id) && id > 0);
@@ -406,16 +468,16 @@ export default function Checkout() {
       const noteParts = [];
       if (shippingInfo.notes.trim()) noteParts.push(shippingInfo.notes.trim());
       if (isPickup && activePickupStore) {
-        noteParts.push(`[O2O Nhận tại sân 2H] ${activePickupStore.location_name}`);
+        noteParts.push(`[O2O 2H Pickup] ${activePickupStore.location_name}`);
       }
       if (needVat && (vatInfo.company.trim() || vatInfo.taxCode.trim())) {
         noteParts.push(
-          `[Xuất VAT] ${vatInfo.company.trim()} | MST: ${vatInfo.taxCode.trim()} | Email: ${vatInfo.email.trim()}`,
+          `[VAT] ${vatInfo.company.trim()} | MST: ${vatInfo.taxCode.trim()} | Email: ${vatInfo.email.trim()}`,
         );
       }
 
       const resolvedAddressLine = isPickup
-        ? `Nhận tại: ${activePickupStore?.location_name || "Cửa hàng SportHub"} (${activePickupStore?.address || ""})`
+        ? `${tr("Nhận tại", "Pickup at")}: ${activePickupStore?.location_name || "SportHub Store"} (${activePickupStore?.address || ""})`
         : shippingInfo.address_line.trim();
       const resolvedProvince = isPickup
         ? (activePickupStore?.address?.includes("Hà Nội") ? "Hà Nội" : "TP. Hồ Chí Minh")
@@ -441,8 +503,6 @@ export default function Checkout() {
         notes: noteParts.join(" | ") || null,
       };
 
-      // Reuse a key for the same payload; DB cart locks also prevent duplicate
-      // orders across devices or when a different key is supplied.
       const fingerprint = JSON.stringify(orderPayload);
       if (!checkoutRequest.current || checkoutRequest.current.fingerprint !== fingerprint) {
         const key =
@@ -466,12 +526,14 @@ export default function Checkout() {
       const data = await res.json();
       if (!res.ok || data.success === false) {
         if (res.status >= 400 && res.status < 500 && res.status !== 409) checkoutRequest.current = null;
-        throw new Error(data.message || "Đặt hàng không thành công.");
+        throw new Error(
+          data.message ||
+            tr("Đặt hàng không thành công.", "Unable to place your order."),
+        );
       }
 
       const createdOrder = data.data;
 
-      // Thông báo cập nhật giỏ hàng trên toàn app & dọn ghi chú kỹ thuật đã dùng
       window.dispatchEvent(new CustomEvent(CART_EVENT));
       try { localStorage.removeItem(SERVICE_STORAGE_KEY); } catch {}
 
@@ -482,7 +544,10 @@ export default function Checkout() {
         catch (paymentFailure) { setPaymentError(paymentFailure.message); }
       }
     } catch (err) {
-      setError(err.message || "Đã xảy ra sự cố khi đặt hàng.");
+      setError(
+        err.message ||
+          tr("Đã xảy ra sự cố khi đặt hàng.", "An error occurred while placing your order."),
+      );
     } finally {
       submitLock.current = false;
       setSubmitting(false);
@@ -495,29 +560,55 @@ export default function Checkout() {
       <main className="zosan-checkout-page"><div className="zosan-checkout-container">
         <div className="zosan-checkout-success-card">
           <div className="success-icon"><Check size={42} /></div>
-          <span className="zosan-checkout-eyebrow">ĐƠN HÀNG ĐÃ ĐƯỢC TẠO</span>
-          <h1>Cảm ơn bạn đã đặt hàng!</h1>
+          <span className="zosan-checkout-eyebrow">
+            {tr("ĐƠN HÀNG ĐÃ ĐƯỢC TẠO", "ORDER CREATED")}
+          </span>
+          <h1>{tr("Cảm ơn bạn đã đặt hàng!", "Thank you for your order!")}</h1>
           <p className="order-number-banner">
-            Mã đơn hàng: <strong>{successOrder.order_number}</strong>
+            {tr("Mã đơn hàng:", "Order number:")} <strong>{successOrder.order_number}</strong>
             {successOrder.tracking_number && (
-              <> · Mã vận đơn: <strong>{successOrder.tracking_number}</strong></>
+              <> · {tr("Mã vận đơn:", "Tracking number:")} <strong>{successOrder.tracking_number}</strong></>
             )}
           </p>
           <div className="order-summary-box">
-            <div className="summary-row"><span>Tổng tiền</span><strong>{new Intl.NumberFormat('vi-VN').format(successOrder.total_amount)}đ</strong></div>
-            <div className="summary-row"><span>Phí vận chuyển</span><strong>{Number(successOrder.shipping_fee) > 0 ? `${new Intl.NumberFormat('vi-VN').format(successOrder.shipping_fee)}đ` : 'Miễn phí'}</strong></div>
-            <div className="summary-row"><span>Người nhận</span><strong>{shippingInfo.recipient_name} · {shippingInfo.phone}</strong></div>
             <div className="summary-row">
-              <span>{fulfillmentMode === "pickup" ? "Điểm nhận O2O" : "Địa chỉ giao hàng"}</span>
+              <span>{tr("Tổng tiền", "Total")}</span>
+              <strong>{new Intl.NumberFormat(locale).format(successOrder.total_amount)}₫</strong>
+            </div>
+            <div className="summary-row">
+              <span>{tr("Phí vận chuyển", "Shipping fee")}</span>
+              <strong>
+                {Number(successOrder.shipping_fee) > 0
+                  ? `${new Intl.NumberFormat(locale).format(successOrder.shipping_fee)}₫`
+                  : tr("Miễn phí", "Free")}
+              </strong>
+            </div>
+            <div className="summary-row">
+              <span>{tr("Người nhận", "Recipient")}</span>
+              <strong>{shippingInfo.recipient_name} · {shippingInfo.phone}</strong>
+            </div>
+            <div className="summary-row">
+              <span>
+                {fulfillmentMode === "pickup"
+                  ? tr("Điểm nhận O2O", "O2O Pickup Hub")
+                  : tr("Địa chỉ giao hàng", "Shipping address")}
+              </span>
               <strong>
                 {fulfillmentMode === "pickup"
-                  ? `${activePickupStore?.location_name || "Cửa hàng SportHub"} (${activePickupStore?.address || ""})`
+                  ? `${formatStoreNameForLocale(activePickupStore?.location_name || "SportHub Store", isEn)} (${activePickupStore?.address || ""})`
                   : `${shippingInfo.address_line}, ${shippingInfo.province}`}
               </strong>
             </div>
           </div>
           <PaymentInstructions order={successOrder} initialError={paymentError} />
-          <div className="success-actions"><Link to="/orders" className="zosan-btn-primary">Xem đơn hàng</Link><Link to="/products" className="zosan-btn-secondary">Tiếp tục mua sắm</Link></div>
+          <div className="success-actions">
+            <Link to="/orders" className="zosan-btn-primary">
+              {tr("Xem đơn hàng", "View orders")}
+            </Link>
+            <Link to="/products" className="zosan-btn-secondary">
+              {tr("Tiếp tục mua sắm", "Continue shopping")}
+            </Link>
+          </div>
         </div>
       </div></main><Footer /><ChatBox />
     </>;
@@ -530,18 +621,20 @@ export default function Checkout() {
         <div className="zosan-checkout-container">
           <div className="zosan-checkout-topbar">
             <button type="button" onClick={() => navigate("/cart")}>
-              <ArrowLeft size={16} /> Quay lại giỏ hàng
+              <ArrowLeft size={16} /> {tr("Quay lại giỏ hàng", "Back to cart")}
             </button>
-            <span>BƯỚC THANH TOÁN AN TOÀN</span>
+            <span>{tr("BƯỚC THANH TOÁN AN TOÀN", "SECURE CHECKOUT")}</span>
           </div>
 
           <div className="zosan-checkout-heading">
             <div>
               <span className="zosan-checkout-eyebrow">SPORTHUB CHECKOUT</span>
-              <h1>Xác nhận đặt hàng</h1>
+              <h1>{tr("Xác nhận đặt hàng", "Confirm Your Order")}</h1>
               <p>
-                Vui lòng kiểm tra lại thông tin giao hàng và phương thức thanh
-                toán.
+                {tr(
+                  "Vui lòng kiểm tra lại thông tin giao hàng và phương thức thanh toán.",
+                  "Please review your delivery details and payment method.",
+                )}
               </p>
             </div>
           </div>
@@ -556,19 +649,22 @@ export default function Checkout() {
           {loading ? (
             <div className="zosan-checkout-loading">
               <RefreshCw size={28} className="is-spinning" />
-              <span>Đang tải thông tin đơn hàng...</span>
+              <span>{tr("Đang tải thông tin đơn hàng...", "Loading checkout details...")}</span>
             </div>
           ) : cartItems.length === 0 ? (
             <div className="zosan-checkout-card" style={{ padding: "32px", textAlign: "center" }}>
               <p style={{ marginBottom: "16px", fontSize: "15px" }}>
-                Giỏ hàng của bạn hiện chưa có sản phẩm nào để thanh toán.
+                {tr(
+                  "Giỏ hàng của bạn hiện chưa có sản phẩm nào để thanh toán.",
+                  "There are no items in your cart to check out.",
+                )}
               </p>
               <div className="success-actions" style={{ justifyContent: "center" }}>
                 <Link to="/products" className="zosan-btn-primary">
-                  Khám phá sản phẩm
+                  {tr("Khám phá sản phẩm", "Explore products")}
                 </Link>
                 <Link to="/cart" className="zosan-btn-secondary">
-                  Xem giỏ hàng
+                  {tr("Xem giỏ hàng", "View cart")}
                 </Link>
               </div>
             </div>
@@ -577,16 +673,18 @@ export default function Checkout() {
               onSubmit={handleSubmitOrder}
               className="zosan-checkout-layout"
             >
-              {/* Cột trái: Thông tin nhận hàng & Phương thức thanh toán */}
               <div className="checkout-main-column">
-                {/* 1. Hình thức giao nhận O2O & Thông tin người nhận */}
                 <div className="zosan-checkout-card">
                   <div className="card-header">
                     <Truck size={20} className="card-icon" />
-                    <h2>1. Hình thức giao nhận O2O &amp; Thông tin người nhận</h2>
+                    <h2>
+                      {tr(
+                        "1. Hình thức giao nhận O2O & Thông tin người nhận",
+                        "1. O2O Fulfillment & Recipient Details",
+                      )}
+                    </h2>
                   </div>
                   <div className="card-body">
-                    {/* O2O Fulfillment Mode Switcher */}
                     <div className="zosan-fulfillment-tabs" role="tablist">
                       <button
                         type="button"
@@ -597,8 +695,13 @@ export default function Checkout() {
                       >
                         <Truck size={20} />
                         <div>
-                          <strong>Giao hàng tận nơi</strong>
-                          <span>Tiêu chuẩn / Nhanh 24H / Hỏa tốc 2H</span>
+                          <strong>{tr("Giao hàng tận nơi", "Home Delivery")}</strong>
+                          <span>
+                            {tr(
+                              "Tiêu chuẩn / Nhanh 24H / Hỏa tốc 2H",
+                              "Standard / 24H Express / 2H Instant",
+                            )}
+                          </span>
                         </div>
                       </button>
 
@@ -611,13 +714,22 @@ export default function Checkout() {
                       >
                         <Store size={20} />
                         <div>
-                          <strong>Nhận tại Cụm sân / Store (0đ)</strong>
-                          <span>Click &amp; Collect • Giữ hàng sau 30p – 2H</span>
+                          <strong>
+                            {tr(
+                              "Nhận tại Cụm sân / Store (0đ)",
+                              "Court / Store Pickup (Free)",
+                            )}
+                          </strong>
+                          <span>
+                            {tr(
+                              "Click & Collect • Giữ hàng sau 30p – 2H",
+                              "Click & Collect • Ready in 30m – 2H",
+                            )}
+                          </span>
                         </div>
                       </button>
                     </div>
 
-                    {/* O2O Pickup Store Grid */}
                     {fulfillmentMode === "pickup" && (
                       <div className="zosan-pickup-grid">
                         {pickupLocations.map((loc) => {
@@ -631,10 +743,13 @@ export default function Checkout() {
                             >
                               <MapPin size={16} style={{ color: active ? "#16a34a" : "#0284c7", flexShrink: 0, marginTop: 2 }} />
                               <div>
-                                <strong>{loc.location_name}</strong>
+                                <strong>{formatStoreNameForLocale(loc.location_name, isEn)}</strong>
                                 {loc.address && <small>{loc.address}</small>}
                                 <span className="zosan-pickup-badge">
-                                  ✓ Miễn phí 0đ • Sẵn sàng nhận sau 2H
+                                  {tr(
+                                    "✓ Miễn phí 0đ • Sẵn sàng nhận sau 2H",
+                                    "✓ Free pickup • Ready within 2H",
+                                  )}
                                 </span>
                               </div>
                             </button>
@@ -643,12 +758,12 @@ export default function Checkout() {
                       </div>
                     )}
 
-                    {/* Saved Address Book (Delivery Mode) */}
                     {fulfillmentMode === "delivery" && (
                       <div className="zosan-saved-addresses">
                         <div className="zosan-saved-addr-head">
                           <span>
-                            <MapPin size={14} /> Sổ địa chỉ đã lưu ({savedAddresses.length})
+                            <MapPin size={14} />{" "}
+                            {tr("Sổ địa chỉ đã lưu", "Saved addresses")} ({savedAddresses.length})
                           </span>
                           <button
                             type="button"
@@ -657,7 +772,9 @@ export default function Checkout() {
                             onClick={handleSaveCurrentAddress}
                           >
                             <BookmarkPlus size={13} />
-                            {savingAddress ? "Đang lưu..." : "Lưu địa chỉ đang nhập"}
+                            {savingAddress
+                              ? tr("Đang lưu...", "Saving...")
+                              : tr("Lưu địa chỉ đang nhập", "Save entered address")}
                           </button>
                         </div>
 
@@ -688,7 +805,7 @@ export default function Checkout() {
                                   type="button"
                                   className="zosan-addr-chip-del"
                                   onClick={(e) => handleDeleteAddress(addr.address_id, e)}
-                                  aria-label="Xóa địa chỉ"
+                                  aria-label={tr("Xóa địa chỉ", "Delete address")}
                                 >
                                   <Trash2 size={12} />
                                 </button>
@@ -697,7 +814,10 @@ export default function Checkout() {
                           </div>
                         ) : (
                           <small style={{ color: "var(--chk-muted, #64748b)", fontSize: 12 }}>
-                            Điền địa chỉ bên dưới và bấm &ldquo;Lưu địa chỉ đang nhập&rdquo; để dùng nhanh cho các đơn sau.
+                            {tr(
+                              "Điền địa chỉ bên dưới và bấm “Lưu địa chỉ đang nhập” để dùng nhanh cho các đơn sau.",
+                              "Enter an address below and click “Save entered address” for faster future checkouts.",
+                            )}
                           </small>
                         )}
                       </div>
@@ -705,25 +825,25 @@ export default function Checkout() {
 
                     <div className="form-grid">
                       <div className="form-group full-width">
-                        <label>Họ và tên người nhận *</label>
+                        <label>{tr("Họ và tên người nhận *", "Recipient full name *")}</label>
                         <input
                           type="text"
                           name="recipient_name"
                           value={shippingInfo.recipient_name}
                           onChange={handleInputChange}
-                          placeholder="Ví dụ: Nguyễn Văn A"
+                          placeholder={tr("Ví dụ: Nguyễn Văn A", "e.g. Nguyen Van A")}
                           required
                         />
                       </div>
 
                       <div className="form-group">
-                        <label>Số điện thoại *</label>
+                        <label>{tr("Số điện thoại *", "Phone number *")}</label>
                         <input
                           type="tel"
                           name="phone"
                           value={shippingInfo.phone}
                           onChange={handleInputChange}
-                          placeholder="Ví dụ: 0912345678"
+                          placeholder={tr("Ví dụ: 0912345678", "e.g. 0912345678")}
                           required
                         />
                       </div>
@@ -731,47 +851,55 @@ export default function Checkout() {
                       {fulfillmentMode === "delivery" && (
                         <>
                           <div className="form-group">
-                            <label>Tỉnh / Thành phố *</label>
+                            <label>{tr("Tỉnh / Thành phố *", "Province / City *")}</label>
                             <input
                               type="text"
                               name="province"
                               value={shippingInfo.province}
                               onChange={handleInputChange}
-                              placeholder="Ví dụ: TP. Hồ Chí Minh"
+                              placeholder={tr("Ví dụ: TP. Hồ Chí Minh", "e.g. Ho Chi Minh City")}
                               required
                             />
                           </div>
 
                           <div className="form-group">
-                            <label>Quận / Huyện</label>
+                            <label>{tr("Quận / Huyện", "District")}</label>
                             <input
                               type="text"
                               name="district"
                               value={shippingInfo.district}
                               onChange={handleInputChange}
-                              placeholder="Ví dụ: Quận 1"
+                              placeholder={tr("Ví dụ: Quận 1", "e.g. District 1")}
                             />
                           </div>
 
                           <div className="form-group">
-                            <label>Phường / Xã</label>
+                            <label>{tr("Phường / Xã", "Ward")}</label>
                             <input
                               type="text"
                               name="ward"
                               value={shippingInfo.ward}
                               onChange={handleInputChange}
-                              placeholder="Ví dụ: Phường Bến Nghé"
+                              placeholder={tr("Ví dụ: Phường Bến Nghé", "e.g. Ben Nghe Ward")}
                             />
                           </div>
 
                           <div className="form-group full-width">
-                            <label>Địa chỉ chi tiết (Số nhà, tên đường) *</label>
+                            <label>
+                              {tr(
+                                "Địa chỉ chi tiết (Số nhà, tên đường) *",
+                                "Street address (Building, street name) *",
+                              )}
+                            </label>
                             <input
                               type="text"
                               name="address_line"
                               value={shippingInfo.address_line}
                               onChange={handleInputChange}
-                              placeholder="Ví dụ: 123 Lê Lợi, Tòa nhà Bitexco"
+                              placeholder={tr(
+                                "Ví dụ: 123 Lê Lợi, Tòa nhà Bitexco",
+                                "e.g. 123 Le Loi St., Bitexco Tower",
+                              )}
                               required
                             />
                           </div>
@@ -779,18 +907,25 @@ export default function Checkout() {
                       )}
 
                       <div className="form-group full-width">
-                        <label>Ghi chú đơn hàng / Yêu cầu đan vợt, dán mặt vợt (Tùy chọn)</label>
+                        <label>
+                          {tr(
+                            "Ghi chú đơn hàng / Yêu cầu đan vợt, dán mặt vợt (Tùy chọn)",
+                            "Order notes / Stringing or rubber assembly instructions (Optional)",
+                          )}
+                        </label>
                         <textarea
                           name="notes"
                           rows={2}
                           value={shippingInfo.notes}
                           onChange={handleInputChange}
-                          placeholder="Ví dụ: Đan cước 10.5kg, giao giờ hành chính, gọi trước khi giao..."
+                          placeholder={tr(
+                            "Ví dụ: Đan cước 10.5kg, giao giờ hành chính, gọi trước khi giao...",
+                            "e.g. String at 24 lbs, office-hours delivery, call before arrival...",
+                          )}
                         />
                       </div>
                     </div>
 
-                    {/* VAT Invoice Option */}
                     <div className="zosan-vat-box">
                       <label className="zosan-vat-toggle">
                         <input
@@ -799,25 +934,27 @@ export default function Checkout() {
                           onChange={(e) => setNeedVat(e.target.checked)}
                         />
                         <FileText size={15} />
-                        <span>Yêu cầu xuất hóa đơn VAT công ty</span>
+                        <span>
+                          {tr("Yêu cầu xuất hóa đơn VAT công ty", "Request company VAT invoice")}
+                        </span>
                       </label>
                       {needVat && (
                         <div className="zosan-vat-fields">
                           <input
                             type="text"
-                            placeholder="Tên công ty / Đơn vị"
+                            placeholder={tr("Tên công ty / Đơn vị", "Company / Organization name")}
                             value={vatInfo.company}
                             onChange={(e) => setVatInfo((p) => ({ ...p, company: e.target.value }))}
                           />
                           <input
                             type="text"
-                            placeholder="Mã số thuế (MST)"
+                            placeholder={tr("Mã số thuế (MST)", "Tax ID")}
                             value={vatInfo.taxCode}
                             onChange={(e) => setVatInfo((p) => ({ ...p, taxCode: e.target.value }))}
                           />
                           <input
                             type="email"
-                            placeholder="Email nhận hóa đơn điện tử"
+                            placeholder={tr("Email nhận hóa đơn điện tử", "E-invoice email address")}
                             style={{ gridColumn: "1 / -1" }}
                             value={vatInfo.email}
                             onChange={(e) => setVatInfo((p) => ({ ...p, email: e.target.value }))}
@@ -828,20 +965,31 @@ export default function Checkout() {
                   </div>
                 </div>
 
-                {/* 1B. Gói vận chuyển (khi chọn Giao tận nơi) */}
                 {fulfillmentMode === "delivery" && deliveryMethods.length > 0 && (
                   <div className="zosan-checkout-card">
                     <div className="card-header">
                       <Package size={20} className="card-icon" />
-                      <h2>2. Chọn gói vận chuyển</h2>
+                      <h2>{tr("2. Chọn gói vận chuyển", "2. Select Shipping Method")}</h2>
                     </div>
                     <div className="card-body">
                       <div className="zosan-freeship-bar">
                         {freeshipRemaining > 0 ? (
+                          isEn ? (
+                            <span>
+                              Add <strong>{new Intl.NumberFormat(locale).format(freeshipRemaining)}₫</strong> more for{" "}
+                              <strong>Free Standard Shipping</strong> (orders from{" "}
+                              {new Intl.NumberFormat(locale).format(freeShippingThreshold)}₫).
+                            </span>
+                          ) : (
+                            <span>
+                              Mua thêm <strong>{new Intl.NumberFormat(locale).format(freeshipRemaining)}₫</strong> để được{" "}
+                              <strong>Miễn phí vận chuyển Tiêu chuẩn</strong> (áp dụng đơn từ{" "}
+                              {new Intl.NumberFormat(locale).format(freeShippingThreshold)}₫).
+                            </span>
+                          )
+                        ) : isEn ? (
                           <span>
-                            Mua thêm <strong>{new Intl.NumberFormat("vi-VN").format(freeshipRemaining)}đ</strong> để được{" "}
-                            <strong>Miễn phí vận chuyển Tiêu chuẩn</strong> (áp dụng đơn từ{" "}
-                            {new Intl.NumberFormat("vi-VN").format(freeShippingThreshold)}đ).
+                            🎉 Your order qualifies for <strong>Free Nationwide Standard Shipping!</strong>
                           </span>
                         ) : (
                           <span>
@@ -858,6 +1006,7 @@ export default function Checkout() {
                           const fee = computeMethodFee(m);
                           const isSelected =
                             normalizeCode(selectedShippingCode) === normalizeCode(m.method_code);
+                          const localized = formatShippingMethodForLocale(m, isEn);
                           return (
                             <label
                               key={m.shipping_method_id || m.method_code}
@@ -873,15 +1022,15 @@ export default function Checkout() {
                                 />
                                 <div>
                                   <strong>
-                                    {m.method_name} {m.provider_name ? `(${m.provider_name})` : ""}
+                                    {localized.name} {m.provider_name ? `(${m.provider_name})` : ""}
                                   </strong>
-                                  <small>{m.description}</small>
+                                  <small>{localized.desc}</small>
                                 </div>
                               </div>
                               <span className={`zosan-ship-fee ${fee === 0 ? "is-free" : ""}`}>
                                 {fee === 0
-                                  ? "Miễn phí"
-                                  : `${new Intl.NumberFormat("vi-VN").format(fee)}đ`}
+                                  ? tr("Miễn phí", "Free")
+                                  : `${new Intl.NumberFormat(locale).format(fee)}₫`}
                               </span>
                             </label>
                           );
@@ -891,11 +1040,13 @@ export default function Checkout() {
                   </div>
                 )}
 
-                {/* Phương thức thanh toán */}
                 <div className="zosan-checkout-card">
                   <div className="card-header">
                     <CreditCard size={20} className="card-icon" />
-                    <h2>{fulfillmentMode === "delivery" ? "3" : "2"}. Phương thức thanh toán</h2>
+                    <h2>
+                      {fulfillmentMode === "delivery" ? "3" : "2"}.{" "}
+                      {tr("Phương thức thanh toán", "Payment Method")}
+                    </h2>
                   </div>
                   <div className="card-body">
                     <div className="payment-options">
@@ -912,13 +1063,21 @@ export default function Checkout() {
                         />
                         <div className="option-info">
                           <div className="vnpay-badge-row">
-                            <strong>Chuyển khoản VietQR / Quét mã QR ngân hàng</strong>
+                            <strong>
+                              {tr(
+                                "Chuyển khoản VietQR / Quét mã QR ngân hàng",
+                                "VietQR Bank Transfer / Scan Bank QR",
+                              )}
+                            </strong>
                             <span className="badge-tag is-popular">
-                              Shop đối soát
+                              {tr("Shop đối soát", "Store verified")}
                             </span>
                           </div>
                           <span>
-                            Chuyển khoản đúng nội dung đơn hàng. Shop xác nhận thanh toán sau khi đối soát.
+                            {tr(
+                              "Chuyển khoản đúng nội dung đơn hàng. Shop xác nhận thanh toán sau khi đối soát.",
+                              "Transfer using the exact order reference. We confirm payment once reconciled.",
+                            )}
                           </span>
                         </div>
                       </label>
@@ -936,10 +1095,14 @@ export default function Checkout() {
                           onChange={() => setPaymentMethod("cod")}
                         />
                         <div className="option-info">
-                          <strong>Thanh toán khi nhận hàng (COD)</strong>
+                          <strong>
+                            {tr("Thanh toán khi nhận hàng (COD)", "Cash on Delivery (COD)")}
+                          </strong>
                           <span>
-                            Thanh toán tiền mặt trực tiếp cho nhân viên giao
-                            hàng khi nhận được gói hàng.
+                            {tr(
+                              "Thanh toán tiền mặt trực tiếp cho nhân viên giao hàng khi nhận được gói hàng.",
+                              "Pay in cash directly to the courier upon receiving your package.",
+                            )}
                           </span>
                         </div>
                       </label>
@@ -956,14 +1119,16 @@ export default function Checkout() {
                         />
                         <div className="option-info">
                           <div className="vnpay-badge-row">
-                            <strong>Cổng thanh toán VNPAY</strong>
+                            <strong>{tr("Cổng thanh toán VNPAY", "VNPAY Payment Gateway")}</strong>
                             <span className="badge-tag">
-                              Hỗ trợ QR / ATM / Visa
+                              {tr("Hỗ trợ QR / ATM / Visa", "QR / ATM / Visa")}
                             </span>
                           </div>
                           <span>
-                            Chuyển tiếp đến cổng VNPAY an toàn để quét mã QR
-                            ngân hàng hoặc thanh toán thẻ nội địa/quốc tế.
+                            {tr(
+                              "Chuyển tiếp đến cổng VNPAY an toàn để quét mã QR ngân hàng hoặc thanh toán thẻ nội địa/quốc tế.",
+                              "Redirect securely to VNPAY to scan banking QR or pay with domestic/international cards.",
+                            )}
                           </span>
                         </div>
                       </label>
@@ -972,12 +1137,13 @@ export default function Checkout() {
                 </div>
               </div>
 
-              {/* Cột phải: Danh sách sản phẩm & Tóm tắt đơn hàng */}
               <div className="checkout-summary-column">
                 <div className="zosan-checkout-card sticky-card">
                   <div className="card-header">
                     <ShoppingBag size={20} className="card-icon" />
-                    <h2>Đơn hàng của bạn ({cartItems.length})</h2>
+                    <h2>
+                      {tr("Đơn hàng của bạn", "Your Order")} ({cartItems.length})
+                    </h2>
                   </div>
 
                   <div className="checkout-items-list">
@@ -985,7 +1151,7 @@ export default function Checkout() {
                       const name =
                         item.product?.product_name ||
                         item.product_name ||
-                        "Sản phẩm";
+                        tr("Sản phẩm", "Product");
                       const variantName =
                         item.variant?.variant_name || item.variant_name || "";
                       const price = Number(
@@ -1019,18 +1185,16 @@ export default function Checkout() {
                             {variantName && <small>{variantName}</small>}
                           </div>
                           <div className="item-price">
-                            {new Intl.NumberFormat("vi-VN").format(price * qty)}
-                            đ
+                            {new Intl.NumberFormat(locale).format(price * qty)}₫
                           </div>
                         </div>
                       );
                     })}
                   </div>
 
-                  {/* Mã giảm giá */}
                   <div className="coupon-section">
                     <label>
-                      <Tag size={15} /> Mã giảm giá (Coupon)
+                      <Tag size={15} /> {tr("Mã giảm giá (Coupon)", "Promo Code (Coupon)")}
                     </label>
                     {appliedCoupon ? (
                       <div className="applied-coupon-pill">
@@ -1039,21 +1203,21 @@ export default function Checkout() {
                           <small>
                             {" "}
                             -
-                            {new Intl.NumberFormat("vi-VN").format(
+                            {new Intl.NumberFormat(locale).format(
                               appliedCoupon.discount_amount,
                             )}
-                            đ
+                            ₫
                           </small>
                         </div>
                         <button type="button" onClick={handleRemoveCoupon}>
-                          Gỡ
+                          {tr("Gỡ", "Remove")}
                         </button>
                       </div>
                     ) : (
                       <div className="coupon-input-group">
                         <input
                           type="text"
-                          placeholder="Nhập mã ưu đãi..."
+                          placeholder={tr("Nhập mã ưu đãi...", "Enter promo code...")}
                           value={couponInput}
                           onChange={(e) =>
                             setCouponInput(e.target.value.toUpperCase())
@@ -1067,7 +1231,7 @@ export default function Checkout() {
                           {couponValidating ? (
                             <RefreshCw size={14} className="is-spinning" />
                           ) : (
-                            "Áp dụng"
+                            tr("Áp dụng", "Apply")
                           )}
                         </button>
                       </div>
@@ -1078,9 +1242,21 @@ export default function Checkout() {
                         {(availableCoupons.length > 0
                           ? availableCoupons
                           : [
-                              { code: "ZOSAN10", coupon_name: "Giảm 10% (tối đa 200k)", minimum_order_amount: 500000 },
-                              { code: "GIAM50K", coupon_name: "Giảm thẳng 50.000đ", minimum_order_amount: 400000 },
-                              { code: "CHAOMUNG", coupon_name: "Ưu đãi 15% thành viên mới", minimum_order_amount: 300000 },
+                              {
+                                code: "ZOSAN10",
+                                coupon_name: tr("Giảm 10% (tối đa 200k)", "10% off (max 200k)"),
+                                minimum_order_amount: 500000,
+                              },
+                              {
+                                code: "GIAM50K",
+                                coupon_name: tr("Giảm thẳng 50.000đ", "50,000₫ instant off"),
+                                minimum_order_amount: 400000,
+                              },
+                              {
+                                code: "CHAOMUNG",
+                                coupon_name: tr("Ưu đãi 15% thành viên mới", "15% off for new members"),
+                                minimum_order_amount: 300000,
+                              },
                             ]
                         ).slice(0, 4).map((c) => {
                           const minOrder = Number(c.minimum_order_amount || 0);
@@ -1093,9 +1269,11 @@ export default function Checkout() {
                               <div className="zosan-voucher-pick-info">
                                 <strong>{c.code}</strong>
                                 <small>
-                                  {c.coupon_name}
+                                  {formatCouponForLocale(c, isEn).name}
                                   {!eligible &&
-                                    ` · Mua thêm ${new Intl.NumberFormat("vi-VN").format(minOrder - subtotal)}đ`}
+                                    (isEn
+                                      ? ` · Add ${new Intl.NumberFormat(locale).format(minOrder - subtotal)}₫ more`
+                                      : ` · Mua thêm ${new Intl.NumberFormat(locale).format(minOrder - subtotal)}₫`)}
                                 </small>
                               </div>
                               <button
@@ -1104,7 +1282,9 @@ export default function Checkout() {
                                 disabled={!eligible || couponValidating}
                                 onClick={() => applyCouponCode(c.code)}
                               >
-                                {eligible ? "Áp dụng" : "Chưa đủ"}
+                                {eligible
+                                  ? tr("Áp dụng", "Apply")
+                                  : tr("Chưa đủ", "Locked")}
                               </button>
                             </div>
                           );
@@ -1119,51 +1299,51 @@ export default function Checkout() {
                     )}
                   </div>
 
-                  {/* Chi phí */}
                   <div className="pricing-breakdown">
                     <div className="price-row">
-                      <span>Tạm tính</span>
+                      <span>{tr("Tạm tính", "Subtotal")}</span>
                       <span>
-                        {new Intl.NumberFormat("vi-VN").format(subtotal)}đ
+                        {new Intl.NumberFormat(locale).format(subtotal)}₫
                       </span>
                     </div>
 
                     {discountAmount > 0 && (
                       <div className="price-row discount-row">
-                        <span>Giảm giá ưu đãi</span>
+                        <span>{tr("Giảm giá ưu đãi", "Promo discount")}</span>
                         <span>
                           -
-                          {new Intl.NumberFormat("vi-VN").format(
+                          {new Intl.NumberFormat(locale).format(
                             discountAmount,
                           )}
-                          đ
+                          ₫
                         </span>
                       </div>
                     )}
 
                     <div className="price-row">
                       <span>
-                        Phí vận chuyển
-                        {fulfillmentMode === "pickup" ? " (Nhận tại cụm sân)" : ""}
+                        {tr("Phí vận chuyển", "Shipping fee")}
+                        {fulfillmentMode === "pickup"
+                          ? tr(" (Nhận tại cụm sân)", " (Venue pickup)")
+                          : ""}
                       </span>
                       <span>
                         {shippingFee > 0
-                          ? `${new Intl.NumberFormat("vi-VN").format(shippingFee)}đ`
-                          : "Miễn phí"}
+                          ? `${new Intl.NumberFormat(locale).format(shippingFee)}₫`
+                          : tr("Miễn phí", "Free")}
                       </span>
                     </div>
 
                     <div className="price-divider" />
 
                     <div className="price-row grand-total">
-                      <span>Tổng thanh toán</span>
+                      <span>{tr("Tổng thanh toán", "Total")}</span>
                       <strong>
-                        {new Intl.NumberFormat("vi-VN").format(totalAmount)}đ
+                        {new Intl.NumberFormat(locale).format(totalAmount)}₫
                       </strong>
                     </div>
                   </div>
 
-                  {/* Nút đặt hàng */}
                   <button
                     type="submit"
                     className="submit-order-button"
@@ -1172,16 +1352,16 @@ export default function Checkout() {
                     {submitting ? (
                       <>
                         <RefreshCw size={18} className="is-spinning" />
-                        <span>Đang xử lý đơn hàng...</span>
+                        <span>{tr("Đang xử lý đơn hàng...", "Placing your order...")}</span>
                       </>
                     ) : (
                       <>
                         <span>
                           {paymentMethod === "vietqr"
-                            ? "Đặt hàng & Lấy mã QR thanh toán"
+                            ? tr("Đặt hàng & Lấy mã QR thanh toán", "Place Order & Get Payment QR")
                             : paymentMethod === "vnpay"
-                              ? "Thanh toán qua VNPAY"
-                              : "Xác nhận đặt hàng (COD)"}
+                              ? tr("Thanh toán qua VNPAY", "Pay with VNPAY")
+                              : tr("Xác nhận đặt hàng (COD)", "Place Order (COD)")}
                         </span>
                         <ChevronRight size={18} />
                       </>
@@ -1191,7 +1371,10 @@ export default function Checkout() {
                   <div className="trust-footer">
                     <ShieldCheck size={16} />
                     <span>
-                      Bảo mật thông tin giao dịch &amp; Hoàn tiền 100% nếu lỗi hàng
+                      {tr(
+                        "Bảo mật thông tin giao dịch & Hoàn tiền 100% nếu lỗi hàng",
+                        "Encrypted checkout & 100% refund guarantee on defective items",
+                      )}
                     </span>
                   </div>
                 </div>

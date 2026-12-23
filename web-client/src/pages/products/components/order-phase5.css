@@ -4,7 +4,7 @@
 
 .zosan-p5-eyebrow {
   display: inline-block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: #38bdf8;
@@ -120,7 +120,7 @@
 }
 
 .zosan-stepper-label {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #e2e8f0;
 }
@@ -181,7 +181,7 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: #94a3b8;
 }
 
@@ -625,10 +625,325 @@
 
 @media (max-width: 780px) {
   .zosan-track-form,
-  .zosan-track-cskh-grid {
+  .zosan-track-cskh-grid,
+  .zosan-p5-bank-grid {
     grid-template-columns: 1fr;
   }
   .zosan-stepper {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* 2-Way Interactive Refund Cards & Bank Inputs */
+.zosan-p5-bank-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.zosan-p5-bank-grid .is-full {
+  grid-column: 1 / -1;
+}
+
+.zosan-p5-bank-grid input {
+  width: 100%;
+  height: 40px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--theme-border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--theme-surface, #0f172a);
+  color: var(--theme-text, #f8fafc);
+  font: inherit;
+  font-size: 13px;
+}
+
+.zosan-return-card {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 13px;
+  border: 1px solid var(--theme-border-strong, rgba(148, 163, 184, 0.25));
+  background: var(--theme-surface-soft, rgba(15, 23, 42, 0.5));
+  display: grid;
+  gap: 8px;
+}
+
+.zosan-return-card.is-needs_info {
+  border-color: #f59e0b;
+}
+
+.zosan-return-card.is-completed {
+  border-color: #10b981;
+}
+
+.zosan-return-card.is-rejected {
+  border-color: #ef4444;
+}
+
+.zosan-return-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.zosan-return-card-head > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  color: var(--theme-text, #f8fafc);
+}
+
+.zosan-return-status-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(59, 130, 246, 0.14);
+  color: #3b82f6;
+  white-space: nowrap;
+}
+
+.zosan-return-status-badge.is-needs_info {
+  background: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+}
+
+.zosan-return-status-badge.is-completed {
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+}
+
+.zosan-return-status-badge.is-rejected {
+  background: rgba(239, 68, 68, 0.16);
+  color: #dc2626;
+}
+
+.zosan-return-card-body {
+  display: grid;
+  gap: 5px;
+}
+
+.zosan-return-card-body p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--theme-text-soft, #cbd5e1);
+}
+
+.zosan-return-admin-reply {
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--theme-surface, rgba(15, 23, 42, 0.7));
+  border: 1px solid var(--theme-border, rgba(148, 163, 184, 0.2));
+}
+
+.zosan-return-interact {
+  padding-top: 10px;
+  border-top: 1px solid var(--theme-border, rgba(148, 163, 184, 0.18));
+  display: grid;
+  gap: 9px;
+}
+
+.zosan-return-prompt {
+  margin: 0;
+  font-size: 13px;
+  color: var(--theme-text, #f8fafc);
+  font-weight: 600;
+}
+
+.zosan-return-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.zosan-return-resubmit-form {
+  display: grid;
+  gap: 9px;
+}
+
+.zosan-return-resubmit-form textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--theme-border-strong, rgba(148, 163, 184, 0.35));
+  background: var(--theme-surface, #0f172a);
+  color: var(--theme-text, #f8fafc);
+  font: inherit;
+  font-size: 13px;
+}
+
+.zosan-return-confirmed {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #10b981;
+}
+
+.zosan-return-disputed {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f59e0b;
+}
+
+/* Collapsed OrderCard Refund Status Strip (visible without opening details) */
+.orders-refund-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  padding: 11px 24px;
+  border: 0;
+  border-top: 1px solid var(--theme-border);
+  background: var(--orders-info-bg);
+  color: var(--orders-info);
+  text-align: left;
+  transition: filter 0.15s ease;
+}
+
+.orders-refund-strip:hover {
+  filter: brightness(0.97);
+}
+
+.orders-refund-strip.is-warning {
+  background: var(--orders-warning-bg);
+  color: var(--orders-warning);
+}
+
+.orders-refund-strip.is-success {
+  background: var(--orders-success-bg);
+  color: var(--orders-success);
+}
+
+.orders-refund-strip.is-danger {
+  background: var(--orders-danger-bg);
+  color: var(--orders-danger);
+}
+
+.orders-refund-strip.is-muted {
+  background: var(--theme-surface-soft);
+  color: var(--theme-muted);
+}
+
+.orders-refund-strip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.orders-refund-strip-text {
+  flex: 1 1 220px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--theme-text);
+}
+
+.orders-refund-strip-cta {
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 4-Step Refund Progress Bar inside ReturnRequestItem */
+.zosan-refund-steps {
+  list-style: none;
+  margin: 4px 0 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--theme-surface, rgba(15, 23, 42, 0.55));
+  border: 1px solid var(--theme-border, rgba(148, 163, 184, 0.2));
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.zosan-refund-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  opacity: 0.52;
+}
+
+.zosan-refund-step.is-done,
+.zosan-refund-step.is-current,
+.zosan-refund-step.is-warn {
+  opacity: 1;
+}
+
+.zosan-refund-step-dot {
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--theme-border-strong, #64748b);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--theme-muted, #94a3b8);
+}
+
+.zosan-refund-step.is-done .zosan-refund-step-dot {
+  background: #10b981;
+  border-color: #10b981;
+  color: #fff;
+}
+
+.zosan-refund-step.is-current .zosan-refund-step-dot {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+.zosan-refund-step.is-warn .zosan-refund-step-dot {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #fff;
+}
+
+.zosan-refund-step-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--theme-text, #f8fafc);
+  line-height: 1.3;
+}
+
+.zosan-return-next-hint {
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: rgba(37, 99, 235, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  color: var(--theme-text, #f8fafc) !important;
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .orders-refund-strip {
+    padding: 10px 18px;
+  }
+  .zosan-refund-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

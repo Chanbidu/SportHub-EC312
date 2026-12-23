@@ -29,7 +29,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-import { getLanguage, setLanguage as setI18nLanguage, t } from "../i18n";
+import { setLanguage as setI18nLanguage, useLanguage } from "../i18n";
 
 import Header from "./components/header.jsx";
 import AccountSelect from "./components/AccountSelect.jsx";
@@ -113,35 +113,11 @@ function readStoredBoolean(key, fallback = false) {
   return value === "true";
 }
 
-function readInitialLanguage() {
-  try {
-    const language = normalizeLanguage(getLanguage());
-
-    if (language) {
-      return language;
-    }
-  } catch {
-    // Continue.
-  }
-
-  return normalizeLanguage(readStoredValue(LANGUAGE_KEY, null)) || "vi";
+function createAccountError(vi, en) {
+  const error = new Error(vi);
+  error.message_en = en;
+  return error;
 }
-
-function safeT(key, fallback = "") {
-  try {
-    const value = t(key);
-
-    if (value !== undefined && value !== null && value !== key) {
-      return value;
-    }
-  } catch {
-    // Use fallback.
-  }
-
-  return fallback;
-}
-
-function accountText(vi, en) { return getLanguage() === "en" ? en : vi; }
 
 function saveLocalSetting(key, value) {
   try {
@@ -251,7 +227,7 @@ function ActionButton({
    ========================================================= */
 
 export default function Settings() {
-  const [language, setLanguage] = useState(readInitialLanguage);
+  const { language, locale, t, tr } = useLanguage();
   const [activeSection, setActiveSection] = useState("general");
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [theme, setTheme] = useState(() => readStoredValue(THEME_KEY, "system"));
@@ -287,7 +263,18 @@ export default function Settings() {
   const isClearingHistory = busyAction === "history";
   const isDeletingData = busyAction === "reset";
   const controlsDisabled = isLoadingSettings || Boolean(loadError) || Boolean(busyAction);
-  const say = (vi, en) => language === "en" ? en : vi;
+  const say = tr;
+  const safeT = (key, fallback = "") => {
+    try {
+      const value = t(key, fallback);
+      if (value !== undefined && value !== null && value !== key) {
+        return value;
+      }
+    } catch {
+      // Use fallback.
+    }
+    return fallback;
+  };
   const getSectionLabel = section => safeT(`settings.${section.key}`, section.id);
   const getSectionDescription = section => safeT(`settings.${section.key}Description`, "");
 
@@ -306,9 +293,9 @@ export default function Settings() {
 
   const applySaved = useCallback((saved, includeGeneral = true, includePrivacy = true) => {
     const settings = normalizeSettings(saved);
-    if (!settings) throw new Error(accountText("Máy chủ trả về cài đặt không hợp lệ.", "The server returned invalid saved settings."));
+    if (!settings) throw createAccountError("Máy chủ trả về cài đặt không hợp lệ.", "The server returned invalid saved settings.");
     if (includeGeneral) {
-      setTheme(settings.theme); setLanguage(settings.language); setReduceMotion(settings.reduce_motion);
+      setTheme(settings.theme); setReduceMotion(settings.reduce_motion);
       applyTheme(settings.theme); setI18nLanguage(settings.language);
       saveLocalSetting(REDUCE_MOTION_KEY, settings.reduce_motion);
       document.documentElement.classList.toggle("reduce-motion", settings.reduce_motion);
@@ -344,7 +331,7 @@ export default function Settings() {
   }, []);
   useEffect(() => { loadSettings(); }, [loadSettings]);
   useEffect(() => {
-    const syncLanguage = () => { localRevision.current++; setLanguage(readInitialLanguage()); };
+    const syncLanguage = () => { localRevision.current++; };
     const syncTheme = () => { localRevision.current++; setTheme(readStoredValue(THEME_KEY, "system")); };
     const syncStorage = event => { if (event.key === LANGUAGE_KEY || event.key === null) syncLanguage(); if (event.key === THEME_KEY || event.key === null) syncTheme(); };
     const authChanged = () => {
@@ -360,11 +347,11 @@ export default function Settings() {
       window.removeEventListener("storage", syncStorage); window.removeEventListener("zosan:auth-change", authChanged);
     };
   }, [client, loadSettings]);
-  useEffect(() => { document.title = `${safeT("settings.title", "Cài đặt")} - SportHub`; }, [language]);
+  useEffect(() => { document.title = `${safeT("settings.title", tr("Cài đặt", "Settings"))} - SportHub`; }, [language]);
 
   const reportError = error => {
     if (!mounted.current) return;
-    setPageMessage({ type: "error", text: settingsErrorText(error, getLanguage()) });
+    setPageMessage({ type: "error", error });
     if ([401, 403].includes(error?.status)) setLoadError(error);
   };
   async function perform(action, operation) {
@@ -374,21 +361,21 @@ export default function Settings() {
     try { await operation(); } catch (error) { if (epoch === authEpoch.current) reportError(error); }
     finally { actionLock.current = false; if (mounted.current) setBusyAction(""); }
   }
-  const savedMessage = () => { if (mounted.current) setPageMessage({ type: "success", text: accountText("Cài đặt đã được lưu vào tài khoản.", "Settings saved to your account.") }); };
+  const savedMessage = () => { if (mounted.current) setPageMessage({ type: "success", vi: "Cài đặt đã được lưu vào tài khoản.", en: "Settings saved to your account." }); };
   async function handleLanguageChange(next) {
     if (!normalizeLanguage(next) || controlsDisabled || actionLock.current) return;
     const previous = language;
     await perform("general", async () => {
-      localRevision.current++; setLanguage(next); setI18nLanguage(next);
+      localRevision.current++; setI18nLanguage(next);
       try {
         const payload = await request("", { method: "PATCH", body: { language: next } });
         if (mounted.current) {
-          const saved = normalizeSettings(payload.data.settings); if (!saved) throw new Error(accountText("Cài đặt phản hồi không hợp lệ.", "Invalid saved settings."));
-          setLanguage(saved.language); setI18nLanguage(saved.language); savedMessage();
+          const saved = normalizeSettings(payload.data.settings); if (!saved) throw createAccountError("Cài đặt phản hồi không hợp lệ.", "Invalid saved settings.");
+          setI18nLanguage(saved.language); savedMessage();
         }
       } catch (err) {
         if (mounted.current) {
-          setLanguage(previous); setI18nLanguage(previous);
+          setI18nLanguage(previous);
         }
         throw err;
       }
@@ -402,7 +389,7 @@ export default function Settings() {
       try {
         const payload = await request("", { method: "PATCH", body: { theme: next } });
         if (mounted.current) {
-          const saved = normalizeSettings(payload.data.settings); if (!saved) throw new Error(accountText("Cài đặt phản hồi không hợp lệ.", "Invalid saved settings."));
+          const saved = normalizeSettings(payload.data.settings); if (!saved) throw createAccountError("Cài đặt phản hồi không hợp lệ.", "Invalid saved settings.");
           setTheme(saved.theme); applyTheme(saved.theme); savedMessage();
         }
       } catch (err) {
@@ -438,7 +425,7 @@ export default function Settings() {
     try {
       const payload = await request("/sessions");
       const normalized = normalizeSettingsSessions(payload.data.sessions);
-      if (!normalized) throw new Error(accountText("Danh sách phiên đăng nhập không hợp lệ.", "The session list could not be read."));
+      if (!normalized) throw createAccountError("Danh sách phiên đăng nhập không hợp lệ.", "The session list could not be read.");
       if (mounted.current && sequence === sessionSequence.current) setSessions(normalized);
     } catch (error) {
       if (mounted.current && sequence === sessionSequence.current) { setSessions([]); setSessionError(error); }
@@ -457,10 +444,10 @@ export default function Settings() {
     await perform("export", async () => {
       const payload = await request("/data/export", { method: "POST" });
       const exported = payload.data.export;
-      if (!validSettingsExport(exported)) throw new Error(accountText("Bản sao dữ liệu chưa hợp lệ.", "The account export is invalid."));
+      if (!validSettingsExport(exported)) throw createAccountError("Bản sao dữ liệu chưa hợp lệ.", "The account export is invalid.");
       if (!mounted.current) return;
       downloadBlob(new Blob([JSON.stringify(exported, null, 2)], { type: "application/json" }), "sporthub-account-data.json");
-      setPageMessage({ type: "success", text: accountText("Đã tải bản sao dữ liệu tài khoản.", "Your account data copy has been downloaded.") });
+      setPageMessage({ type: "success", vi: "Đã tải bản sao dữ liệu tài khoản.", en: "Your account data copy has been downloaded." });
     });
   }
   function downloadBlob(blob, filename) {
@@ -473,8 +460,8 @@ export default function Settings() {
     await perform("history", async () => {
       const payload = await request("/data/delete-history", { method: "POST", body: { type: "all" } });
       const count = normalizeClearedHistory(payload.data);
-      if (count === null) throw new Error(accountText("Nhật ký chưa được xác nhận đã xóa. Vui lòng kiểm tra lại.", "The activity log deletion was not confirmed. Please check again."));
-      if (mounted.current) setPageMessage({ type: "success", text: accountText(`Đã xóa ${count} mục nhật ký hoạt động.`, `Deleted ${count} activity log entries.`) });
+      if (count === null) throw createAccountError("Nhật ký chưa được xác nhận đã xóa. Vui lòng kiểm tra lại.", "The activity log deletion was not confirmed. Please check again.");
+      if (mounted.current) setPageMessage({ type: "success", vi: `Đã xóa ${count} mục nhật ký hoạt động.`, en: `Deleted ${count} activity log entries.` });
     });
   }
   async function handleDeleteData() {
@@ -483,7 +470,7 @@ export default function Settings() {
       const payload = await request("", { method: "DELETE", body: { confirmation: "DELETE" } });
       if (!mounted.current) return;
       applySaved(payload.data.settings); setShowDeleteDataModal(false); setDeleteDataConfirm("");
-      setPageMessage({ type: "success", text: accountText("Đã khôi phục cài đặt tài khoản về mặc định.", "Account settings restored to their defaults.") });
+      setPageMessage({ type: "success", vi: "Đã khôi phục cài đặt tài khoản về mặc định.", en: "Account settings restored to their defaults." });
     });
   }
   function handleSectionChange(sectionId) {
@@ -709,9 +696,9 @@ export default function Settings() {
         <div className="settings-save-bar">
           <div className="settings-save-info">
             <span>
-              {safeT(
-                "settings.savedOnDevice",
-                "Thay đổi của bạn được lưu trên thiết bị.",
+              {say(
+                "Thay đổi của bạn được đồng bộ với tài khoản SportHub.",
+                "Your changes are synced with your SportHub account.",
               )}
             </span>
           </div>
@@ -962,6 +949,17 @@ export default function Settings() {
                   session.browser || say("Chưa có thông tin trình duyệt", "Browser information unavailable");
 
                 const location = session.location || session.ip_address || "";
+                const lastActiveDate = session.last_activity_at ? new Date(session.last_activity_at) : null;
+                const lastActiveText = lastActiveDate && !Number.isNaN(lastActiveDate.getTime())
+                  ? lastActiveDate.toLocaleString(locale, {
+                      timeZone: "Asia/Ho_Chi_Minh",
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "";
 
                 return (
                   <div className="settings-session-item" key={key}>
@@ -978,7 +976,11 @@ export default function Settings() {
 
                       <span>{browser}</span>
 
-                      {location && <small>{location}</small>}
+                      {(location || lastActiveText) && (
+                        <small>
+                          {[location, lastActiveText ? `${say("Hoạt động gần nhất", "Last active")}: ${lastActiveText}` : ""].filter(Boolean).join(" · ")}
+                        </small>
+                      )}
                     </div>
 
                     {current && (
@@ -1390,7 +1392,11 @@ export default function Settings() {
                   <X size={17} />
                 )}
 
-                <span>{pageMessage.text}</span>
+                <span>
+                  {pageMessage.type === "error"
+                    ? settingsErrorText(pageMessage.error, language)
+                    : tr(pageMessage.vi, pageMessage.en)}
+                </span>
               </div>
             )}
 

@@ -211,7 +211,7 @@ function SidebarItem({ item, expanded, onNavigate }) {
         <Icon size={18} strokeWidth={1.8} className="shrink-0" />
         <span className={`min-w-0 flex-1 items-center justify-between gap-2 text-[13px] font-medium ${expanded ? "flex" : "flex lg:hidden"}`}>
           <span className="truncate">{t(item.label)}</span>
-          <span className="shrink-0 rounded border border-slate-700/80 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">
+          <span className="shrink-0 rounded border border-slate-700/80 px-1.5 py-0.5 text-xs font-semibold text-slate-500">
             {t("Sắp có")}
           </span>
         </span>
@@ -439,7 +439,7 @@ export default function AdminLayout({ children }) {
           </span>
           <span className={`min-w-0 leading-tight ${sidebarExpanded ? "block" : "block lg:hidden"}`}>
             <span className="block text-[15px] font-extrabold tracking-tight text-white">SportHub</span>
-            <span className="block text-[10px] font-semibold text-slate-400">{t("Quản trị hệ thống")}</span>
+            <span className="block text-xs font-semibold text-slate-400">{t("Quản trị hệ thống", "System administration")}</span>
           </span>
         </Link>
         <button
@@ -453,11 +453,11 @@ export default function AdminLayout({ children }) {
       </div>
 
       {/* Menu điều hướng */}
-      <nav aria-label={t("Điều hướng quản trị")} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 pt-4 [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">
+      <nav aria-label={t("Điều hướng quản trị")} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 pt-4">
         {NAV_GROUPS.map((group) => (
           <div key={group.title} className="mb-4">
             <div
-              className={`sh-nav-group mb-1.5 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500 ${sidebarExpanded ? "block" : "block lg:hidden"}`}
+              className={`sh-nav-group mb-1.5 px-3 text-xs font-bold uppercase tracking-[0.08em] text-slate-500 ${sidebarExpanded ? "block" : "block lg:hidden"}`}
             >
               {t(group.title)}
             </div>
@@ -494,7 +494,7 @@ export default function AdminLayout({ children }) {
             <p className="truncate text-xs font-semibold text-white">
               {profileLoading ? t("Đang tải tài khoản...") : getDisplayName(adminUser)}
             </p>
-            <p className="mt-0.5 truncate text-[10px] font-medium text-slate-400">{t("Quản trị viên")}</p>
+            <p className="mt-0.5 truncate text-xs font-medium text-slate-400">{t("Quản trị viên")}</p>
           </div>
         </div>
       </div>
@@ -547,7 +547,7 @@ export default function AdminLayout({ children }) {
             {sidebarExpanded ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}
           </button>
 
-          <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px]">
+          <nav aria-label={t("Đường dẫn trang", "Breadcrumb")} className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px]">
             <span className="hidden text-slate-500 sm:inline">{t(currentMeta.group.title)}</span>
             <ChevronRight size={14} className="hidden shrink-0 text-slate-400 sm:inline" aria-hidden="true" />
             <span className="truncate font-bold text-slate-900">{t(currentPage.label)}</span>
@@ -563,7 +563,7 @@ export default function AdminLayout({ children }) {
             >
               <Search size={15} />
               <span className="hidden flex-1 text-left text-xs sm:block">{t("Tìm nhanh...")}</span>
-              <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 sm:block">Ctrl K</kbd>
+              <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-400 sm:block">Ctrl K</kbd>
             </button>
 
             <Link
@@ -572,7 +572,7 @@ export default function AdminLayout({ children }) {
               title={t("Về trang chủ SportHub")}
             >
               <Home size={15} />
-              {t("Website")}
+              {t("Website", "Website")}
             </Link>
 
             <div className="mx-0.5 hidden h-5 w-px bg-slate-200 sm:block" />
@@ -602,7 +602,7 @@ export default function AdminLayout({ children }) {
                   <span className="block truncate text-[12px] font-bold text-slate-800">
                     {profileLoading ? t("Đang tải...") : getDisplayName(adminUser)}
                   </span>
-                  <span className="mt-0.5 block text-[10px] font-semibold text-blue-600">{t("Quản trị viên")}</span>
+                  <span className="mt-0.5 block text-xs font-semibold text-blue-600">{t("Quản trị viên")}</span>
                 </span>
                 <ChevronDown size={14} className={`hidden text-slate-400 transition-transform xl:block ${profileOpen ? "rotate-180" : ""}`} />
               </button>
@@ -618,15 +618,15 @@ export default function AdminLayout({ children }) {
                       <AdminAvatar user={adminUser} size="lg" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-extrabold text-slate-900">{getDisplayName(adminUser)}</p>
-                        <p className="mt-0.5 truncate text-[11px] text-slate-500">{adminUser?.email || t("Chưa tải được email", "Email unavailable")}</p>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">{adminUser?.email || t("Chưa tải được email", "Email unavailable")}</p>
                       </div>
                     </div>
-                    <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-bold text-blue-700">
+                    <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold text-blue-700">
                       <BadgeCheck size={13} /> {t("Tài khoản quản trị")}
                     </span>
                   </div>
                   {profileError && (
-                    <div className="mx-3 mt-3 rounded-lg bg-amber-50 p-2.5 text-[11px] text-amber-700" role="status">
+                    <div className="mx-3 mt-3 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-700" role="status">
                       {t(profileError)}
                       <button type="button" onClick={() => loadProfile()} className="ml-1 font-semibold underline">{t("Thử lại")}</button>
                     </div>
@@ -638,7 +638,7 @@ export default function AdminLayout({ children }) {
                     </AdminSelect>
                     <label className="block text-xs font-semibold" htmlFor="admin-language">{t("Ngôn ngữ")}</label>
                     <AdminSelect id="admin-language" value={language} onChange={event => applyLanguage(event.target.value)} className="w-full px-3 py-2 text-sm">
-                      <option value="vi">Tiếng Việt</option><option value="en">English</option>
+                      <option value="vi">{t("Tiếng Việt", "Vietnamese")}</option><option value="en">{t("Tiếng Anh", "English")}</option>
                     </AdminSelect>
                   </div>
                   <div className="p-2">
@@ -685,7 +685,7 @@ export default function AdminLayout({ children }) {
           <div className="mx-auto w-full max-w-[1580px] px-4 pb-12 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pt-8">
             {children}
           </div>
-          <div className="mx-auto flex max-w-[1580px] flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-4 text-[11px] text-slate-400 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-[1580px] flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-4 text-xs text-slate-400 sm:px-6 lg:px-8">
             <span>© {new Date().getFullYear()} SportHub · {t("Không gian quản trị")}</span>
             <span>{t("Được bảo vệ bởi quyền Administrator")}</span>
           </div>
@@ -736,7 +736,7 @@ export default function AdminLayout({ children }) {
                 <div className="px-3 py-10 text-center text-sm text-slate-500">{t("Không tìm thấy trang phù hợp.")}</div>
               )}
             </div>
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-3 text-[11px] text-slate-400">
+            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-3 text-xs text-slate-400">
               <span>{t("Chỉ hiển thị các trang đã hoạt động")}</span>
               <span>{t("ESC để đóng")}</span>
             </div>

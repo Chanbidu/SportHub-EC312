@@ -10,10 +10,25 @@ const COURT_FILTERS = [
   { key: "Tennis", vi: "Tennis", en: "Tennis" },
 ];
 
-function formatMoney(v) {
+function formatMoney(v, isEn = false) {
   const n = Number(v || 0);
-  if (!Number.isFinite(n) || n <= 0) return "Liên hệ";
-  return `${new Intl.NumberFormat("vi-VN").format(Math.round(n))}đ`;
+  if (!Number.isFinite(n) || n <= 0) return isEn ? "Contact" : "Liên hệ";
+  return `${new Intl.NumberFormat(isEn ? "en-US" : "vi-VN").format(Math.round(n))}₫`;
+}
+
+function formatSportLabel(type, isEn) {
+  if (!isEn) return type || "Thể thao";
+  const key = String(type || "").trim().toLowerCase();
+  const map = {
+    "cầu lông": "Badminton",
+    "bóng đá": "Football",
+    "bóng bàn": "Table Tennis",
+    "bóng rổ": "Basketball",
+    "bóng chuyền": "Volleyball",
+    pickleball: "Pickleball",
+    tennis: "Tennis",
+  };
+  return map[key] || type || "Sports";
 }
 
 export default function HomeLiveCourtPreview({ courts = [], loading = false, language = "vi" }) {
@@ -97,7 +112,11 @@ export default function HomeLiveCourtPreview({ courts = [], loading = false, lan
       ) : (
         <div className="ed-arena-split">
           {/* Left: Architectural Numbered Venue Index */}
-          <div className="ed-arena-list" role="listbox" aria-label="Danh sách cụm sân">
+          <div
+            className="ed-arena-list"
+            role="listbox"
+            aria-label={isEn ? "Court venue list" : "Danh sách cụm sân"}
+          >
             {visibleCourts.map((court, idx) => {
               const addr =
                 [court.district, court.province].filter(Boolean).join(", ") ||
@@ -119,7 +138,9 @@ export default function HomeLiveCourtPreview({ courts = [], loading = false, lan
                   <span className="ed-arena-num">0{idx + 1}</span>
                   <div className="ed-arena-row-info">
                     <div className="ed-arena-row-top">
-                      <span className="ed-arena-sport-pill">{court.court_type}</span>
+                      <span className="ed-arena-sport-pill">
+                        {formatSportLabel(court.court_type, isEn)}
+                      </span>
                       <span className="ed-arena-live-dot">
                         <i /> {isEn ? "Live" : "Đang mở"}
                       </span>
@@ -130,7 +151,7 @@ export default function HomeLiveCourtPreview({ courts = [], loading = false, lan
                     </span>
                   </div>
                   <div className="ed-arena-row-price">
-                    <strong>{formatMoney(price)}</strong>
+                    <strong>{formatMoney(price, isEn)}</strong>
                     <small>/{isEn ? "hr" : "giờ"}</small>
                   </div>
                 </button>
@@ -159,7 +180,7 @@ export default function HomeLiveCourtPreview({ courts = [], loading = false, lan
                 <div className="ed-arena-stage-top">
                   <span className="ed-arena-badge-glass">
                     <CalendarCheck2 size={13} />
-                    {activeCourt.court_type}
+                    {formatSportLabel(activeCourt.court_type, isEn)}
                   </span>
                   <span className="ed-arena-badge-live">
                     <i /> {isEn ? "Instant Slot Confirmation" : "Xác nhận giờ tức thì"}
@@ -175,7 +196,7 @@ export default function HomeLiveCourtPreview({ courts = [], loading = false, lan
                     <div className="ed-arena-stage-price">
                       <span>{isEn ? "Starting from" : "Giá giữ sân từ"}</span>
                       <strong>
-                        {formatMoney(activePrice)}
+                        {formatMoney(activePrice, isEn)}
                         <em>/{isEn ? "hr" : "giờ"}</em>
                       </strong>
                     </div>

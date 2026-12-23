@@ -620,28 +620,6 @@ export default function UserDropdown({
           </div>
 
           {/* ==============================================
-              ACCOUNT SECURITY
-          =============================================== */}
-
-          <div className="zosan-user-security">
-            <ShieldCheck size={16} />
-
-            <div>
-              <strong>
-                {language === "en"
-                  ? "Account protected"
-                  : "Tài khoản được bảo vệ"}
-              </strong>
-
-              <span>
-                {language === "en"
-                  ? "SportHub security is active."
-                  : "Bảo mật tài khoản SportHub đang hoạt động."}
-              </span>
-            </div>
-          </div>
-
-          {/* ==============================================
               LOGOUT
           =============================================== */}
 

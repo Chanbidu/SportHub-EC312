@@ -222,6 +222,8 @@ function checkout(): void
                 "UPDATE orders SET payment_status = 'paid', paid_amount = 0, updated_at = CURRENT_TIMESTAMP WHERE order_id = :id"
             )->execute(['id' => $orderId]);
             $pdo->commit();
+            require_once __DIR__ . '/../services/LoyaltyService.php';
+            LoyaltyService::syncUser($pdo, (int)$order['user_id']);
             sendResponse(true, 'Đơn hàng 0đ đã được xác nhận thanh toán.', [
                 'payment_url' => null,
                 'already_paid' => true,
@@ -500,6 +502,10 @@ function ipn(): void
             }
         }
         $pdo->commit();
+        if (!$alreadyProcessed && $newStatus === 'paid' && !empty($order['user_id'])) {
+            require_once __DIR__ . '/../services/LoyaltyService.php';
+            LoyaltyService::syncUser($pdo, (int)$order['user_id']);
+        }
     } catch (Throwable $e) {
         if ($pdo instanceof PDO && $pdo->inTransaction()) {
             $pdo->rollBack();

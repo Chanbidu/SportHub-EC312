@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/../services/AccountApi.php';
 require_once __DIR__.'/../services/AccountSession.php';
+require_once __DIR__.'/../services/LoyaltyService.php';
 
 /**
  * ============================================================
@@ -293,8 +294,13 @@ function handleProfileMe(): never
 {
     $id=requireProfileUserId();
     accountRun(function()use($id):array{
-        $service=accountService($id);$user=$service->user();syncProfileSession($user);
-        return formatProfileUser($user)+['default_shipping_address'=>$service->defaultAddress()];
+        $loyalty=LoyaltyService::syncUser((new Database())->getConnection(),$id);
+        $service=accountService($id);$user=$service->user();
+        if($loyalty!==null){$user['membership_tier']=$loyalty['membership_tier'];$user['loyalty_coin']=$loyalty['loyalty_coin'];}
+        syncProfileSession($user);
+        $payload=formatProfileUser($user)+['default_shipping_address'=>$service->defaultAddress()];
+        if($loyalty!==null){$payload['loyalty_summary']=$loyalty;}
+        return $payload;
     },'Lấy thông tin hồ sơ thành công.','Profile loaded.');
 }
 /* ============================================================

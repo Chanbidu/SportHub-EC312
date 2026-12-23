@@ -5,7 +5,13 @@ import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 
 import Header from '../components/header.jsx';
-import { communityRequest } from './community-api';
+import ChatBox from '../components/ChatBox.jsx';
+import { tr as i18nTr, useLanguage } from '../../i18n';
+import {
+  communityRequest,
+  translateCommunityCategory,
+  translateCommunityError,
+} from './community-api';
 import './community.css';
 
 const MAX_IMAGE_SIZE = 1024 * 1024;
@@ -24,25 +30,31 @@ async function getCsrfToken() {
   const token = result.data?.csrf_token;
 
   if (!token) {
-    throw new Error('Không lấy được mã xác thực. Hãy tải lại trang.');
+    const messageVi = 'Không lấy được mã xác thực. Hãy tải lại trang.';
+    const messageEn = 'Unable to obtain a security token. Please reload the page.';
+    const error = new Error(i18nTr(messageVi, messageEn));
+    error.messageVi = messageVi;
+    error.messageEn = messageEn;
+    throw error;
   }
 
   return token;
 }
 
 function CommunityWriteForm({ postId }) {
+  const { language, tr } = useLanguage();
   const navigate = useNavigate();
 
   // Thông tin đăng nhập và danh mục.
   const [user, setUser] = useState(null);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useState(null);
   const [revision, setRevision] = useState(0);
 
   // Trạng thái tải bài viết cũ.
   const [postLoading, setPostLoading] = useState(Boolean(postId));
-  const [postLoadError, setPostLoadError] = useState('');
+  const [postLoadError, setPostLoadError] = useState(null);
   const [originalStatus, setOriginalStatus] = useState(null);
   const [postRevision, setPostRevision] = useState(0);
 
@@ -50,7 +62,7 @@ function CommunityWriteForm({ postId }) {
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [excerpt, setExcerpt] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const [saved, setSaved] = useState(null);
 
   // Thao tác đang xử lý.
@@ -60,6 +72,12 @@ function CommunityWriteForm({ postId }) {
   const imageInput = useRef(null);
   const actionLock = useRef(false);
   const mounted = useRef(false);
+
+  useEffect(() => {
+    document.title = postId
+      ? tr('Chỉnh sửa bài viết - SportHub Journal', 'Edit Article - SportHub Journal')
+      : tr('Viết bài mới - SportHub Journal', 'Write an Article - SportHub Journal');
+  }, [postId, language]);
 
   const editor = useEditor({
     extensions: [
@@ -80,7 +98,7 @@ function CommunityWriteForm({ postId }) {
     editorProps: {
       attributes: {
         class: 'community-prose sh-write-content',
-        'aria-label': 'Nội dung bài viết',
+        'aria-label': i18nTr('Nội dung bài viết', 'Article content'),
       },
     },
   });
@@ -110,13 +128,19 @@ function CommunityWriteForm({ postId }) {
     }
   }, [editor, disabled]);
 
+  useEffect(() => {
+    if (editor && !editor.isDestroyed && editor.view?.dom) {
+      editor.view.dom.setAttribute('aria-label', tr('Nội dung bài viết', 'Article content'));
+    }
+  }, [editor, language]);
+
   // Đồng bộ với sự kiện đăng nhập/đăng xuất của Header.
   useEffect(() => {
     function onAuthChange() {
       setUser(null);
       setLoading(true);
-      setLoadError('');
-      setError('');
+      setLoadError(null);
+      setError(null);
 
       if (postId) {
         setPostLoading(true);
@@ -138,7 +162,7 @@ function CommunityWriteForm({ postId }) {
 
     async function loadInitialData() {
       setLoading(true);
-      setLoadError('');
+      setLoadError(null);
 
       try {
         const [authResult, categoryResult] = await Promise.all([
@@ -164,7 +188,7 @@ function CommunityWriteForm({ postId }) {
       } catch (err) {
         if (controller.signal.aborted) return;
 
-        setLoadError(err.message || 'Không thể tải thông tin trang soạn bài.');
+        setLoadError(err);
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -185,7 +209,7 @@ function CommunityWriteForm({ postId }) {
 
     async function loadExistingPost() {
       setPostLoading(true);
-      setPostLoadError('');
+      setPostLoadError(null);
 
       try {
         const result = await communityRequest(
@@ -208,7 +232,7 @@ function CommunityWriteForm({ postId }) {
       } catch (err) {
         if (controller.signal.aborted) return;
 
-        setPostLoadError(err.message || 'Không thể mở bài viết.');
+        setPostLoadError(err);
 
         if (err.status === 401) {
           setUser(null);
@@ -226,7 +250,7 @@ function CommunityWriteForm({ postId }) {
   }, [postId, user?.id, editor, postRevision]);
 
   function handleError(err) {
-    setError(err.message || 'Không thể xử lý yêu cầu.');
+    setError(err);
 
     if (err.status === 401) {
       setUser(null);
@@ -242,7 +266,7 @@ function CommunityWriteForm({ postId }) {
 
     if (!file || !editor || disabled || actionLock.current) return;
 
-    setError('');
+    setError(null);
 
     const allowedTypes = [
       'image/jpeg',
@@ -251,12 +275,18 @@ function CommunityWriteForm({ postId }) {
     ];
 
     if (!allowedTypes.includes(file.type)) {
-      setError('Hãy chọn ảnh JPG, PNG hoặc WebP.');
+      setError({
+        vi: 'Hãy chọn ảnh JPG, PNG hoặc WebP.',
+        en: 'Please choose a JPG, PNG, or WebP image.',
+      });
       return;
     }
 
     if (file.size <= 0 || file.size > MAX_IMAGE_SIZE) {
-      setError('Ảnh phải có dung lượng lớn hơn 0 và tối đa 1 MB.');
+      setError({
+        vi: 'Ảnh phải có dung lượng lớn hơn 0 và tối đa 1 MB.',
+        en: 'Image size must be greater than 0 and at most 1 MB.',
+      });
       return;
     }
 
@@ -280,7 +310,12 @@ function CommunityWriteForm({ postId }) {
       if (!mounted.current || editor.isDestroyed) return;
 
       if (!result.data?.url) {
-        throw new Error('Máy chủ chưa trả về đường dẫn ảnh.');
+        const messageVi = 'Máy chủ chưa trả về đường dẫn ảnh.';
+        const messageEn = 'The server did not return an image URL.';
+        const missingUrlError = new Error(tr(messageVi, messageEn));
+        missingUrlError.messageVi = messageVi;
+        missingUrlError.messageEn = messageEn;
+        throw missingUrlError;
       }
 
       editor
@@ -288,7 +323,7 @@ function CommunityWriteForm({ postId }) {
         .focus()
         .setImage({
           src: result.data.url,
-          alt: 'Ảnh minh họa bài viết',
+          alt: tr('Ảnh minh họa bài viết', 'Article illustration'),
         })
         .run();
     } catch (err) {
@@ -309,7 +344,7 @@ function CommunityWriteForm({ postId }) {
 
     if (!['draft', 'pending'].includes(status)) return;
 
-    setError('');
+    setError(null);
 
     const cleanTitle = title.trim();
     const cleanExcerpt = excerpt.trim();
@@ -317,12 +352,18 @@ function CommunityWriteForm({ postId }) {
     const text = editor.getText().trim();
 
     if (!cleanTitle) {
-      setError('Bạn chưa nhập tiêu đề bài viết.');
+      setError({
+        vi: 'Bạn chưa nhập tiêu đề bài viết.',
+        en: 'Please enter an article title.',
+      });
       return;
     }
 
     if (Array.from(cleanTitle).length > 255) {
-      setError('Tiêu đề chỉ được tối đa 255 ký tự.');
+      setError({
+        vi: 'Tiêu đề chỉ được tối đa 255 ký tự.',
+        en: 'Title must be at most 255 characters.',
+      });
       return;
     }
 
@@ -332,22 +373,34 @@ function CommunityWriteForm({ postId }) {
         (category) => String(category.id) === String(categoryId)
       )
     ) {
-      setError('Hãy chọn một danh mục hợp lệ.');
+      setError({
+        vi: 'Hãy chọn một danh mục hợp lệ.',
+        en: 'Please select a valid category.',
+      });
       return;
     }
 
     if (Array.from(cleanExcerpt).length > 500) {
-      setError('Mô tả ngắn chỉ được tối đa 500 ký tự.');
+      setError({
+        vi: 'Mô tả ngắn chỉ được tối đa 500 ký tự.',
+        en: 'Short summary must be at most 500 characters.',
+      });
       return;
     }
 
     if (!text) {
-      setError('Hãy viết nội dung bằng chữ; bài viết không chỉ gồm ảnh.');
+      setError({
+        vi: 'Hãy viết nội dung bằng chữ; bài viết không chỉ gồm ảnh.',
+        en: 'Please include written text; an article cannot consist only of images.',
+      });
       return;
     }
 
     if (new TextEncoder().encode(content).length > MAX_CONTENT_BYTES) {
-      setError('Nội dung quá dài. Hãy rút ngắn trước khi lưu.');
+      setError({
+        vi: 'Nội dung quá dài. Hãy rút ngắn trước khi lưu.',
+        en: 'Content is too long. Please shorten it before saving.',
+      });
       return;
     }
 
@@ -407,17 +460,17 @@ function CommunityWriteForm({ postId }) {
     setTitle('');
     setExcerpt('');
     setCategoryId('');
-    setError('');
+    setError(null);
     setSaved(null);
     setOriginalStatus(null);
 
     editor?.commands.clearContent();
   }
 
-  function tool(label, active, action) {
+  function tool(key, label, active, action) {
     return (
       <button
-        key={label}
+        key={key}
         type="button"
         className="community-button sh-editor-tool"
         disabled={disabled || !editor}
@@ -437,33 +490,44 @@ function CommunityWriteForm({ postId }) {
         <div className="mx-auto max-w-4xl">
           <div className="mb-5 flex flex-wrap gap-3">
             <Link to="/community" className="community-button">
-              ← Về Cộng đồng
+              {tr('← Về Cộng đồng', '← Back to Community')}
             </Link>
 
             <Link to="/community/my-posts" className="community-button">
-              Bài viết của tôi
+              {tr('Bài viết của tôi', 'My posts')}
             </Link>
           </div>
 
           <section className="community-card">
             <h1 className="text-3xl font-bold">
-              {postId ? 'Chỉnh sửa bài viết' : 'Viết bài trên SportHub'}
+              {postId
+                ? tr('Chỉnh sửa bài viết', 'Edit article')
+                : tr('Viết bài trên SportHub', 'Write on SportHub')}
             </h1>
 
             <p className="community-muted mt-3">
-              Chia sẻ kinh nghiệm, đánh giá hoặc câu chuyện thể thao của bạn.
-              Bài gửi duyệt sẽ được admin kiểm tra trước khi công khai.
+              {tr(
+                'Chia sẻ kinh nghiệm, đánh giá hoặc câu chuyện thể thao của bạn. Bài gửi duyệt sẽ được admin kiểm tra trước khi công khai.',
+                'Share your experience, gear reviews, or sports stories. Submitted articles are reviewed by moderators before publishing.'
+              )}
             </p>
 
             {loading && (
               <p className="mt-5" role="status">
-                Đang tải thông tin...
+                {tr('Đang tải thông tin...', 'Loading editor...')}
               </p>
             )}
 
             {loadError && (
               <div className="community-error mt-5" role="alert">
-                <p>{loadError}</p>
+                <p>
+                  {translateCommunityError(
+                    loadError,
+                    language,
+                    'Không thể tải thông tin trang soạn bài.',
+                    'Unable to load the article editor.'
+                  )}
+                </p>
 
                 <button
                   type="button"
@@ -473,21 +537,26 @@ function CommunityWriteForm({ postId }) {
                     setRevision((value) => value + 1);
                   }}
                 >
-                  Thử lại
+                  {tr('Thử lại', 'Try again')}
                 </button>
               </div>
             )}
 
             {!loading && !loadError && !user && (
               <div className="mt-6">
-                <p>Bạn cần đăng nhập để viết hoặc chỉnh sửa bài.</p>
+                <p>
+                  {tr(
+                    'Bạn cần đăng nhập để viết hoặc chỉnh sửa bài.',
+                    'Sign in to write or edit articles.'
+                  )}
+                </p>
 
                 <button
                   type="button"
                   className="community-button mt-3"
                   onClick={openLogin}
                 >
-                  Đăng nhập
+                  {tr('Đăng nhập', 'Sign in')}
                 </button>
               </div>
             )}
@@ -498,13 +567,16 @@ function CommunityWriteForm({ postId }) {
                   <div className="sh-write-success mt-6" role="status">
                     <strong>
                       {saved.status === 'draft'
-                        ? 'Đã lưu bản nháp.'
-                        : 'Đã gửi bài chờ duyệt.'}
+                        ? tr('Đã lưu bản nháp.', 'Draft saved.')
+                        : tr('Đã gửi bài chờ duyệt.', 'Submitted for review.')}
                     </strong>
 
                     <p className="mt-2">
-                      Mã bài viết: {saved.id}. Bài này chưa xuất hiện
-                      trên Feed công khai.
+                      {tr(
+                        'Mã bài viết: {id}. Bài này chưa xuất hiện trên Feed công khai.',
+                        'Post ID: {id}. This article is not yet visible on the public feed.',
+                        { id: saved.id }
+                      )}
                     </p>
 
                     <div className="mt-3 flex flex-wrap gap-3">
@@ -512,7 +584,7 @@ function CommunityWriteForm({ postId }) {
                         to="/community/my-posts"
                         className="community-button"
                       >
-                        Bài viết của tôi
+                        {tr('Bài viết của tôi', 'My posts')}
                       </Link>
 
                       <button
@@ -520,7 +592,7 @@ function CommunityWriteForm({ postId }) {
                         className="community-button"
                         onClick={startNewPost}
                       >
-                        Viết bài mới
+                        {tr('Viết bài mới', 'Write a new post')}
                       </button>
                     </div>
                   </div>
@@ -528,13 +600,20 @@ function CommunityWriteForm({ postId }) {
 
                 {postLoading && (
                   <p className="mt-4" role="status">
-                    Đang mở nội dung bài viết...
+                    {tr('Đang mở nội dung bài viết...', 'Opening article content...')}
                   </p>
                 )}
 
                 {postLoadError && (
                   <div className="community-error mt-4" role="alert">
-                    <p>{postLoadError}</p>
+                    <p>
+                      {translateCommunityError(
+                        postLoadError,
+                        language,
+                        'Không thể mở bài viết.',
+                        'Unable to open the article.'
+                      )}
+                    </p>
 
                     <button
                       type="button"
@@ -544,16 +623,17 @@ function CommunityWriteForm({ postId }) {
                         setPostRevision((value) => value + 1);
                       }}
                     >
-                      Thử lại
+                      {tr('Thử lại', 'Try again')}
                     </button>
                   </div>
                 )}
 
                 {originalStatus === 'published' && !saved && (
                   <p className="mt-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
-                    Bài này đang công khai. Khi lưu thay đổi, bài sẽ chuyển
-                    về bản nháp hoặc chờ duyệt theo nút bạn chọn và tạm ẩn
-                    khỏi Feed.
+                    {tr(
+                      'Bài này đang công khai. Khi lưu thay đổi, bài sẽ chuyển về bản nháp hoặc chờ duyệt theo nút bạn chọn và tạm ẩn khỏi Feed.',
+                      'This article is currently published. Saving changes will move it back to Draft or Pending Review depending on the button you choose and temporarily hide it from the public feed.'
+                    )}
                   </p>
                 )}
 
@@ -569,7 +649,7 @@ function CommunityWriteForm({ postId }) {
                       htmlFor="post-title"
                       className="mb-2 block font-semibold"
                     >
-                      Tiêu đề
+                      {tr('Tiêu đề', 'Title')}
                     </label>
 
                     <input
@@ -577,7 +657,10 @@ function CommunityWriteForm({ postId }) {
                       className="sh-write-input"
                       value={title}
                       onChange={(event) => setTitle(event.target.value)}
-                      placeholder="Ví dụ: Kinh nghiệm chọn vợt cầu lông cho người mới"
+                      placeholder={tr(
+                        'Ví dụ: Kinh nghiệm chọn vợt cầu lông cho người mới',
+                        'e.g., How to choose a badminton racket for beginners'
+                      )}
                       disabled={disabled}
                       maxLength={255}
                       required
@@ -589,7 +672,7 @@ function CommunityWriteForm({ postId }) {
                       htmlFor="post-category"
                       className="mb-2 block font-semibold"
                     >
-                      Danh mục
+                      {tr('Danh mục', 'Category')}
                     </label>
 
                     <select
@@ -600,11 +683,11 @@ function CommunityWriteForm({ postId }) {
                       disabled={disabled}
                       required
                     >
-                      <option value="">Chọn danh mục</option>
+                      <option value="">{tr('Chọn danh mục', 'Select a category')}</option>
 
                       {categories.map((category) => (
                         <option key={category.id} value={category.id}>
-                          {category.name}
+                          {translateCommunityCategory(category.name, category.slug, language)}
                         </option>
                       ))}
                     </select>
@@ -615,7 +698,7 @@ function CommunityWriteForm({ postId }) {
                       htmlFor="post-excerpt"
                       className="mb-2 block font-semibold"
                     >
-                      Mô tả ngắn
+                      {tr('Mô tả ngắn', 'Short summary')}
                     </label>
 
                     <textarea
@@ -624,7 +707,10 @@ function CommunityWriteForm({ postId }) {
                       rows={3}
                       value={excerpt}
                       onChange={(event) => setExcerpt(event.target.value)}
-                      placeholder="Tóm tắt nội dung để hiển thị trên Feed..."
+                      placeholder={tr(
+                        'Tóm tắt nội dung để hiển thị trên Feed...',
+                        'Write a brief summary to display on the feed...'
+                      )}
                       maxLength={500}
                       disabled={disabled}
                     />
@@ -632,28 +718,31 @@ function CommunityWriteForm({ postId }) {
 
                   <div>
                     <p className="mb-2 font-semibold">
-                      Nội dung bài viết
+                      {tr('Nội dung bài viết', 'Article content')}
                     </p>
 
                     <div className="sh-editor-shell">
                       <div
                         className="sh-editor-toolbar"
-                        aria-label="Định dạng bài viết"
+                        aria-label={tr('Định dạng bài viết', 'Article formatting')}
                       >
                         {tool(
-                          'Đậm',
+                          'bold',
+                          tr('Đậm', 'Bold'),
                           editor?.isActive('bold'),
                           () => editor.chain().focus().toggleBold().run()
                         )}
 
                         {tool(
-                          'Nghiêng',
+                          'italic',
+                          tr('Nghiêng', 'Italic'),
                           editor?.isActive('italic'),
                           () => editor.chain().focus().toggleItalic().run()
                         )}
 
                         {tool(
-                          'Tiêu đề 2',
+                          'h2',
+                          tr('Tiêu đề 2', 'Heading 2'),
                           editor?.isActive('heading', { level: 2 }),
                           () =>
                             editor
@@ -664,7 +753,8 @@ function CommunityWriteForm({ postId }) {
                         )}
 
                         {tool(
-                          'Tiêu đề 3',
+                          'h3',
+                          tr('Tiêu đề 3', 'Heading 3'),
                           editor?.isActive('heading', { level: 3 }),
                           () =>
                             editor
@@ -675,21 +765,24 @@ function CommunityWriteForm({ postId }) {
                         )}
 
                         {tool(
-                          'Danh sách',
+                          'bullet',
+                          tr('Danh sách', 'Bullet list'),
                           editor?.isActive('bulletList'),
                           () =>
                             editor.chain().focus().toggleBulletList().run()
                         )}
 
                         {tool(
-                          'Đánh số',
+                          'ordered',
+                          tr('Đánh số', 'Numbered list'),
                           editor?.isActive('orderedList'),
                           () =>
                             editor.chain().focus().toggleOrderedList().run()
                         )}
 
                         {tool(
-                          'Trích dẫn',
+                          'quote',
+                          tr('Trích dẫn', 'Quote'),
                           editor?.isActive('blockquote'),
                           () =>
                             editor.chain().focus().toggleBlockquote().run()
@@ -701,7 +794,7 @@ function CommunityWriteForm({ postId }) {
                           disabled={disabled || !editor}
                           onClick={() => editor.chain().focus().undo().run()}
                         >
-                          Hoàn tác
+                          {tr('Hoàn tác', 'Undo')}
                         </button>
 
                         <button
@@ -710,7 +803,9 @@ function CommunityWriteForm({ postId }) {
                           disabled={disabled || !editor}
                           onClick={() => imageInput.current?.click()}
                         >
-                          {uploading ? 'Đang tải ảnh...' : 'Chèn ảnh'}
+                          {uploading
+                            ? tr('Đang tải ảnh...', 'Uploading image...')
+                            : tr('Chèn ảnh', 'Insert image')}
                         </button>
                       </div>
 
@@ -724,18 +819,25 @@ function CommunityWriteForm({ postId }) {
                       className="hidden"
                       onChange={uploadImage}
                       disabled={disabled}
-                      aria-label="Chọn ảnh chèn vào bài viết"
+                      aria-label={tr('Chọn ảnh chèn vào bài viết', 'Choose an image to insert')}
                     />
 
                     <p className="community-muted mt-2 text-sm">
-                      Ảnh JPG, PNG hoặc WebP, tối đa 1 MB mỗi ảnh.
-                      Đặt con trỏ vào nội dung rồi bấm Chèn ảnh.
+                      {tr(
+                        'Ảnh JPG, PNG hoặc WebP, tối đa 1 MB mỗi ảnh. Đặt con trỏ vào nội dung rồi bấm Chèn ảnh.',
+                        'JPG, PNG, or WebP images up to 1 MB each. Place the cursor in the editor and click Insert image.'
+                      )}
                     </p>
                   </div>
 
                   {error && (
                     <div className="community-error" role="alert">
-                      {error}
+                      {translateCommunityError(
+                        error,
+                        language,
+                        'Không thể xử lý yêu cầu.',
+                        'Unable to process your request.'
+                      )}
                     </div>
                   )}
 
@@ -747,7 +849,7 @@ function CommunityWriteForm({ postId }) {
                         disabled={disabled || !editor}
                         onClick={() => savePost('draft')}
                       >
-                        Lưu nháp
+                        {tr('Lưu nháp', 'Save draft')}
                       </button>
 
                       <button
@@ -755,12 +857,14 @@ function CommunityWriteForm({ postId }) {
                         className="community-button sh-write-submit"
                         disabled={disabled || !editor}
                       >
-                        {saving ? 'Đang lưu...' : 'Gửi duyệt'}
+                        {saving
+                          ? tr('Đang lưu...', 'Saving...')
+                          : tr('Gửi duyệt', 'Submit for review')}
                       </button>
 
                       {uploading && (
                         <span className="community-muted text-sm" role="status">
-                          Đang tải ảnh, vui lòng chờ...
+                          {tr('Đang tải ảnh, vui lòng chờ...', 'Uploading image, please wait...')}
                         </span>
                       )}
                     </div>
@@ -771,6 +875,7 @@ function CommunityWriteForm({ postId }) {
           </section>
         </div>
       </main>
+      <ChatBox />
     </>
   );
 }

@@ -54,7 +54,7 @@ export default function NotificationBell({ user, language = "vi" }) {
         const next = Number(result.data.unread_count || 0);
         setUnreadCount(next);
         if (result.data.csrf_token) setCsrfToken(result.data.csrf_token);
-        window.dispatchEvent(new CustomEvent(NOTIF_EVENT, { detail: { unreadCount: next } }));
+        window.dispatchEvent(new CustomEvent(NOTIF_EVENT, { detail: { unreadCount: next, source: "bell-poll" } }));
       }
     } catch {
       // Ignore transient refresh failures.
@@ -63,12 +63,33 @@ export default function NotificationBell({ user, language = "vi" }) {
 
   useEffect(() => {
     if (!user) return undefined;
+    let lastSync = 0;
+    const syncThrottled = () => {
+      const now = Date.now();
+      if (now - lastSync < 2000) return;
+      lastSync = now;
+      refreshUnreadCount();
+    };
     const onActivity = () => refreshUnreadCount();
+    const onFocus = () => syncThrottled();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncThrottled();
+    };
     window.addEventListener("zosan:court-bookings-change", onActivity);
     window.addEventListener("zosan:orders-change", onActivity);
+    window.addEventListener("zosan:finance-change", onActivity);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") refreshUnreadCount();
+    }, 25000);
     return () => {
       window.removeEventListener("zosan:court-bookings-change", onActivity);
       window.removeEventListener("zosan:orders-change", onActivity);
+      window.removeEventListener("zosan:finance-change", onActivity);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.clearInterval(intervalId);
     };
   }, [user, refreshUnreadCount]);
 
@@ -85,7 +106,7 @@ export default function NotificationBell({ user, language = "vi" }) {
         const nextUnread = Number(result.data.unread_count || 0);
         setUnreadCount(nextUnread);
         if (result.data.csrf_token) setCsrfToken(result.data.csrf_token);
-        window.dispatchEvent(new CustomEvent(NOTIF_EVENT, { detail: { unreadCount: nextUnread } }));
+        window.dispatchEvent(new CustomEvent(NOTIF_EVENT, { detail: { unreadCount: nextUnread, source: "bell-poll" } }));
       }
     } catch {
       // Ignore transient header preview failures.
@@ -128,7 +149,7 @@ export default function NotificationBell({ user, language = "vi" }) {
         if (res.ok && result.success) {
           const next = Number(result.data?.unread_count ?? Math.max(0, unreadCount - 1));
           setUnreadCount(next);
-          window.dispatchEvent(new CustomEvent(NOTIF_EVENT, { detail: { unreadCount: next } }));
+          window.dispatchEvent(new CustomEvent(NOTIF_EVENT, { detail: { unreadCount: next, source: "bell-action" } }));
         }
       } catch {
         // Continue navigating.
@@ -153,7 +174,7 @@ export default function NotificationBell({ user, language = "vi" }) {
       if (res.ok && result.success) {
         setUnreadCount(0);
         setItems((curr) => curr.map((n) => ({ ...n, is_read: true })));
-        window.dispatchEvent(new CustomEvent(NOTIF_EVENT, { detail: { unreadCount: 0 } }));
+        window.dispatchEvent(new CustomEvent(NOTIF_EVENT, { detail: { unreadCount: 0, source: "bell-action" } }));
       }
     } catch {
       // Ignore.

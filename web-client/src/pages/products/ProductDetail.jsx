@@ -7,13 +7,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
+  MapPin,
   Minus,
-  Package,
   Plus,
   RefreshCw,
+  RotateCcw,
   Ruler,
   Share2,
-  ShieldCheck,
   ShoppingBag,
   Star,
   Truck,
@@ -25,11 +25,25 @@ import Header from "../components/header.jsx";
 import Footer from "../components/footer.jsx";
 import ChatBox from "../components/ChatBox.jsx";
 import ProductO2OExtras from "./components/ProductO2OExtras.jsx";
-import ProductConversionSuite from "./components/ProductConversionSuite.jsx";
 import ProductProInsights from "./components/ProductProInsights.jsx";
 import ProductReviewsSection from "./components/ProductReviewsSection.jsx";
 import { recordRecentlyViewed } from "./components/ProductsTopBrandsAndRecent.jsx";
+import { formatStoreNameForLocale } from "../components/HeaderCommerceTools.jsx";
+import { formatCategoryForLocale } from "../../i18n";
 import "./style/productDetail.css";
+
+function formatOptionNameForLocale(name, language) {
+  if (language !== "en") return name || "";
+  const raw = String(name || "").trim();
+  const key = raw.toLowerCase();
+  if (/kích cỡ|kích thước|cỡ|size/.test(key)) return "Size";
+  if (/màu sắc|màu/.test(key)) return "Color";
+  if (/phiên bản/.test(key)) return "Variant";
+  if (/trọng lượng/.test(key)) return "Weight";
+  if (/độ cứng/.test(key)) return "Flex";
+  if (/cán vợt/.test(key)) return "Grip";
+  return raw;
+}
 
 /* ============================================================
    CONFIG
@@ -605,6 +619,12 @@ export default function ProductDetail() {
 
   const [favorite, setFavorite] = useState(false);
 
+  const [activeInfoTab, setActiveInfoTab] = useState("description");
+
+  useEffect(() => {
+    setActiveInfoTab("description");
+  }, [slug]);
+
   /* ==========================================================
      FETCH PRODUCT
      ========================================================== */
@@ -643,8 +663,6 @@ export default function ProductDetail() {
       );
 
       const data = await response.json().catch(() => null);
-      console.log("ADD CART STATUS:", response.status);
-      console.log("ADD CART RESPONSE:", data);
       if (!response.ok) {
         throw new Error(data?.message || `HTTP ${response.status}`);
       }
@@ -835,7 +853,7 @@ export default function ProductDetail() {
 
   const brand = getBrandName(product);
 
-  const category = getCategoryName(product);
+  const category = formatCategoryForLocale(getCategoryName(product), language === "en");
 
   const rating = getRating(product);
 
@@ -1275,6 +1293,72 @@ export default function ProductDetail() {
     }
   }, [productName, product]);
 
+  const handlePickSuggestedSize = useCallback(
+    (sizeLabel, { dryRun = false } = {}) => {
+      if (!sizeLabel) return false;
+      const needle = String(sizeLabel).trim().toLowerCase();
+      if (Array.isArray(options) && options.length > 0) {
+        const sizeOpt = options.find((opt) => /size|kích|cỡ/i.test(String(opt?.option_name || "")));
+        if (sizeOpt && Array.isArray(sizeOpt.values)) {
+          const matched = sizeOpt.values.find((val) => {
+            const name = String(val?.value_name || "").trim().toLowerCase();
+            return name === needle || name === `eu ${needle}` || name.startsWith(`${needle} `) || name.endsWith(` ${needle}`);
+          });
+          if (matched && isOptionAvailable(sizeOpt, matched)) {
+            if (!dryRun) {
+              handleOptionSelect(sizeOpt, matched);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+            return true;
+          }
+        }
+      }
+      if (Array.isArray(variants) && variants.length > 1) {
+        const matchedVariant = variants.find((v) => {
+          const name = String(v?.variant_name || "").trim().toLowerCase();
+          return (
+            isVariantAvailable(v) &&
+            (name === needle || name.includes(`size ${needle}`) || name.endsWith(` ${needle}`))
+          );
+        });
+        if (matchedVariant) {
+          if (!dryRun) {
+            setSelectedVariantId(matchedVariant.variant_id);
+            setQuantity(1);
+            setCartMessage("");
+            setCartError("");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          return true;
+        }
+      }
+      return false;
+    },
+    [options, variants, isOptionAvailable, handleOptionSelect],
+  );
+
+  const inventoryLocations =
+    selectedVariant && Array.isArray(selectedVariant.inventory) ? selectedVariant.inventory : [];
+  const shortSummary =
+    product?.localized_short_description || product?.short_description || "";
+
+  const deliveryWindow = useMemo(() => {
+    const start = new Date();
+    start.setDate(start.getDate() + 2);
+    const end = new Date();
+    end.setDate(end.getDate() + 3);
+    const fmt = (d) =>
+      `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return `${fmt(start)} – ${fmt(end)}`;
+  }, []);
+
+  const hasSizeFinder = useMemo(() => {
+    const key = `${product?.category_slug || ""} ${product?.category_name || ""} ${product?.product_slug || ""} ${product?.product_name || ""}`.toLowerCase();
+    return /(giay|giày|chay-bo|pegasus|ultraboost|adizero|shb|quan-ao|quần|áo|ao-|quan-|trang-phuc|polo|jersey|short)/.test(key);
+  }, [product]);
+
+  const qualifiesFreeShip = currentPrice * quantity >= 1000000;
+
   /* ==========================================================
      RENDER LOADING
      ========================================================== */
@@ -1385,10 +1469,7 @@ export default function ProductDetail() {
           ================================================== */}
 
           <section className="zosan-product-detail-main">
-            {/* =================================================
-                LEFT - GALLERY
-            ================================================= */}
-
+            {/* LEFT - GALLERY */}
             <div className="zosan-product-detail-gallery">
               <div className="zosan-detail-gallery-main">
                 {currentImage && !imageError ? (
@@ -1399,25 +1480,16 @@ export default function ProductDetail() {
                   />
                 ) : (
                   <div className="zosan-detail-gallery-empty">
-                    <ShoppingBag size={48} strokeWidth={1.3} />
-
+                    <ShoppingBag size={44} strokeWidth={1.3} />
                     <span>{text.noImage}</span>
                   </div>
                 )}
 
-                {/* TOP RIGHT */}
-
-                {product?.model_3d_url && (
-                  <span className="zosan-detail-gallery-3d-badge">3D</span>
+                {images.length > 1 && (
+                  <div className="zosan-detail-gallery-counter">
+                    {`${activeImageIndex + 1} / ${images.length}`}
+                  </div>
                 )}
-
-                <div className="zosan-detail-gallery-counter">
-                  {images.length > 0
-                    ? `${activeImageIndex + 1} / ${images.length}`
-                    : "0 / 0"}
-                </div>
-
-                {/* NAVIGATION */}
 
                 {images.length > 1 && (
                   <>
@@ -1442,9 +1514,7 @@ export default function ProductDetail() {
                 )}
               </div>
 
-              {/* THUMBNAILS */}
-
-              {images.length > 0 && (
+              {images.length > 1 && (
                 <div className="zosan-detail-gallery-thumbnails">
                   {images.map((image, index) => (
                     <button
@@ -1453,7 +1523,6 @@ export default function ProductDetail() {
                       className={index === activeImageIndex ? "is-active" : ""}
                       onClick={() => {
                         setActiveImageIndex(index);
-
                         setImageError(false);
                       }}
                       aria-label={`${text.imageView} ${index + 1}`}
@@ -1462,72 +1531,26 @@ export default function ProductDetail() {
                         src={image.image_url}
                         alt={image.alt_text || `${productName} ${index + 1}`}
                       />
-
-                      {index === activeImageIndex && (
-                        <span className="zosan-thumbnail-check">
-                          <Check size={13} />
-                        </span>
-                      )}
                     </button>
                   ))}
                 </div>
               )}
-
-              {/* IMAGE DESCRIPTION */}
-
-              {images.length > 1 && (
-                <div className="zosan-detail-gallery-caption">
-                  <span>
-                    {language === "en"
-                      ? `${images.length} angles · Product gallery`
-                      : `${images.length} góc nhìn · Bộ ảnh sản phẩm`}
-                  </span>
-                </div>
-              )}
             </div>
 
-            {/* =================================================
-                RIGHT - INFORMATION
-            ================================================= */}
-
+            {/* RIGHT - FOCUSED BUY BOX */}
             <div className="zosan-product-detail-info">
-              {/* BRAND */}
-
-              {brand && <span className="zosan-detail-brand">{brand}</span>}
-
-              {/* TITLE */}
-
-              <h1 className="zosan-detail-title">{productName}</h1>
-
-              {/* META */}
-
-              <div className="zosan-detail-meta-row">
+              <div className="zosan-detail-kicker-row">
+                <span>{[brand, category].filter(Boolean).join(" · ")}</span>
                 <div className="zosan-detail-rating">
-                  <span className="zosan-detail-stars">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star
-                        key={star}
-                        size={14}
-                        fill={
-                          star <= Math.round(rating) ? "currentColor" : "none"
-                        }
-                      />
-                    ))}
+                  <span className="zosan-detail-stars" aria-hidden="true">
+                    <Star size={14} fill={rating > 0 ? "currentColor" : "none"} />
                   </span>
-
                   <strong>{rating.toFixed(1)}</strong>
-
-                  <span>
-                    ({reviewCount} {text.reviews})
-                  </span>
+                  <span>({reviewCount})</span>
                 </div>
-
-                {category && (
-                  <span className="zosan-detail-category-pill">{category}</span>
-                )}
               </div>
 
-              {/* PRICE */}
+              <h1 className="zosan-detail-title">{productName}</h1>
 
               <div className="zosan-detail-price-area">
                 <span className="zosan-detail-price">
@@ -1544,8 +1567,7 @@ export default function ProductDetail() {
                   <span className="zosan-detail-sale-badge">
                     -
                     {Math.round(
-                      ((currentComparePrice - currentPrice) /
-                        currentComparePrice) *
+                      ((currentComparePrice - currentPrice) / currentComparePrice) *
                         100,
                     )}
                     %
@@ -1553,149 +1575,149 @@ export default function ProductDetail() {
                 )}
               </div>
 
-              {/* SHORT DESCRIPTION */}
-
-              <p className="zosan-detail-summary">
-                {product?.localized_short_description ||
-                  product?.short_description ||
-                  text.noDescription}
-              </p>
-
-              {/* =================================================
-                  OPTIONS
-              ================================================= */}
+              {shortSummary && (
+                <p className="zosan-detail-summary">{shortSummary}</p>
+              )}
 
               {options.length > 0 && (
                 <div className="zosan-detail-options">
-                  {options.map((option) => (
-                    <div
-                      className="zosan-detail-option-group"
-                      key={option.option_id}
-                    >
-                      <div className="zosan-detail-option-header">
-                        <strong>{option.option_name}</strong>
-
-                        <span>
-                          {option.values?.find((value) =>
-                            isOptionSelected(option, value),
-                          )?.value_name || ""}
-                        </span>
-                      </div>
-
+                  {options.map((option) => {
+                    const isSizeOption = /size|kích|cỡ/i.test(String(option?.option_name || ""));
+                    return (
                       <div
-                        className={`zosan-detail-option-list ${
-                          option.option_type === "color" ? "is-color" : ""
-                        }`}
+                        className="zosan-detail-option-group"
+                        key={option.option_id}
                       >
-                        {Array.isArray(option.values) &&
-                          option.values.map((value) => {
-                            const selected = isOptionSelected(option, value);
+                        <div className="zosan-detail-option-header">
+                          <div className="zosan-detail-option-label">
+                            <strong>{formatOptionNameForLocale(option.option_name, language)}</strong>
+                            <span>
+                              {option.values?.find((value) =>
+                                isOptionSelected(option, value),
+                              )?.value_name || ""}
+                            </span>
+                          </div>
+                          {isSizeOption && (
+                            <button
+                              type="button"
+                              className="zosan-detail-size-link"
+                              onClick={() =>
+                                document
+                                  .getElementById("sporthub-size-finder")
+                                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                              }
+                            >
+                              <Ruler size={13} aria-hidden="true" />
+                              {language === "en" ? "Size guide" : "Chọn size"}
+                            </button>
+                          )}
+                        </div>
 
-                            const availableOption = isOptionAvailable(
-                              option,
-                              value,
-                            );
+                        <div
+                          className={`zosan-detail-option-list ${
+                            option.option_type === "color" ? "is-color" : ""
+                          }`}
+                        >
+                          {Array.isArray(option.values) &&
+                            option.values.map((value) => {
+                              const selected = isOptionSelected(option, value);
+                              const availableOption = isOptionAvailable(option, value);
 
-                            return (
-                              <button
-                                type="button"
-                                key={value.option_value_id}
-                                className={[
-                                  "zosan-detail-option-button",
-                                  selected ? "is-selected" : "",
-                                  !availableOption ? "is-disabled" : "",
-                                ]
-                                  .filter(Boolean)
-                                  .join(" ")}
-                                onClick={() => {
-                                  if (!availableOption) {
-                                    return;
-                                  }
-
-                                  handleOptionSelect(option, value);
-                                }}
-                                disabled={!availableOption}
-                                title={value.value_name}
-                              >
-                                {option.option_type === "color" &&
-                                  value.color_hex && (
-                                    <span
-                                      className="zosan-detail-color-dot"
-                                      style={{
-                                        backgroundColor: value.color_hex,
-                                      }}
-                                    />
-                                  )}
-
-                                <span>{value.value_name}</span>
-                              </button>
-                            );
-                          })}
+                              return (
+                                <button
+                                  type="button"
+                                  key={value.option_value_id}
+                                  className={[
+                                    "zosan-detail-option-button",
+                                    selected ? "is-selected" : "",
+                                    !availableOption ? "is-disabled" : "",
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" ")}
+                                  onClick={() => {
+                                    if (!availableOption) return;
+                                    handleOptionSelect(option, value);
+                                  }}
+                                  disabled={!availableOption}
+                                  title={value.value_name}
+                                >
+                                  {option.option_type === "color" &&
+                                    value.color_hex && (
+                                      <span
+                                        className="zosan-detail-color-dot"
+                                        style={{ backgroundColor: value.color_hex }}
+                                      />
+                                    )}
+                                  <span>{value.value_name}</span>
+                                </button>
+                              );
+                            })}
+                        </div>
                       </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {options.length === 0 && variants.length > 1 && (
+                <div className="zosan-detail-options">
+                  <div className="zosan-detail-option-group">
+                    <div className="zosan-detail-option-header">
+                      <div className="zosan-detail-option-label">
+                        <strong>{hasSizeFinder ? text.size : text.variant}</strong>
+                        <span>{getVariantLabel(selectedVariant)}</span>
+                      </div>
+                      {hasSizeFinder && (
+                        <button
+                          type="button"
+                          className="zosan-detail-size-link"
+                          onClick={() =>
+                            document
+                              .getElementById("sporthub-size-finder")
+                              ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                          }
+                        >
+                          <Ruler size={13} aria-hidden="true" />
+                          {language === "en" ? "Size guide" : "Chọn size"}
+                        </button>
+                      )}
                     </div>
-                  ))}
+                    <div className="zosan-detail-option-list">
+                      {variants.map((variant) => {
+                        const isSelected = String(selectedVariant?.variant_id) === String(variant.variant_id);
+                        const canPick = isVariantAvailable(variant);
+                        return (
+                          <button
+                            type="button"
+                            key={variant.variant_id}
+                            className={[
+                              "zosan-detail-option-button",
+                              isSelected ? "is-selected" : "",
+                              !canPick ? "is-disabled" : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" ")}
+                            disabled={!canPick}
+                            onClick={() => {
+                              if (!canPick) return;
+                              setSelectedVariantId(variant.variant_id);
+                              setQuantity(1);
+                              setCartMessage("");
+                              setCartError("");
+                            }}
+                          >
+                            <span>{getVariantLabel(variant)}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               )}
-
-              {/* =================================================
-                  VARIANT INFO
-              ================================================= */}
-
-              {selectedVariant && (
-                <div className="zosan-detail-variant-card">
-                  <div>
-                    <span>{text.variant}</span>
-
-                    <strong>
-                      {getVariantLabel(selectedVariant) || text.defaultVariant}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <span>{text.sku}</span>
-
-                    <strong>{sku}</strong>
-                  </div>
-                </div>
-              )}
-
-              {/* =================================================
-                  STOCK
-              ================================================= */}
-
-              <div className="zosan-detail-stock-row">
-                <div
-                  className={`zosan-detail-stock-status ${
-                    !available ? "is-out" : currentStock <= 5 ? "is-low" : ""
-                  }`}
-                >
-                  <span className="zosan-detail-stock-dot" />
-
-                  <span>
-                    {!available
-                      ? text.outOfStock
-                      : currentStock <= 5
-                        ? `${text.lowStock} · ${currentStock}`
-                        : text.available}
-                  </span>
-                </div>
-
-                {available && currentStock > 0 && (
-                  <span className="zosan-detail-stock-count">
-                    {currentStock}{" "}
-                    {language === "en" ? "available" : "sản phẩm"}
-                  </span>
-                )}
-              </div>
-
-              {/* =================================================
-                  QUANTITY
-              ================================================= */}
 
               <div className="zosan-detail-buy-row">
                 <div className="zosan-detail-quantity-box">
                   <span>{text.quantity}</span>
-
                   <div className="zosan-detail-quantity-control">
                     <button
                       type="button"
@@ -1705,9 +1727,7 @@ export default function ProductDetail() {
                     >
                       <Minus size={15} />
                     </button>
-
                     <strong>{quantity}</strong>
-
                     <button
                       type="button"
                       disabled={!available || quantity >= currentStock}
@@ -1718,11 +1738,23 @@ export default function ProductDetail() {
                     </button>
                   </div>
                 </div>
-              </div>
 
-              {/* =================================================
-                  CART MESSAGE
-              ================================================= */}
+                <div className="zosan-detail-stock-inline">
+                  <span
+                    className={`zosan-detail-stock-status ${
+                      !available ? "is-out" : currentStock <= 5 ? "is-low" : ""
+                    }`}
+                  >
+                    <span className="zosan-detail-stock-dot" />
+                    {!available
+                      ? text.outOfStock
+                      : `${text.available} (${currentStock})`}
+                  </span>
+                  {sku && sku !== "—" && (
+                    <span className="zosan-detail-sku-inline">SKU: {sku}</span>
+                  )}
+                </div>
+              </div>
 
               {cartMessage && (
                 <div
@@ -1731,7 +1763,6 @@ export default function ProductDetail() {
                   aria-live="polite"
                 >
                   <Check size={15} />
-
                   <span>{cartMessage}</span>
                 </div>
               )}
@@ -1742,14 +1773,9 @@ export default function ProductDetail() {
                   role="alert"
                 >
                   <AlertCircle size={15} />
-
                   <span>{cartError}</span>
                 </div>
               )}
-
-              {/* =================================================
-                  ACTION BUTTONS
-              ================================================= */}
 
               <div className="zosan-detail-action-row">
                 <button
@@ -1760,8 +1786,7 @@ export default function ProductDetail() {
                   }
                   onClick={() => addToCart()}
                 >
-                  <ShoppingBag size={18} />
-
+                  <ShoppingBag size={17} />
                   <span>
                     {addingToCart ? text.addingToCart : text.addToCart}
                   </span>
@@ -1773,19 +1798,11 @@ export default function ProductDetail() {
                   disabled={
                     !available || !allRequiredOptionsSelected || addingToCart
                   }
-                  onClick={() =>
-                    addToCart({
-                      buyNow: true,
-                    })
-                  }
+                  onClick={() => addToCart({ buyNow: true })}
                 >
                   {text.buyNow}
                 </button>
               </div>
-
-              {/* =================================================
-                  SECONDARY
-              ================================================= */}
 
               <div className="zosan-detail-secondary-actions">
                 <button
@@ -1793,235 +1810,229 @@ export default function ProductDetail() {
                   className={favorite ? "is-active" : ""}
                   onClick={handleToggleFavorite}
                 >
-                  <Heart size={16} fill={favorite ? "currentColor" : "none"} />
-
+                  <Heart size={15} fill={favorite ? "currentColor" : "none"} />
                   <span>{favorite ? text.removeWishlist : text.wishlist}</span>
                 </button>
 
                 <button type="button" onClick={handleShare}>
-                  <Share2 size={16} />
-
+                  <Share2 size={15} />
                   <span>{text.share}</span>
                 </button>
               </div>
 
               <ProductO2OExtras product={product} />
 
-              {/* =================================================
-                  BENEFITS
-              ================================================= */}
+              <p className="zosan-detail-trust-line">
+                {language === "en"
+                  ? "100% authentic · 30-day size exchange · Nationwide delivery"
+                  : "Chính hãng 100% · Đổi size trong 30 ngày · Giao hàng toàn quốc"}
+              </p>
 
-              <div className="zosan-detail-benefits">
-                <div className="zosan-detail-benefit">
-                  <span className="zosan-detail-benefit-icon">
-                    <ShieldCheck size={19} />
-                  </span>
-
-                  <div>
-                    <strong>{text.authentic}</strong>
-
-                    <span>{text.authenticDescription}</span>
+              <div className="zosan-detail-utility-card">
+                <div className="zosan-detail-utility-row">
+                  <Truck size={16} aria-hidden="true" />
+                  <div className="zosan-detail-utility-body">
+                    <strong>
+                      {language === "en"
+                        ? `Estimated delivery: ${deliveryWindow}`
+                        : `Dự kiến giao: ${deliveryWindow}`}
+                    </strong>
+                    <span>
+                      {qualifiesFreeShip
+                        ? language === "en"
+                          ? "Qualifies for free standard shipping · 2H store pickup available."
+                          : "Đơn này được miễn phí giao hàng tiêu chuẩn · Hỗ trợ nhận tại cửa hàng trong 2H."
+                        : language === "en"
+                          ? "Free standard shipping on orders from 1,000,000 ₫."
+                          : "Miễn phí vận chuyển cho đơn từ 1.000.000 ₫ · Nhận tại cửa hàng trong 2H."}
+                    </span>
                   </div>
                 </div>
 
-                <div className="zosan-detail-benefit">
-                  <span className="zosan-detail-benefit-icon">
-                    <Truck size={19} />
-                  </span>
-
-                  <div>
-                    <strong>{text.fastDelivery}</strong>
-
-                    <span>{text.fastDeliveryDescription}</span>
+                <div className="zosan-detail-utility-row">
+                  <RotateCcw size={16} aria-hidden="true" />
+                  <div className="zosan-detail-utility-body">
+                    <strong>
+                      {language === "en"
+                        ? "Returns & transparent refunds"
+                        : "Đổi trả & hoàn tiền minh bạch"}
+                    </strong>
+                    <span>
+                      {language === "en"
+                        ? "Free size exchange within 30 days · Refunds via VNPay or bank transfer."
+                        : "Đổi size miễn phí trong 30 ngày · Hỗ trợ hoàn tiền qua VNPay hoặc chuyển khoản."}
+                    </span>
                   </div>
                 </div>
 
-                <div className="zosan-detail-benefit">
-                  <span className="zosan-detail-benefit-icon">
-                    <ShieldCheck size={19} />
-                  </span>
-
-                  <div>
-                    <strong>{text.secureShopping}</strong>
-
-                    <span>{text.secureShoppingDescription}</span>
+                {hasSizeFinder ? (
+                  <div className="zosan-detail-utility-row">
+                    <Ruler size={16} aria-hidden="true" />
+                    <div className="zosan-detail-utility-body">
+                      <strong>
+                        {language === "en" ? "Unsure about your size?" : "Cần kiểm tra size phù hợp?"}
+                      </strong>
+                      <span>
+                        {language === "en"
+                          ? "Convert foot length & width to EU / US / UK / CM in seconds."
+                          : "Quy đổi nhanh chiều dài và form chân sang EU / US / UK / CM."}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="zosan-detail-utility-link"
+                      onClick={() =>
+                        document
+                          .getElementById("sporthub-size-finder")
+                          ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                      }
+                    >
+                      {language === "en" ? "Size finder" : "Tính size"}
+                    </button>
                   </div>
-                </div>
+                ) : inventoryLocations.length > 0 ? (
+                  <div className="zosan-detail-utility-row">
+                    <MapPin size={16} aria-hidden="true" />
+                    <div className="zosan-detail-utility-body">
+                      <strong>
+                        {language === "en"
+                          ? `Available at ${inventoryLocations.length} locations`
+                          : `Có sẵn tại ${inventoryLocations.length} cửa hàng / kho`}
+                      </strong>
+                      <span>{formatStoreNameForLocale(inventoryLocations[0].location_name, language === "en")}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="zosan-detail-utility-link"
+                      onClick={() => {
+                        setActiveInfoTab("inventory");
+                        document
+                          .getElementById("sporthub-detail-tabs")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                    >
+                      {language === "en" ? "View stock" : "Xem kho"}
+                    </button>
+                  </div>
+                ) : null}
               </div>
             </div>
           </section>
 
-          {/* ====================================================
-              LOWER INFORMATION
-          ==================================================== */}
-
+          {/* LOWER SECTION: CLEAN TABS + SIZE FINDER + REVIEWS */}
           <section className="zosan-detail-lower">
-            {/* DESCRIPTION */}
-
-            <div className="zosan-detail-information-card">
-              <div className="zosan-detail-section-heading">
-                <span className="zosan-detail-section-icon">
-                  <Package size={18} />
-                </span>
-
-                <div>
-                  <span>SPORTHUB PRODUCT</span>
-
-                  <h2>{text.description}</h2>
-                </div>
-              </div>
-
-              <div className="zosan-detail-description-content">
-                {description ? (
-                  <div className="zosan-detail-description-text">
-                    {description}
-                  </div>
-                ) : (
-                  <p>{text.noDescription}</p>
+            <div id="sporthub-detail-tabs" className="zosan-detail-tabs-card">
+              <div className="zosan-detail-tab-bar" role="tablist" aria-label={text.productInformation}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeInfoTab === "description"}
+                  className={activeInfoTab === "description" ? "is-active" : ""}
+                  onClick={() => setActiveInfoTab("description")}
+                >
+                  {text.description}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeInfoTab === "specs"}
+                  className={activeInfoTab === "specs" ? "is-active" : ""}
+                  onClick={() => setActiveInfoTab("specs")}
+                >
+                  {text.specifications}
+                </button>
+                {inventoryLocations.length > 0 && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeInfoTab === "inventory"}
+                    className={activeInfoTab === "inventory" ? "is-active" : ""}
+                    onClick={() => setActiveInfoTab("inventory")}
+                  >
+                    {language === "en" ? "Store stock" : "Còn hàng tại cửa hàng"} ({inventoryLocations.length})
+                  </button>
                 )}
               </div>
-            </div>
 
-            {/* SPECIFICATIONS */}
-
-            <div className="zosan-detail-information-card">
-              <div className="zosan-detail-section-heading">
-                <span className="zosan-detail-section-icon">
-                  <Ruler size={18} />
-                </span>
-
-                <div>
-                  <span>SPORTHUB DATA</span>
-
-                  <h2>{text.specifications}</h2>
-                </div>
-              </div>
-
-              <div className="zosan-detail-spec-grid">
-                <div className="zosan-detail-spec-item">
-                  <span>{text.brand}</span>
-
-                  <strong>{brand || "—"}</strong>
-                </div>
-
-                <div className="zosan-detail-spec-item">
-                  <span>{text.category}</span>
-
-                  <strong>{category || "—"}</strong>
-                </div>
-
-                <div className="zosan-detail-spec-item">
-                  <span>{text.sku}</span>
-
-                  <strong>{sku}</strong>
-                </div>
-
-                <div className="zosan-detail-spec-item">
-                  <span>{text.stock}</span>
-
-                  <strong>{currentStock}</strong>
-                </div>
-
-                {selectedVariant?.weight_gram !== null &&
-                  selectedVariant?.weight_gram !== undefined && (
-                    <div className="zosan-detail-spec-item">
-                      <span>{text.weight}</span>
-
-                      <strong>{selectedVariant.weight_gram} g</strong>
-                    </div>
-                  )}
-
-                {selectedVariant &&
-                  (selectedVariant.length_cm != null ||
-                    selectedVariant.width_cm != null ||
-                    selectedVariant.height_cm != null) && (
-                    <div className="zosan-detail-spec-item">
-                      <span>{text.dimensions}</span>
-
-                      <strong>
-                        {selectedVariant.length_cm ?? "—"} ×{" "}
-                        {selectedVariant.width_cm ?? "—"} ×{" "}
-                        {selectedVariant.height_cm ?? "—"} cm
-                      </strong>
-                    </div>
-                  )}
-              </div>
-            </div>
-
-            {/* INVENTORY */}
-
-            {selectedVariant &&
-              Array.isArray(selectedVariant.inventory) &&
-              selectedVariant.inventory.length > 0 && (
-                <div className="zosan-detail-information-card">
-                  <div className="zosan-detail-section-heading">
-                    <span className="zosan-detail-section-icon">
-                      <Package size={18} />
-                    </span>
-
-                    <div>
-                      <span>SPORTHUB INVENTORY</span>
-
-                      <h2>{text.inventory}</h2>
-                    </div>
+              <div className="zosan-detail-tab-panel" role="tabpanel">
+                {activeInfoTab === "description" && (
+                  <div className="zosan-detail-description-content">
+                    {description ? (
+                      <div className="zosan-detail-description-text">
+                        {description}
+                      </div>
+                    ) : (
+                      <p>{text.noDescription}</p>
+                    )}
                   </div>
+                )}
 
+                {activeInfoTab === "specs" && (
+                  <dl className="zosan-detail-spec-list">
+                    <div>
+                      <dt>{text.brand}</dt>
+                      <dd>{brand || "—"}</dd>
+                    </div>
+                    <div>
+                      <dt>{text.category}</dt>
+                      <dd>{category || "—"}</dd>
+                    </div>
+                    <div>
+                      <dt>{text.sku}</dt>
+                      <dd>{sku}</dd>
+                    </div>
+                    <div>
+                      <dt>{text.stock}</dt>
+                      <dd>{currentStock}</dd>
+                    </div>
+                    {selectedVariant?.weight_gram !== null &&
+                      selectedVariant?.weight_gram !== undefined && (
+                        <div>
+                          <dt>{text.weight}</dt>
+                          <dd>{selectedVariant.weight_gram} g</dd>
+                        </div>
+                      )}
+                    {selectedVariant &&
+                      (selectedVariant.length_cm != null ||
+                        selectedVariant.width_cm != null ||
+                        selectedVariant.height_cm != null) && (
+                        <div>
+                          <dt>{text.dimensions}</dt>
+                          <dd>
+                            {selectedVariant.length_cm ?? "—"} ×{" "}
+                            {selectedVariant.width_cm ?? "—"} ×{" "}
+                            {selectedVariant.height_cm ?? "—"} cm
+                          </dd>
+                        </div>
+                      )}
+                  </dl>
+                )}
+
+                {activeInfoTab === "inventory" && inventoryLocations.length > 0 && (
                   <div className="zosan-detail-inventory-grid">
-                    {selectedVariant.inventory.map((location) => (
+                    {inventoryLocations.map((location) => (
                       <div
                         key={location.inventory_id}
                         className="zosan-detail-inventory-item"
                       >
-                        <span>{location.location_name}</span>
-
+                        <span>{formatStoreNameForLocale(location.location_name, language === "en")}</span>
                         <strong>
                           {location.available_quantity}{" "}
-                          {language === "en" ? "available" : "còn"}
+                          {language === "en" ? "in stock" : "sản phẩm"}
                         </strong>
                       </div>
                     ))}
                   </div>
-                </div>
-              )}
-
-            {/* 3D MODEL */}
-
-            {product?.model_3d_url && (
-              <div className="zosan-detail-3d-card">
-                <div>
-                  <span className="zosan-detail-3d-label">3D</span>
-
-                  <h2>{text.model3d}</h2>
-
-                  <p>
-                    {language === "en"
-                      ? "Explore this product in a future interactive 3D viewer."
-                      : "Khám phá sản phẩm bằng trình xem 3D tương tác trong phiên bản tiếp theo."}
-                  </p>
-                </div>
-
-                <a
-                  href={product.model_3d_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="zosan-detail-3d-button"
-                >
-                  {text.openModel3d}
-                </a>
+                )}
               </div>
-            )}
+            </div>
 
-            <ProductConversionSuite
+            <ProductProInsights
               product={product}
-              currentPrice={selectedVariant?.price ?? product?.base_price ?? 0}
-              inStock={
-                selectedVariant
-                  ? Number(selectedVariant.available_stock ?? selectedVariant.stock ?? 0) > 0
-                  : Number(product?.available_stock ?? product?.stock ?? 0) > 0
-              }
+              options={options}
+              language={language}
+              onPickSize={handlePickSuggestedSize}
             />
-
-            <ProductProInsights product={product} />
 
             <ProductReviewsSection productSlug={product?.product_slug || slug} />
           </section>

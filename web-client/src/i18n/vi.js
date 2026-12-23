@@ -639,7 +639,7 @@ const vi = {
 
         section2: {
           title: "2. Chính sách hoàn/hủy lịch đặt sân",
-          text: "Áp dụng đồng nhất theo chính sách hủy sân của SportHub: hủy trước từ 24 giờ trở lên được hoàn 100%, hủy trước từ 6 giờ đến dưới 24 giờ được hoàn 50%, hủy muộn hơn 6 giờ không áp dụng hoàn tiền. Khoản hoàn luôn được xử lý riêng trên sổ cái tài chính (tiền mặt hoặc mô phỏng Demo cho VNPay Sandbox).",
+          text: "Áp dụng đồng nhất theo chính sách hủy sân của SportHub: hủy trước từ 24 giờ trở lên được hoàn 100%, hủy trước từ 6 giờ đến dưới 24 giờ được hoàn 50%, hủy muộn hơn 6 giờ không áp dụng hoàn tiền. Khoản hoàn luôn được xử lý riêng trên sổ cái tài chính (tiền mặt tại sân hoặc hoàn qua cổng VNPay).",
         },
 
         section3: {
@@ -1031,7 +1031,7 @@ const vi = {
             },
             {
               title: "Bước 4 – Chọn hình thức thanh toán:",
-              text: "Chọn thanh toán trực tuyến qua cổng VNPay Sandbox (hệ thống giữ slot độc quyền trong 15 phút) hoặc thanh toán Tiền mặt tại quầy sân.",
+              text: "Chọn thanh toán trực tuyến qua cổng VNPay (hệ thống giữ slot độc quyền trong 15 phút) hoặc thanh toán Tiền mặt tại quầy sân.",
             },
             {
               title: "Bước 5 – Nhận xác nhận & Ra sân:",
@@ -1071,7 +1071,7 @@ const vi = {
             },
             {
               title: "Tách biệt thao tác hủy & hoàn tiền:",
-              text: "Hủy sân giải phóng khung giờ ngay lập tức và gửi email/thông báo xác nhận. Khoản hoàn (nếu đủ điều kiện) được quản trị viên xử lý riêng trên sổ cái tài chính (hoàn tiền mặt hoặc bản ghi hoàn Demo đối với VNPay Sandbox).",
+              text: "Hủy sân giải phóng khung giờ ngay lập tức và gửi email/thông báo xác nhận. Khoản hoàn (nếu đủ điều kiện) được quản trị viên xử lý riêng trên sổ cái tài chính (hoàn tiền mặt tại sân hoặc hoàn qua cổng VNPay).",
             },
           ],
         },
@@ -1079,8 +1079,8 @@ const vi = {
           title: "4. Phương thức thanh toán & Xác nhận tự động",
           bullets: [
             {
-              title: "VNPay Sandbox:",
-              text: "Xác thực chữ ký SHA-512 hai lớp qua IPN và Browser Return. Nếu giao dịch đến muộn sau khi hết 15 phút giữ chỗ, hệ thống ghi nhận trạng thái Cần đối soát (needs_review) để hoàn 100% hoặc đổi lịch.",
+              title: "Cổng thanh toán VNPay:",
+              text: "Xác thực chữ ký SHA-512 hai lớp qua IPN và Browser Return. Nếu giao dịch đến muộn sau khi hết 15 phút giữ chỗ, hệ thống ghi nhận trạng thái Cần đối soát để hoàn 100% hoặc đổi lịch.",
             },
             {
               title: "Tiền mặt tại sân:",

@@ -40,9 +40,9 @@ final class AdminBookingFinanceController
         if (($this->actor['role'] ?? '') !== 'admin') $this->respond(403, false, 'Bạn không có quyền quản lý thanh toán sân.');
     }
 
-    private function csrf(): void
+    private function csrf(string $sessionKey = 'admin_bookings_csrf'): void
     {
-        $expected = $_SESSION['admin_bookings_csrf'] ?? null;
+        $expected = $_SESSION[$sessionKey] ?? null;
         $provided = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
         if (!is_string($expected) || !is_string($provided) || $expected === '' || !hash_equals($expected, $provided)) {
             $this->respond(403, false, 'Phiên xác thực thao tác không hợp lệ. Vui lòng tải lại trang.');
@@ -72,8 +72,8 @@ final class AdminBookingFinanceController
     private function run(callable $operation, string $message): never
     {
         try { $data = $operation(); }
-        catch (BookingFinanceException $e) { $this->respond($e->httpStatus, false, $e->getMessage()); }
-        catch (Throwable $e) { error_log('Booking finance operation: ' . get_class($e)); $this->respond(500, false, 'Không thể xử lý nghiệp vụ thanh toán sân.'); }
+        catch (BookingFinanceException $e) { $this->respond($e->httpStatus, false, $e->getMessage(), $e->extra); }
+        catch (Throwable $e) { error_log('Booking finance operation: ' . $e->getMessage()); $this->respond(500, false, 'Không thể xử lý nghiệp vụ thanh toán sân.'); }
         $this->respond(200, true, $message, $data);
     }
 
@@ -96,9 +96,15 @@ final class AdminBookingFinanceController
             $data['can_collect_cash'] = false;
             $data['actions']['can_collect_cash'] = false;
             $data['actions']['refund_mode'] = null;
+            $data['actions']['can_review_refund_request'] = false;
+            $data['actions']['can_resolve_dispute'] = false;
             foreach ($data['events'] as &$event) { unset($event['actor_user_id'], $event['first_name'], $event['last_name'], $event['details'], $event['idempotency_key']); }
             unset($event);
             foreach ($data['refunds'] as &$refund) unset($refund['created_by']);
+            unset($refund);
+            if (is_array($data['refund_request'])) {
+                unset($data['refund_request']['processed_by']);
+            }
             return $data;
         }, 'Thanh toán, chính sách hoàn tiền và lịch sử đặt sân của bạn.');
     }
@@ -123,7 +129,77 @@ final class AdminBookingFinanceController
         $this->admin(); $this->csrf(); $data = $this->body();
         $id = $this->id();
         if (!is_string($data['mode'] ?? null)) $this->respond(422, false, 'Cần chọn phương thức hoàn tiền.');
-        $this->run(fn() => BookingFinance::refund($this->pdo, $id, (int)$this->actor['user_id'], $data['mode'], trim($data['reason'] ?? '')),
-            $data['mode'] === 'demo' ? 'Đã ghi nhận hoàn tiền Demo; không có tiền thật được hoàn và không trừ dòng tiền thực thu.' : 'Đã ghi nhận trả lại tiền mặt; khoản hoàn được trừ khỏi dòng tiền thuần.');
+        $mode = strtolower(trim($data['mode']));
+        $ref = isset($data['refund_reference']) && is_string($data['refund_reference']) ? trim($data['refund_reference']) : '';
+        $sandboxChallengeId = isset($data['sandbox_challenge_id']) && is_string($data['sandbox_challenge_id']) ? trim($data['sandbox_challenge_id']) : '';
+        $sandboxOtp = isset($data['sandbox_otp']) && (is_string($data['sandbox_otp']) || is_int($data['sandbox_otp'])) ? trim((string)$data['sandbox_otp']) : '';
+        $successMsg = match ($mode) {
+            'vnpay' => 'VNPay Sandbox đã xác nhận hoàn tiền; khoản hoàn đã được ghi nhận và cập nhật vào dòng tiền.',
+            'bank_transfer' => 'Đã ghi nhận hoàn chuyển khoản ngân hàng; khoản hoàn đã được cập nhật vào dòng tiền.',
+            'cash' => 'Đã ghi nhận trả lại tiền mặt; khoản hoàn đã được trừ khỏi dòng tiền thuần.',
+            default => 'Đã ghi nhận đối soát hoàn tiền thành công.',
+        };
+        try {
+            $result = BookingFinance::refund($this->pdo, $id, (int)$this->actor['user_id'], $mode, trim($data['reason'] ?? ''), [
+                'refund_reference' => $ref,
+                'sandbox_challenge_id' => $sandboxChallengeId,
+                'sandbox_otp' => $sandboxOtp,
+            ]);
+            if (!empty($result['sandbox_verification_required'])) {
+                $this->respond(200, true, 'Vui lòng xác thực OTP trên cổng VNPay Sandbox để hoàn tất hoàn tiền.', $result);
+            }
+            $this->respond(200, true, $successMsg, $result);
+        } catch (BookingFinanceException $e) {
+            $this->respond($e->httpStatus, false, $e->getMessage(), $e->extra);
+        } catch (Throwable $e) {
+            error_log('Booking finance refund: ' . $e->getMessage());
+            $this->respond(500, false, 'Không thể xử lý nghiệp vụ thanh toán sân.');
+        }
+    }
+
+    public function reviewRefundRequest(): never
+    {
+        $this->admin(); $this->csrf(); $data = $this->body();
+        $id = $this->id();
+        $decision = is_string($data['decision'] ?? null) ? trim($data['decision']) : '';
+        $note = is_string($data['note'] ?? null) ? trim($data['note']) : trim((string)($data['reason'] ?? ''));
+        $ref = isset($data['refund_reference']) && is_string($data['refund_reference']) ? trim($data['refund_reference']) : null;
+        $msg = match ($decision) {
+            'needs_info' => 'Đã gửi yêu cầu bổ sung thông tin cho khách hàng.',
+            'rejected' => 'Đã từ chối yêu cầu hoàn tiền và thông báo cho khách hàng.',
+            'resolve_dispute' => 'Đã cập nhật thông tin đối soát và thông báo lại cho khách hàng.',
+            default => 'Đã cập nhật yêu cầu hoàn tiền.',
+        };
+        $this->run(
+            fn() => BookingFinance::reviewRefundRequest($this->pdo, $id, (int)$this->actor['user_id'], $decision, $note, $ref),
+            $msg
+        );
+    }
+
+    public function submitOwnRefundRequest(): never
+    {
+        $this->csrf('court_booking_csrf');
+        $data = $this->body();
+        $id = $this->id();
+        $this->run(
+            fn() => BookingFinance::submitRefundRequest($this->pdo, $id, (int)$this->actor['user_id'], $data),
+            'Đã gửi yêu cầu hoàn tiền. Admin SportHub sẽ kiểm duyệt và phản hồi sớm nhất.'
+        );
+    }
+
+    public function confirmOwnRefundReceipt(): never
+    {
+        $this->csrf('court_booking_csrf');
+        $data = $this->body();
+        $id = $this->id();
+        $decision = is_string($data['decision'] ?? null) ? trim($data['decision']) : '';
+        $note = is_string($data['note'] ?? null) ? trim($data['note']) : '';
+        $msg = $decision === 'confirmed'
+            ? 'Cảm ơn bạn đã xác nhận đã nhận được tiền hoàn!'
+            : 'Đã gửi báo cáo chưa nhận được tiền đến Admin để đối soát lại ngay.';
+        $this->run(
+            fn() => BookingFinance::confirmRefundReceipt($this->pdo, $id, (int)$this->actor['user_id'], $decision, $note),
+            $msg
+        );
     }
 }

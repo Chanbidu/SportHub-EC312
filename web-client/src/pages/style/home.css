@@ -7,6 +7,8 @@
 .jordan-page {
   --jordan-sheet-bg: #08080a;
   --jordan-border-strong: rgba(245, 239, 231, 0.14);
+  --sh-scroll-thumb: rgba(245, 239, 231, 0.24);
+  --sh-scroll-thumb-hover: rgba(245, 239, 231, 0.46);
 
   /* Shared Home E-Commerce Ecosystem Tokens (Obsidian Editorial Dark Mode) */
   --home-ink: #f5efe7;
@@ -390,7 +392,7 @@
   backdrop-filter: blur(10px);
   color: #0a0a0c;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -479,6 +481,26 @@
   position: relative;
   z-index: 24;
   background: var(--jordan-sheet-bg);
+}
+
+/* Match Footer seamlessly to Homepage palette ONLY (keeps Deep Navy footer on all other pages) */
+.jordan-page .flight-footer-wrap .zosan-footer {
+  --zosan-footer-bg-dark: #08080a;
+  --zosan-footer-text-dark: #d8d0c6;
+  --zosan-footer-heading-dark: #f5efe7;
+  --zosan-footer-muted-dark: #8c847b;
+  --zosan-footer-border-dark: rgba(245, 239, 231, 0.11);
+  --zosan-footer-hover-dark: rgba(245, 239, 231, 0.08);
+
+  --zosan-footer-bg-light: #f6f2ec;
+  --zosan-footer-text-light: #4e4944;
+  --zosan-footer-heading-light: #121110;
+  --zosan-footer-muted-light: #7c756d;
+  --zosan-footer-border-light: rgba(18, 17, 16, 0.1);
+  --zosan-footer-hover-light: rgba(18, 17, 16, 0.06);
+
+  background: var(--jordan-sheet-bg) !important;
+  border-top-color: var(--home-border) !important;
 }
 
 /* ============================================================
@@ -620,8 +642,8 @@
 
 .flight-preloader-tagline {
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.2em;
+  font-size: 12px;
+  letter-spacing: 0.16em;
   color: rgba(250, 243, 236, 0.65);
 }
 

@@ -112,7 +112,7 @@ html[data-theme="light"] .community-route .zosan-header {
   align-items: center;
   gap: 7px;
   font-family: var(--comm-sans);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -430,7 +430,7 @@ html[data-theme="light"] .community-route .zosan-header {
   padding: 5px 11px;
   border-radius: 999px;
   font-family: var(--comm-sans);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -548,7 +548,7 @@ html[data-theme="light"] .community-route .zosan-header {
   padding-bottom: 14px;
   border-bottom: 1px solid var(--community-border);
   font-family: var(--comm-sans);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -556,7 +556,7 @@ html[data-theme="light"] .community-route .zosan-header {
 }
 
 .comm-dispatch-count {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: none;
@@ -628,7 +628,7 @@ html[data-theme="light"] .community-route .zosan-header {
 
 .comm-num-mono {
   font-family: var(--comm-sans);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -643,7 +643,7 @@ html[data-theme="light"] .community-route .zosan-header {
   align-items: center;
   gap: 4px;
   font-family: var(--comm-sans);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--community-muted);
   flex-shrink: 0;
@@ -671,7 +671,7 @@ html[data-theme="light"] .community-route .zosan-header {
   align-items: center;
   justify-content: space-between;
   font-family: var(--comm-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--community-muted);
 }
 
@@ -798,7 +798,7 @@ html[data-theme="light"] .comm-grid-card:hover {
   align-items: center;
   gap: 4px;
   font-family: var(--comm-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--community-accent);
   text-decoration: none;
@@ -1021,7 +1021,7 @@ html[data-theme="light"] .comm-grid-card:hover {
   border: 1px solid color-mix(in srgb, var(--community-accent) 32%, transparent);
   color: var(--community-accent);
   font-family: var(--comm-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;

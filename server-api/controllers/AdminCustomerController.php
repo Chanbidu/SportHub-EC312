@@ -16,8 +16,10 @@ final class AdminCustomerController
         require_once __DIR__ . '/../database/config.php';
         require_once __DIR__ . '/../middleware/auth.php';
         requireAdmin();
+        date_default_timezone_set('Asia/Ho_Chi_Minh');
         $this->db = (new Database())->getConnection();
         $this->db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $this->db->exec("SET time_zone = '+07:00'");
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store, private');
     }
@@ -83,7 +85,7 @@ final class AdminCustomerController
                 $row[$key] = (int) $row[$key];
             }
         }
-        foreach (['lifetime_spend'] as $key) {
+        foreach (['lifetime_spend', 'order_spend', 'booking_spend'] as $key) {
             if (isset($row[$key])) {
                 $row[$key] = (float) $row[$key];
             }
@@ -163,15 +165,58 @@ final class AdminCustomerController
                 u.auth_provider, u.membership_tier, u.loyalty_coin, u.is_banned,
                 u.banned_at, u.banned_reason, u.created_at, u.last_login_at,
                 COALESCE(os.order_count, 0) AS order_count,
-                COALESCE(os.lifetime_spend, 0) AS lifetime_spend
+                COALESCE(bs.booking_count, 0) AS booking_count,
+                COALESCE(os.order_spend, 0) AS order_spend,
+                COALESCE(bs.booking_spend, 0) AS booking_spend,
+                (COALESCE(os.order_spend, 0) + COALESCE(bs.booking_spend, 0)) AS lifetime_spend
                 FROM users u
                 LEFT JOIN (
-                    SELECT user_id, COUNT(*) AS order_count,
-                    COALESCE(SUM(CASE WHEN payment_status IN ('paid','partially_refunded')
-                        AND status IN ('delivered','completed')
-                        THEN GREATEST(0, total_amount - refund_amount) ELSE 0 END), 0) AS lifetime_spend
-                    FROM orders GROUP BY user_id
+                    SELECT o.user_id,
+                        COUNT(*) AS order_count,
+                        COALESCE(SUM(CASE
+                            WHEN o.payment_status IN ('paid','partially_refunded','refunded')
+                            THEN GREATEST(
+                                0,
+                                (CASE WHEN o.paid_amount > 0 THEN o.paid_amount ELSE o.total_amount END)
+                                - LEAST(
+                                    CASE WHEN o.paid_amount > 0 THEN o.paid_amount ELSE o.total_amount END,
+                                    GREATEST(
+                                        0,
+                                        COALESCE(o.refund_amount, 0),
+                                        COALESCE(pt.refunded_amount, 0),
+                                        CASE WHEN o.payment_status = 'refunded'
+                                            THEN (CASE WHEN o.paid_amount > 0 THEN o.paid_amount ELSE o.total_amount END)
+                                            ELSE 0 END
+                                    )
+                                )
+                            )
+                            ELSE 0 END), 0) AS order_spend
+                    FROM orders o
+                    LEFT JOIN (
+                        SELECT order_id, SUM(amount) AS refunded_amount
+                        FROM payment_transactions
+                        WHERE status = 'refunded' AND currency = 'VND'
+                        GROUP BY order_id
+                    ) pt ON pt.order_id = o.order_id
+                    GROUP BY o.user_id
                 ) os ON os.user_id = u.user_id
+                LEFT JOIN (
+                    SELECT b.user_id,
+                        COUNT(DISTINCT b.booking_id) AS booking_count,
+                        COALESCE(SUM(CASE
+                            WHEN bp.status IN ('paid','needs_review')
+                            THEN GREATEST(0, bp.amount - COALESCE(br.refunded_amount, 0))
+                            ELSE 0 END), 0) AS booking_spend
+                    FROM bookings b
+                    LEFT JOIN booking_payments bp ON bp.booking_id = b.booking_id
+                    LEFT JOIN (
+                        SELECT booking_id, SUM(amount) AS refunded_amount
+                        FROM booking_refunds
+                        WHERE status = 'completed' AND is_demo = 0
+                        GROUP BY booking_id
+                    ) br ON br.booking_id = b.booking_id
+                    GROUP BY b.user_id
+                ) bs ON bs.user_id = u.user_id
                 WHERE {$where}
                 ORDER BY u.created_at DESC, u.user_id DESC LIMIT :limit OFFSET :offset";
             $stmt = $this->db->prepare($sql);
@@ -221,10 +266,32 @@ final class AdminCustomerController
 
             $stmt = $this->db->prepare("SELECT
                 COUNT(*) AS order_count,
-                COALESCE(SUM(CASE WHEN payment_status IN ('paid','partially_refunded')
-                    AND status IN ('delivered','completed')
-                    THEN GREATEST(0, total_amount - refund_amount) ELSE 0 END), 0) AS lifetime_spend
-                FROM orders WHERE user_id = :id");
+                COALESCE(SUM(CASE
+                    WHEN o.payment_status IN ('paid','partially_refunded','refunded')
+                    THEN GREATEST(
+                        0,
+                        (CASE WHEN o.paid_amount > 0 THEN o.paid_amount ELSE o.total_amount END)
+                        - LEAST(
+                            CASE WHEN o.paid_amount > 0 THEN o.paid_amount ELSE o.total_amount END,
+                            GREATEST(
+                                0,
+                                COALESCE(o.refund_amount, 0),
+                                COALESCE(pt.refunded_amount, 0),
+                                CASE WHEN o.payment_status = 'refunded'
+                                    THEN (CASE WHEN o.paid_amount > 0 THEN o.paid_amount ELSE o.total_amount END)
+                                    ELSE 0 END
+                            )
+                        )
+                    )
+                    ELSE 0 END), 0) AS order_spend
+                FROM orders o
+                LEFT JOIN (
+                    SELECT order_id, SUM(amount) AS refunded_amount
+                    FROM payment_transactions
+                    WHERE status = 'refunded' AND currency = 'VND'
+                    GROUP BY order_id
+                ) pt ON pt.order_id = o.order_id
+                WHERE o.user_id = :id");
             $stmt->execute(['id' => $id]);
             $summary = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
@@ -234,17 +301,47 @@ final class AdminCustomerController
             $stmt->execute(['id' => $id]);
             $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-            $stmt = $this->db->prepare('SELECT COUNT(*) FROM bookings WHERE user_id = :id');
+            $stmt = $this->db->prepare("SELECT
+                COUNT(DISTINCT b.booking_id) AS booking_count,
+                COALESCE(SUM(CASE
+                    WHEN bp.status IN ('paid','needs_review')
+                    THEN GREATEST(0, bp.amount - COALESCE(br.refunded_amount, 0))
+                    ELSE 0 END), 0) AS booking_spend
+                FROM bookings b
+                LEFT JOIN booking_payments bp ON bp.booking_id = b.booking_id
+                LEFT JOIN (
+                    SELECT booking_id, SUM(amount) AS refunded_amount
+                    FROM booking_refunds
+                    WHERE status = 'completed' AND is_demo = 0
+                    GROUP BY booking_id
+                ) br ON br.booking_id = b.booking_id
+                WHERE b.user_id = :id");
             $stmt->execute(['id' => $id]);
-            $bookingCount = (int) $stmt->fetchColumn();
+            $bookingSummary = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+            $bookingCount = (int) ($bookingSummary['booking_count'] ?? 0);
+            $bookingSpend = (float) ($bookingSummary['booking_spend'] ?? 0);
 
-            $stmt = $this->db->prepare('SELECT booking_id, court_id, start_time, end_time, status, created_at
-                FROM bookings WHERE user_id = :id ORDER BY booking_id DESC LIMIT 20');
+            $stmt = $this->db->prepare("SELECT b.booking_id, b.court_id, c.court_name, b.start_time, b.end_time, b.status, b.created_at,
+                bp.amount, bp.payment_method, bp.status AS payment_status,
+                COALESCE(br.refunded_amount, 0) AS refunded_amount
+                FROM bookings b
+                LEFT JOIN courts c ON c.court_id = b.court_id
+                LEFT JOIN booking_payments bp ON bp.booking_id = b.booking_id
+                LEFT JOIN (
+                    SELECT booking_id, SUM(amount) AS refunded_amount
+                    FROM booking_refunds
+                    WHERE status = 'completed' AND is_demo = 0
+                    GROUP BY booking_id
+                ) br ON br.booking_id = b.booking_id
+                WHERE b.user_id = :id ORDER BY b.booking_id DESC LIMIT 20");
             $stmt->execute(['id' => $id]);
             $bookings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+            $orderSpend = (float) ($summary['order_spend'] ?? 0);
             $summary['order_count'] = (int) ($summary['order_count'] ?? 0);
-            $summary['lifetime_spend'] = (float) ($summary['lifetime_spend'] ?? 0);
+            $summary['order_spend'] = $orderSpend;
+            $summary['booking_spend'] = $bookingSpend;
+            $summary['lifetime_spend'] = round($orderSpend + $bookingSpend, 2);
             $summary['booking_count'] = $bookingCount;
             $this->send(200, true, 'Lấy chi tiết khách hàng thành công.', [
                 'customer' => $this->cleanCustomer($customer),

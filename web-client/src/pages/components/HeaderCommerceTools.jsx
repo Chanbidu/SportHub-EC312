@@ -12,6 +12,7 @@ import {
   Tag,
   X,
 } from "lucide-react";
+import { useLanguage } from "../../i18n";
 import "../style/homepage/header-commerce.css";
 
 export const STORE_STORAGE_KEY = "zosan_selected_store";
@@ -44,6 +45,29 @@ const DEFAULT_STORES = [
   },
 ];
 
+export function formatStoreNameForLocale(name, isEn) {
+  const raw = String(name || "").trim();
+  if (!raw) return isEn ? "District 1 Hub" : "Cụm sân Q.1";
+  const cleaned = raw
+    .replace("ZoSan Flagship & ", "")
+    .replace("ZoSan Store & ", "");
+  if (!isEn) return cleaned;
+  return cleaned
+    .replace(/^Kho TP\.?\s*Hồ Chí Minh/i, "HCMC Warehouse")
+    .replace(/^Kho Hà Nội/i, "Hanoi Warehouse")
+    .replace(/^Kho Đà Nẵng/i, "Da Nang Warehouse")
+    .replace(/^Kho\s+/i, "Warehouse ")
+    .replace(/Cụm sân\s*&\s*Store/i, "Courts & Store")
+    .replace(/Cụm sân/i, "Court Hub")
+    .replace(/Quận\s*(\d+)/gi, "District $1")
+    .replace(/Q\.\s*(\d+)/gi, "District $1")
+    .replace(/Thủ Đức/gi, "Thu Duc")
+    .replace(/Gò Vấp/gi, "Go Vap")
+    .replace(/Cầu Giấy/gi, "Cau Giay")
+    .replace(/TP\.?\s*Hồ Chí Minh|TP\.?\s*HCM/gi, "HCMC")
+    .replace(/Hà Nội/gi, "Hanoi");
+}
+
 export function getSelectedStore() {
   try {
     const raw = localStorage.getItem(STORE_STORAGE_KEY);
@@ -59,30 +83,69 @@ export function getSelectedStore() {
 
 const MEGA_COLUMNS = [
   {
-    title: "Cầu lông",
+    titleVi: "Cầu lông",
+    titleEn: "Badminton",
     slug: "vot-cau-long",
     links: [
-      { label: "Vợt cầu lông chính hãng", to: "/products?category=vot-cau-long" },
-      { label: "Giày cầu lông chuyên dụng", to: "/products?category=giay-cau-long" },
-      { label: "Phụ kiện & Cước đan vợt", to: "/products?category=phu-kien-the-thao" },
+      {
+        labelVi: "Vợt cầu lông chính hãng",
+        labelEn: "Authentic Badminton Rackets",
+        to: "/products?category=vot-cau-long",
+      },
+      {
+        labelVi: "Giày cầu lông chuyên dụng",
+        labelEn: "Pro Badminton Shoes",
+        to: "/products?category=giay-cau-long",
+      },
+      {
+        labelVi: "Phụ kiện & Cước đan vợt",
+        labelEn: "Accessories & Strings",
+        to: "/products?category=phu-kien-the-thao",
+      },
     ],
   },
   {
-    title: "Bóng bàn",
+    titleVi: "Bóng bàn",
+    titleEn: "Table Tennis",
     slug: "bong-ban",
     links: [
-      { label: "Tất cả dụng cụ bóng bàn", to: "/products?category=bong-ban" },
-      { label: "Cốt vợt bóng bàn (Butterfly, DHS)", to: "/products?category=cot-vot-bong-ban" },
-      { label: "Mặt vợt bóng bàn (Dán miễn phí)", to: "/products?category=mat-vot-bong-ban" },
+      {
+        labelVi: "Tất cả dụng cụ bóng bàn",
+        labelEn: "All Table Tennis Gear",
+        to: "/products?category=bong-ban",
+      },
+      {
+        labelVi: "Cốt vợt bóng bàn (Butterfly, DHS)",
+        labelEn: "Table Tennis Blades (Butterfly, DHS)",
+        to: "/products?category=cot-vot-bong-ban",
+      },
+      {
+        labelVi: "Mặt vợt bóng bàn (Dán miễn phí)",
+        labelEn: "Table Tennis Rubbers (Free Assembly)",
+        to: "/products?category=mat-vot-bong-ban",
+      },
     ],
   },
   {
-    title: "Pickleball & Chạy bộ",
+    titleVi: "Pickleball & Chạy bộ",
+    titleEn: "Pickleball & Running",
     slug: "pickleball",
     links: [
-      { label: "Vợt Pickleball Carbon", to: "/products?category=pickleball" },
-      { label: "Giày thể thao & Chạy bộ", to: "/products?category=giay-the-thao" },
-      { label: "Training & Fitness", to: "/products?category=training" },
+      {
+        labelVi: "Vợt Pickleball Carbon",
+        labelEn: "Carbon Pickleball Paddles",
+        to: "/products?category=pickleball",
+      },
+      {
+        labelVi: "Giày thể thao & Chạy bộ",
+        labelEn: "Sports & Running Shoes",
+        to: "/products?category=giay-the-thao",
+      },
+      {
+        labelVi: "Training & Fitness",
+        labelEn: "Training & Fitness",
+        to: "/products?category=training",
+      },
     ],
   },
 ];
@@ -98,10 +161,10 @@ const FEATURED_BRANDS = [
   { label: "Nike", slug: "nike" },
 ];
 
-function formatMoney(value) {
+function formatMoney(value, isEn = false) {
   const n = Number(value || 0);
-  if (!Number.isFinite(n) || n <= 0) return "Liên hệ";
-  return `${new Intl.NumberFormat("vi-VN").format(n)}đ`;
+  if (!Number.isFinite(n) || n <= 0) return isEn ? "Contact us" : "Liên hệ";
+  return `${new Intl.NumberFormat(isEn ? "en-US" : "vi-VN").format(n)}₫`;
 }
 
 function getThumb(p) {
@@ -114,7 +177,10 @@ function getThumb(p) {
   return slug ? `/uploads/products/${slug}/1.png` : "";
 }
 
-export function HeaderLiveSearch({ language = "vi" }) {
+export function HeaderLiveSearch({ language: languageProp }) {
+  const { language: ctxLanguage, tr } = useLanguage();
+  const language = languageProp || ctxLanguage;
+  const isEn = language === "en";
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -187,11 +253,11 @@ export function HeaderLiveSearch({ language = "vi" }) {
             setOpen(true);
           }}
           placeholder={
-            language === "en"
+            isEn
               ? "Search rackets, shoes, table tennis..."
               : "Tìm vợt cầu lông, bóng bàn, giày..."
           }
-          aria-label="Tìm kiếm sản phẩm"
+          aria-label={tr("Tìm kiếm sản phẩm", "Search products")}
         />
         {query && (
           <button
@@ -201,7 +267,7 @@ export function HeaderLiveSearch({ language = "vi" }) {
               setQuery("");
               setResults([]);
             }}
-            aria-label="Xóa từ khóa"
+            aria-label={tr("Xóa từ khóa", "Clear search query")}
           >
             <X size={13} />
           </button>
@@ -211,10 +277,14 @@ export function HeaderLiveSearch({ language = "vi" }) {
       {open && query.trim().length >= 2 && (
         <div className="zosan-live-search-dropdown" role="listbox">
           {loading ? (
-            <div className="zosan-live-search-empty">Đang tìm sản phẩm...</div>
+            <div className="zosan-live-search-empty">
+              {tr("Đang tìm sản phẩm...", "Searching products...")}
+            </div>
           ) : results.length === 0 ? (
             <div className="zosan-live-search-empty">
-              Không tìm thấy sản phẩm cho &ldquo;{query.trim()}&rdquo;
+              {isEn
+                ? `No products found for “${query.trim()}”`
+                : `Không tìm thấy sản phẩm cho “${query.trim()}”`}
             </div>
           ) : (
             <>
@@ -242,7 +312,7 @@ export function HeaderLiveSearch({ language = "vi" }) {
                     </div>
                     <div className="zosan-live-search-meta">
                       <strong>{item.product_name || item.name}</strong>
-                      <span>{formatMoney(price)}</span>
+                      <span>{formatMoney(price, isEn)}</span>
                     </div>
                   </Link>
                 );
@@ -252,7 +322,9 @@ export function HeaderLiveSearch({ language = "vi" }) {
                 className="zosan-live-search-all"
                 onClick={handleSubmit}
               >
-                Xem tất cả kết quả cho &ldquo;{query.trim()}&rdquo;
+                {isEn
+                  ? `View all results for “${query.trim()}”`
+                  : `Xem tất cả kết quả cho “${query.trim()}”`}
                 <ChevronRight size={14} />
               </button>
             </>
@@ -264,19 +336,24 @@ export function HeaderLiveSearch({ language = "vi" }) {
 }
 
 export function HeaderMegaMenu({ open, onClose }) {
+  const { isEn, tr } = useLanguage();
   if (!open) return null;
   return (
-    <div className="zosan-mega-menu" role="region" aria-label="Danh mục sản phẩm">
+    <div
+      className="zosan-mega-menu"
+      role="region"
+      aria-label={tr("Danh mục sản phẩm", "Product categories")}
+    >
       <div className="zosan-mega-grid">
         {MEGA_COLUMNS.map((col) => (
           <div key={col.slug} className="zosan-mega-col">
-            <h4>{col.title}</h4>
+            <h4>{isEn ? col.titleEn : col.titleVi}</h4>
             <ul>
               {col.links.map((lnk) => (
                 <li key={lnk.to}>
                   <Link to={lnk.to} onClick={onClose}>
                     <ChevronRight size={13} />
-                    <span>{lnk.label}</span>
+                    <span>{isEn ? lnk.labelEn : lnk.labelVi}</span>
                   </Link>
                 </li>
               ))}
@@ -285,7 +362,7 @@ export function HeaderMegaMenu({ open, onClose }) {
         ))}
 
         <div className="zosan-mega-col zosan-mega-brands">
-          <h4>Thương hiệu nổi bật</h4>
+          <h4>{tr("Thương hiệu nổi bật", "Featured Brands")}</h4>
           <div className="zosan-mega-brand-chips">
             {FEATURED_BRANDS.map((b) => (
               <Link
@@ -302,7 +379,12 @@ export function HeaderMegaMenu({ open, onClose }) {
             <Store size={15} />
             <div>
               <strong>O2O Click &amp; Collect 2H</strong>
-              <p>Đặt online, nhận hàng &amp; đan vợt ngay tại cụm sân ZoSan — 0đ phí ship.</p>
+              <p>
+                {tr(
+                  "Đặt online, nhận hàng & đan vợt ngay tại cụm sân SportHub — 0đ phí ship.",
+                  "Order online, pick up & get racket stringing at SportHub courts — free shipping.",
+                )}
+              </p>
             </div>
           </div>
         </div>
@@ -310,17 +392,20 @@ export function HeaderMegaMenu({ open, onClose }) {
 
       <div className="zosan-mega-footer">
         <Link to="/products?on_sale=1" onClick={onClose} className="zosan-mega-promo">
-          <Sparkles size={14} /> Săn Deal Flash Sale giảm đến 30%
+          <Sparkles size={14} />{" "}
+          {tr("Săn Deal Flash Sale giảm đến 30%", "Flash Sale Deals up to 30% off")}
         </Link>
         <Link to="/order-tracking" onClick={onClose} className="zosan-mega-track">
-          <Tag size={14} /> Tra cứu đơn hàng &amp; Bảo hành
+          <Tag size={14} /> {tr("Tra cứu đơn hàng & Bảo hành", "Order Tracking & Warranty")}
         </Link>
       </div>
     </div>
   );
 }
 
-export function HeaderStoreSelector() {
+export function HeaderStoreSelector({ language: languageProp }) {
+  const { language: ctxLanguage, tr } = useLanguage();
+  const isEn = (languageProp || ctxLanguage) === "en";
   const [stores, setStores] = useState(DEFAULT_STORES);
   const [selected, setSelected] = useState(getSelectedStore);
   const [open, setOpen] = useState(false);
@@ -363,9 +448,7 @@ export function HeaderStoreSelector() {
     window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: st }));
   };
 
-  const shortLabel = String(selected?.location_name || "Cụm sân Q.1")
-    .replace("ZoSan Flagship & ", "")
-    .replace("ZoSan Store & ", "");
+  const shortLabel = formatStoreNameForLocale(selected?.location_name, isEn);
 
   return (
     <div ref={ref} className="zosan-store-picker">
@@ -374,7 +457,10 @@ export function HeaderStoreSelector() {
         className="zosan-store-btn"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        title="Chọn cụm sân / cửa hàng gần bạn để xem tồn kho nhận nhanh 2H"
+        title={tr(
+          "Chọn cụm sân / cửa hàng gần bạn để xem tồn kho nhận nhanh 2H",
+          "Choose a nearby court hub or store to view 2H pickup stock",
+        )}
       >
         <MapPin size={14} aria-hidden="true" />
         <span className="zosan-store-btn-text">{shortLabel}</span>
@@ -384,8 +470,15 @@ export function HeaderStoreSelector() {
       {open && (
         <div className="zosan-store-dropdown" role="menu">
           <div className="zosan-store-drop-head">
-            <strong>Chọn Cụm sân / Cửa hàng gần bạn</strong>
-            <span>Xem tồn kho thực tế &amp; nhận hàng O2O miễn phí sau 2H</span>
+            <strong>
+              {tr("Chọn Cụm sân / Cửa hàng gần bạn", "Select Your Nearest Hub / Store")}
+            </strong>
+            <span>
+              {tr(
+                "Xem tồn kho thực tế & nhận hàng O2O miễn phí sau 2H",
+                "View live stock & enjoy free 2H O2O store pickup",
+              )}
+            </span>
           </div>
           <div className="zosan-store-list">
             {stores.map((st) => {
@@ -400,7 +493,7 @@ export function HeaderStoreSelector() {
                   onClick={() => chooseStore(st)}
                 >
                   <div>
-                    <strong>{st.location_name}</strong>
+                    <strong>{formatStoreNameForLocale(st.location_name, isEn)}</strong>
                     {st.address && <small>{st.address}</small>}
                   </div>
                   {isCurrent && <Check size={15} />}
@@ -414,15 +507,17 @@ export function HeaderStoreSelector() {
   );
 }
 
-export function HeaderTrackOrderButton({ language = "vi" }) {
+export function HeaderTrackOrderButton({ language: languageProp }) {
+  const { language: ctxLanguage } = useLanguage();
+  const isEn = (languageProp || ctxLanguage) === "en";
   return (
     <Link
       to="/order-tracking"
       className="zosan-track-order-btn"
-      title={language === "en" ? "Track order" : "Tra cứu đơn hàng"}
+      title={isEn ? "Track order" : "Tra cứu đơn hàng"}
     >
       <PackageSearch size={16} aria-hidden="true" />
-      <span>{language === "en" ? "Track" : "Tra cứu đơn"}</span>
+      <span>{isEn ? "Track Order" : "Tra cứu đơn"}</span>
     </Link>
   );
 }

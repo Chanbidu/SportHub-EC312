@@ -11,7 +11,6 @@ import LoginModal from "./loginModal.jsx";
 import { applyTheme } from "../../layout/admin-locale.js";
 import {
   HeaderLiveSearch,
-  HeaderMegaMenu,
   HeaderStoreSelector,
   HeaderTrackOrderButton,
 } from "./HeaderCommerceTools.jsx";
@@ -242,26 +241,6 @@ export default function Header() {
      ========================================================== */
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isMegaOpen, setIsMegaOpen] = useState(false);
-  const megaCloseTimerRef = useRef(null);
-
-  const openMegaMenu = useCallback(() => {
-    if (megaCloseTimerRef.current) {
-      window.clearTimeout(megaCloseTimerRef.current);
-      megaCloseTimerRef.current = null;
-    }
-    setIsMegaOpen(true);
-  }, []);
-
-  const scheduleCloseMegaMenu = useCallback(() => {
-    if (megaCloseTimerRef.current) {
-      window.clearTimeout(megaCloseTimerRef.current);
-    }
-    megaCloseTimerRef.current = window.setTimeout(() => {
-      setIsMegaOpen(false);
-      megaCloseTimerRef.current = null;
-    }, 180);
-  }, []);
 
   /* ==========================================================
      USER
@@ -295,13 +274,16 @@ export default function Header() {
      LOAD USER
      ========================================================== */
 
-  const loadCurrentUser = useCallback(async () => {
+  const loadCurrentUser = useCallback(async ({ silent = false } = {}) => {
     try {
-      setIsAuthLoading(true);
+      if (!silent) {
+        setIsAuthLoading(true);
+      }
 
       const response = await fetch(AUTH_ME_API, {
         method: "GET",
         credentials: "include",
+        cache: "no-store",
         headers: {
           Accept: "application/json",
         },
@@ -318,9 +300,13 @@ export default function Header() {
     } catch (error) {
       console.warn("SportHub auth check failed:", error);
 
-      setUser(null);
+      if (!silent) {
+        setUser(null);
+      }
     } finally {
-      setIsAuthLoading(false);
+      if (!silent) {
+        setIsAuthLoading(false);
+      }
     }
   }, []);
 
@@ -340,11 +326,20 @@ export default function Header() {
     const handleAuthChange = () => {
       loadCurrentUser();
     };
+    const handleSilentRefresh = () => {
+      loadCurrentUser({ silent: true });
+    };
 
     window.addEventListener(AUTH_EVENT, handleAuthChange);
+    window.addEventListener("zosan:orders-change", handleSilentRefresh);
+    window.addEventListener("zosan:court-bookings-change", handleSilentRefresh);
+    window.addEventListener("zosan:finance-change", handleSilentRefresh);
 
     return () => {
       window.removeEventListener(AUTH_EVENT, handleAuthChange);
+      window.removeEventListener("zosan:orders-change", handleSilentRefresh);
+      window.removeEventListener("zosan:court-bookings-change", handleSilentRefresh);
+      window.removeEventListener("zosan:finance-change", handleSilentRefresh);
     };
   }, [loadCurrentUser]);
 
@@ -871,72 +866,37 @@ export default function Header() {
               DESKTOP NAV
           ================================================= */}
 
-          <nav ref={navRef} className="zosan-nav" aria-label="Điều hướng chính">
+          <nav
+            ref={navRef}
+            className="zosan-nav"
+            aria-label={language === "en" ? "Main navigation" : "Điều hướng chính"}
+          >
             <span
               ref={indicatorRef}
               className="zosan-nav-indicator"
               aria-hidden="true"
             />
 
-            {visibleNavItems.map((item) => {
-              const isProductsNav = item.path === "/products";
-              if (isProductsNav) {
-                return (
-                  <div
-                    key={item.path}
-                    className="zosan-nav-item-wrap"
-                    onMouseEnter={openMegaMenu}
-                    onMouseLeave={scheduleCloseMegaMenu}
-                  >
-                    <NavLink
-                      to={item.path}
-                      end={item.end === true}
-                      className={({ isActive }) =>
-                        ["zosan-nav-link", isActive ? "is-active" : ""]
-                          .filter(Boolean)
-                          .join(" ")
-                      }
-                      onMouseEnter={(event) => moveIndicator(event.currentTarget)}
-                      onFocus={(event) => {
-                        moveIndicator(event.currentTarget);
-                        openMegaMenu();
-                      }}
-                      onMouseLeave={updateIndicator}
-                      onBlur={updateIndicator}
-                      onClick={() => setIsMegaOpen(false)}
-                    >
-                      <span className="zosan-nav-link-text">
-                        {getNavigationLabel(item, language)}
-                      </span>
-                    </NavLink>
-                    <HeaderMegaMenu
-                      open={isMegaOpen}
-                      onClose={() => setIsMegaOpen(false)}
-                    />
-                  </div>
-                );
-              }
-              return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end={item.end === true}
-                  className={({ isActive }) =>
-                    ["zosan-nav-link", isActive ? "is-active" : ""]
-                      .filter(Boolean)
-                      .join(" ")
-                  }
-                  onMouseEnter={(event) => moveIndicator(event.currentTarget)}
-                  onFocus={(event) => moveIndicator(event.currentTarget)}
-                  onMouseLeave={updateIndicator}
-                  onBlur={updateIndicator}
-                >
-                  <span className="zosan-nav-link-text">
-                    {getNavigationLabel(item, language)}
-                  </span>
-                </NavLink>
-              );
-            })}
+            {visibleNavItems.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.end === true}
+                className={({ isActive }) =>
+                  ["zosan-nav-link", isActive ? "is-active" : ""]
+                    .filter(Boolean)
+                    .join(" ")
+                }
+                onMouseEnter={(event) => moveIndicator(event.currentTarget)}
+                onFocus={(event) => moveIndicator(event.currentTarget)}
+                onMouseLeave={updateIndicator}
+                onBlur={updateIndicator}
+              >
+                <span className="zosan-nav-link-text">
+                  {getNavigationLabel(item, language)}
+                </span>
+              </NavLink>
+            ))}
           </nav>
 
           {/* ================================================
@@ -944,7 +904,7 @@ export default function Header() {
           ================================================= */}
 
           <div className="zosan-header-actions">
-            <HeaderStoreSelector />
+            <HeaderStoreSelector language={language} />
             <HeaderLiveSearch language={language} />
             <HeaderTrackOrderButton language={language} />
 
@@ -1044,7 +1004,15 @@ export default function Header() {
               type="button"
               className="zosan-mobile-menu-button"
               onClick={() => setIsMobileMenuOpen((current) => !current)}
-              aria-label={isMobileMenuOpen ? "Đóng menu" : "Mở menu"}
+              aria-label={
+                isMobileMenuOpen
+                  ? language === "en"
+                    ? "Close menu"
+                    : "Đóng menu"
+                  : language === "en"
+                    ? "Open menu"
+                    : "Mở menu"
+              }
               aria-expanded={isMobileMenuOpen}
               aria-controls="zosan-mobile-menu"
             >
@@ -1061,7 +1029,10 @@ export default function Header() {
           id="zosan-mobile-menu"
           className={`zosan-mobile-menu ${isMobileMenuOpen ? "is-open" : ""}`}
         >
-          <nav className="zosan-mobile-nav" aria-label="Điều hướng di động">
+          <nav
+            className="zosan-mobile-nav"
+            aria-label={language === "en" ? "Mobile navigation" : "Điều hướng di động"}
+          >
             {visibleNavItems.map((item) => (
               <NavLink
                 key={item.path}
@@ -1158,7 +1129,7 @@ export default function Header() {
           <button
             type="button"
             className="zosan-mobile-backdrop"
-            aria-label="Đóng menu"
+            aria-label={language === "en" ? "Close menu" : "Đóng menu"}
             onClick={() => setIsMobileMenuOpen(false)}
           />
         )}

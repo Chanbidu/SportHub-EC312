@@ -2,32 +2,44 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import Header from '../components/header.jsx';
+import ChatBox from '../components/ChatBox.jsx';
+import { useLanguage } from '../../i18n';
 import {
   communityRequest,
   formatCommunityDate,
+  translateCommunityCategory,
+  translateCommunityError,
 } from './community-api';
 import {
-  POST_STATUS_LABELS,
+  getPostStatusLabel,
   manageCommunityPost,
 } from './community-management';
 
 import './community.css';
 
 export default function CommunityMyPosts() {
+  const { language, tr } = useLanguage();
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
   const [revision, setRevision] = useState(0);
 
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const [needLogin, setNeedLogin] = useState(false);
 
   const [busyId, setBusyId] = useState(null);
-  const [actionError, setActionError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [actionError, setActionError] = useState(null);
+  const [notice, setNotice] = useState(null);
 
   const actionLock = useRef(false);
+
+  useEffect(() => {
+    document.title = tr(
+      'Bài viết của tôi - SportHub Journal',
+      'My Posts - SportHub Journal'
+    );
+  }, [language]);
 
   useEffect(() => {
     function onAuthChange() {
@@ -50,7 +62,7 @@ export default function CommunityMyPosts() {
 
     async function loadPosts() {
       setLoading(true);
-      setError('');
+      setError(null);
       setNeedLogin(false);
 
       try {
@@ -69,7 +81,7 @@ export default function CommunityMyPosts() {
         setPosts([]);
         setPagination(null);
         setNeedLogin(err.status === 401);
-        setError(err.message);
+        setError(err);
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -92,15 +104,19 @@ export default function CommunityMyPosts() {
     if (actionLock.current) return;
 
     const confirmed = window.confirm(
-      `Xóa bài "${post.title}"?\n\nBình luận và lượt tim của bài cũng sẽ bị xóa.`
+      tr(
+        'Xóa bài "{title}"?\n\nBình luận và lượt tim của bài cũng sẽ bị xóa.',
+        'Delete "{title}"?\n\nAll comments and likes on this post will also be permanently deleted.',
+        { title: post.title }
+      )
     );
 
     if (!confirmed) return;
 
     actionLock.current = true;
     setBusyId(String(post.id));
-    setActionError('');
-    setNotice('');
+    setActionError(null);
+    setNotice(null);
 
     try {
       await manageCommunityPost(
@@ -108,10 +124,10 @@ export default function CommunityMyPosts() {
         'DELETE'
       );
 
-      setNotice('Đã xóa bài viết.');
+      setNotice({ vi: 'Đã xóa bài viết.', en: 'Post deleted.' });
       reload();
     } catch (err) {
-      setActionError(err.message);
+      setActionError(err);
     } finally {
       actionLock.current = false;
       setBusyId(null);
@@ -134,50 +150,70 @@ export default function CommunityMyPosts() {
         <div className="mx-auto max-w-4xl">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-3xl font-bold">Bài viết của tôi</h1>
+              <h1 className="text-3xl font-bold">{tr('Bài viết của tôi', 'My Posts')}</h1>
               <p className="community-muted mt-2">
-                Quản lý bản nháp, bài chờ duyệt và bài đã xuất bản.
+                {tr(
+                  'Quản lý bản nháp, bài chờ duyệt và bài đã xuất bản.',
+                  'Manage your drafts, pending submissions, and published articles.'
+                )}
               </p>
             </div>
 
             <Link to="/community/write" className="community-button">
-              + Viết bài
+              {tr('+ Viết bài', '+ Write post')}
             </Link>
           </div>
 
           <Link to="/community" className="community-button mb-5">
-            ← Về Cộng đồng
+            {tr('← Về Cộng đồng', '← Back to Community')}
           </Link>
 
           {notice && (
             <div className="sh-write-success mb-5" role="status">
-              {notice}
+              {tr(notice.vi, notice.en)}
             </div>
           )}
 
           {actionError && (
             <div className="community-error mb-5" role="alert">
-              {actionError}
+              {translateCommunityError(
+                actionError,
+                language,
+                'Không thể xóa bài viết.',
+                'Unable to delete post.'
+              )}
             </div>
           )}
 
           {error && (
             <div className="community-error mb-5" role="alert">
-              <p>{error}</p>
+              <p>
+                {needLogin
+                  ? tr(
+                      'Bạn cần đăng nhập để xem bài viết của mình.',
+                      'Please sign in to view your posts.'
+                    )
+                  : translateCommunityError(
+                      error,
+                      language,
+                      'Không thể tải danh sách bài viết.',
+                      'Unable to load your posts.'
+                    )}
+              </p>
 
               <button
                 type="button"
                 className="community-button mt-3"
                 onClick={needLogin ? login : reload}
               >
-                {needLogin ? 'Đăng nhập' : 'Thử lại'}
+                {needLogin ? tr('Đăng nhập', 'Sign in') : tr('Thử lại', 'Try again')}
               </button>
             </div>
           )}
 
           {loading ? (
             <p className="py-8" role="status">
-              Đang tải bài viết...
+              {tr('Đang tải bài viết...', 'Loading posts...')}
             </p>
           ) : (
             <div className="space-y-4">
@@ -185,11 +221,11 @@ export default function CommunityMyPosts() {
                 <article key={post.id} className="community-card">
                   <div className="mb-3 flex flex-wrap items-center gap-3">
                     <span className={`sh-post-status status-${post.status}`}>
-                      {POST_STATUS_LABELS[post.status] || post.status}
+                      {getPostStatusLabel(post.status, language)}
                     </span>
 
                     <span className="community-muted text-sm">
-                      {post.category_name}
+                      {translateCommunityCategory(post.category_name, post.category_slug, language)}
                     </span>
                   </div>
 
@@ -202,7 +238,9 @@ export default function CommunityMyPosts() {
                   )}
 
                   <p className="community-muted mt-3 text-sm">
-                    Cập nhật: {formatCommunityDate(post.updated_at)}
+                    {tr('Cập nhật: {date}', 'Updated: {date}', {
+                      date: formatCommunityDate(post.updated_at, language),
+                    })}
                   </p>
 
                   <div className="mt-5 flex flex-wrap gap-3">
@@ -212,8 +250,8 @@ export default function CommunityMyPosts() {
                         className="community-button"
                       >
                         {post.status === 'draft'
-                          ? 'Mở bản nháp'
-                          : 'Chỉnh sửa'}
+                          ? tr('Mở bản nháp', 'Open draft')
+                          : tr('Chỉnh sửa', 'Edit')}
                       </Link>
                     )}
 
@@ -222,7 +260,7 @@ export default function CommunityMyPosts() {
                         to={`/community/posts/${post.id}`}
                         className="community-button"
                       >
-                        Xem bài công khai
+                        {tr('Xem bài công khai', 'View published post')}
                       </Link>
                     )}
 
@@ -232,7 +270,9 @@ export default function CommunityMyPosts() {
                       disabled={busyId !== null}
                       onClick={() => deletePost(post)}
                     >
-                      {busyId === String(post.id) ? 'Đang xóa...' : 'Xóa bài'}
+                      {busyId === String(post.id)
+                        ? tr('Đang xóa...', 'Deleting...')
+                        : tr('Xóa bài', 'Delete')}
                     </button>
                   </div>
                 </article>
@@ -240,7 +280,7 @@ export default function CommunityMyPosts() {
 
               {!error && posts.length === 0 && (
                 <div className="community-card">
-                  Bạn chưa có bài viết nào.
+                  {tr('Bạn chưa có bài viết nào.', "You haven't written any posts yet.")}
                 </div>
               )}
             </div>
@@ -257,7 +297,7 @@ export default function CommunityMyPosts() {
                   setPage((value) => value - 1);
                 }}
               >
-                Trang trước
+                {tr('Trang trước', 'Previous')}
               </button>
 
               <span>
@@ -273,12 +313,13 @@ export default function CommunityMyPosts() {
                   setPage((value) => value + 1);
                 }}
               >
-                Trang sau
+                {tr('Trang sau', 'Next')}
               </button>
             </div>
           )}
         </div>
       </main>
+      <ChatBox />
     </>
   );
 }

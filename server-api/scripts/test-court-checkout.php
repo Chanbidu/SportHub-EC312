@@ -34,6 +34,8 @@ if (($argv[1] ?? '') === '--worker') {
     $_SERVER['HTTP_X_CSRF_TOKEN'] = $scenario === 'csrf' ? 'incorrect' : str_repeat('a', 64);
     $pdo = (new Database())->getConnection();
     $pdo->exec("SET time_zone = '+07:00'");
+    $pdo->exec('CREATE TEMPORARY TABLE users(user_id INT PRIMARY KEY, is_banned TINYINT, session_version INT)');
+    $pdo->exec('INSERT INTO users VALUES (101,0,1),(202,0,1),(303,0,1)');
     $pdo->exec('CREATE TEMPORARY TABLE courts(court_id INT PRIMARY KEY,price_per_hour DECIMAL(10,2),status VARCHAR(20),owner_user_id INT)');
     $pdo->exec('CREATE TEMPORARY TABLE court_operating_hours(court_id INT,day_of_week INT,opens_at TIME,closes_at TIME,is_closed TINYINT,UNIQUE(court_id,day_of_week))');
     $pdo->exec('CREATE TEMPORARY TABLE court_pricing_rules(rule_id INT PRIMARY KEY,court_id INT,day_of_week INT,start_time TIME,end_time TIME,price_per_hour INT,label VARCHAR(80),is_active TINYINT,source_type VARCHAR(20),source_url VARCHAR(1000) NULL)');
@@ -77,7 +79,7 @@ if (($argv[1] ?? '') === '--worker') {
         $payments = $pdo->query('SELECT booking_id,amount,payment_method,status,vnp_txn_ref FROM booking_payments')->fetchAll(PDO::FETCH_ASSOC);
         $hours = $pdo->query('SELECT day_of_week,opens_at,closes_at,is_closed FROM court_operating_hours ORDER BY day_of_week')->fetchAll(PDO::FETCH_ASSOC);
         echo json_encode(['http_status' => http_response_code(), 'response' => $response, 'bookings' => $bookings, 'payments' => $payments, 'hours' => $hours], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-        foreach (['booking_payments', 'bookings', 'court_pricing_rules', 'court_operating_hours', 'courts'] as $table) $pdo->exec('DROP TEMPORARY TABLE IF EXISTS ' . $table);
+        foreach (['booking_payments', 'bookings', 'court_pricing_rules', 'court_operating_hours', 'courts', 'users'] as $table) $pdo->exec('DROP TEMPORARY TABLE IF EXISTS ' . $table);
         if (session_status() === PHP_SESSION_ACTIVE) session_destroy();
     });
     $controller = (new ReflectionClass(BookingController::class))->newInstanceWithoutConstructor();
@@ -121,7 +123,8 @@ expectCheckout(null, $cash['bookings'][0]['expires_at'], 'Persisted cash expiry 
 expectCheckout('300000.00', $cash['bookings'][0]['quoted_amount'], 'Persisted total is server quoted');
 expectCheckout(2, count(json_decode($cash['bookings'][0]['pricing_snapshot'], true)['breakdown']), 'Price segments are snapshotted');
 expectCheckout(24, json_decode($cash['bookings'][0]['refund_policy_snapshot'], true)['full_refund_hours'], 'Refund policy is snapshotted at reservation');
-expectCheckout(true, $cash['response']['data']['refund_policy']['is_demo_policy'], 'Checkout response identifies course refund policy');
+expectCheckout('sporthub-refund-v2', $cash['response']['data']['refund_policy']['version'], 'Checkout returns the current refund policy');
+expectCheckout(false, $cash['response']['data']['refund_policy']['is_demo_policy'], 'Checkout no longer uses the demo policy');
 expectCheckout('cash', $cash['payments'][0]['payment_method'], 'Cash method is stored');
 expectCheckout('unpaid', $cash['payments'][0]['status'], 'Cash payment stays unpaid');
 

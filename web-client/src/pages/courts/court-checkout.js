@@ -1,6 +1,120 @@
-export const courtMoney = value => new Intl.NumberFormat('vi-VN', {
-  style: 'currency', currency: 'VND', maximumFractionDigits: 0,
-}).format(value);
+import { getLanguage, tr } from '../../i18n/index.js';
+
+const SPORT_LABELS_EN = {
+  'cầu lông': 'Badminton',
+  pickleball: 'Pickleball',
+  'bóng bàn': 'Table Tennis',
+  tennis: 'Tennis',
+  'bóng đá': 'Football',
+  'bóng rổ': 'Basketball',
+  'bóng chuyền': 'Volleyball',
+  futsal: 'Futsal',
+};
+
+const REGION_LABELS_EN = {
+  'Miền Bắc': 'Northern Vietnam',
+  'Miền Trung – Tây Nguyên': 'Central & Central Highlands',
+  'Miền Nam': 'Southern Vietnam',
+};
+
+const PROVINCE_LABELS_EN = {
+  'Cao Bằng': 'Cao Bang',
+  'Điện Biên': 'Dien Bien',
+  'Hà Nội': 'Hanoi',
+  'Hải Phòng': 'Hai Phong',
+  'Hưng Yên': 'Hung Yen',
+  'Lai Châu': 'Lai Chau',
+  'Lạng Sơn': 'Lang Son',
+  'Lào Cai': 'Lao Cai',
+  'Ninh Bình': 'Ninh Binh',
+  'Phú Thọ': 'Phu Tho',
+  'Quảng Ninh': 'Quang Ninh',
+  'Sơn La': 'Son La',
+  'Thái Nguyên': 'Thai Nguyen',
+  'Tuyên Quang': 'Tuyen Quang',
+  'Bắc Ninh': 'Bac Ninh',
+  'Thanh Hóa': 'Thanh Hoa',
+  'Nghệ An': 'Nghe An',
+  'Hà Tĩnh': 'Ha Tinh',
+  'Quảng Trị': 'Quang Tri',
+  'Huế': 'Hue',
+  'Đà Nẵng': 'Da Nang',
+  'Quảng Ngãi': 'Quang Ngai',
+  'Gia Lai': 'Gia Lai',
+  'Đắk Lắk': 'Dak Lak',
+  'Khánh Hòa': 'Khanh Hoa',
+  'Lâm Đồng': 'Lam Dong',
+  'Thành phố Hồ Chí Minh': 'Ho Chi Minh City',
+  'Đồng Nai': 'Dong Nai',
+  'Tây Ninh': 'Tay Ninh',
+  'Cần Thơ': 'Can Tho',
+  'Vĩnh Long': 'Vinh Long',
+  'Đồng Tháp': 'Dong Thap',
+  'Cà Mau': 'Ca Mau',
+  'An Giang': 'An Giang',
+};
+
+const PRICE_LABELS_EN = {
+  'giá niêm yết': 'Standard rate',
+  'giá cơ bản': 'Base rate',
+  'giá tham khảo': 'Reference price',
+  'giờ thấp điểm': 'Off-peak hours',
+  'giờ bình thường': 'Standard hours',
+  'giờ tiêu chuẩn': 'Standard hours',
+  'giờ cao điểm': 'Peak hours',
+  'cuối tuần': 'Weekend',
+};
+
+const HAS_VI_DIACRITICS = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+const resolveLang = (languageOverride) =>
+  languageOverride === 'en' || languageOverride === 'vi' ? languageOverride : getLanguage();
+
+export const courtSportLabel = (sport, languageOverride) => {
+  if (!sport) return '';
+  if (resolveLang(languageOverride) !== 'en') return sport;
+  const key = String(sport).trim().toLocaleLowerCase('vi');
+  return SPORT_LABELS_EN[key] || sport;
+};
+
+export const courtRegionLabel = (region, languageOverride) => {
+  if (!region) return '';
+  if (resolveLang(languageOverride) !== 'en') return region;
+  return REGION_LABELS_EN[region] || region;
+};
+
+export const courtProvinceLabel = (province, languageOverride) => {
+  if (!province) return '';
+  if (resolveLang(languageOverride) !== 'en') return province;
+  return PROVINCE_LABELS_EN[province] || province;
+};
+
+export const courtPriceLabel = (label, languageOverride) => {
+  if (!label) return '';
+  if (resolveLang(languageOverride) !== 'en') return label;
+  const key = String(label).trim().toLocaleLowerCase('vi');
+  return PRICE_LABELS_EN[key] || label;
+};
+
+export const courtErrorMessage = (error, viFallback, enFallback, languageOverride) => {
+  const lang = resolveLang(languageOverride);
+  const raw = typeof error === 'string' ? error : error?.message || '';
+  if (raw === 'Failed to fetch' || raw === 'NetworkError when attempting to fetch resource.') {
+    return tr('Không thể kết nối máy chủ. Vui lòng thử lại.', 'Could not connect to the server. Please try again.', undefined, lang);
+  }
+  if (lang === 'en') {
+    if (raw && !HAS_VI_DIACRITICS.test(raw)) return raw;
+    return enFallback || viFallback;
+  }
+  return raw || viFallback;
+};
+
+export const courtMoney = (value, localeOverride) => {
+  const locale = localeOverride || (getLanguage() === 'en' ? 'en-US' : 'vi-VN');
+  return new Intl.NumberFormat(locale, {
+    style: 'currency', currency: 'VND', maximumFractionDigits: 0,
+  }).format(value);
+};
 
 /** URL parameters select a slot, never its price or payment outcome. */
 export function parseCourtSelection(query) {
@@ -64,9 +178,9 @@ export async function courtApi(path, options = {}) {
   });
   let payload;
   try { payload = await response.json(); }
-  catch { throw new Error('Không đọc được phản hồi từ máy chủ. Vui lòng thử lại.'); }
+  catch { throw new Error(tr('Không đọc được phản hồi từ máy chủ. Vui lòng thử lại.', 'Unable to read the server response. Please try again.')); }
   if (!response.ok || payload?.success !== true) {
-    const error = new Error(payload?.message || 'Không thể xử lý yêu cầu lúc này.');
+    const error = new Error(payload?.message || tr('Không thể xử lý yêu cầu lúc này.', 'Unable to process your request right now.'));
     error.status = response.status;
     error.data = payload?.data;
     throw error;

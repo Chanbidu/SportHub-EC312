@@ -16,6 +16,7 @@ final class CourtPricingController
     {
         $this->user = requireAuth();
         $this->pdo = (new Database())->getConnection();
+        $this->pdo->exec("SET time_zone = '+07:00'");
         header('Cache-Control: no-store');
     }
 

@@ -58,7 +58,7 @@ export function createSettingsClient(fetcher = (...args) => fetch(...args)) {
     if (write && !csrf) await request('', { signal });
     if (write && !csrf) {
       const error = new Error('Không nhận được mã xác thực. Hãy tải lại trang.');
-      error.status = 403; throw error;
+      error.status = 403; error.message_en = 'Security token missing. Please reload the page.'; throw error;
     }
     const response = await fetcher(`/api/settings${path}`, {
       method, credentials: 'include', cache: 'no-store', signal,
@@ -68,7 +68,8 @@ export function createSettingsClient(fetcher = (...args) => fetch(...args)) {
     const payload = await response.json().catch(() => null);
     if (!response.ok || payload?.success !== true || !payload.data || typeof payload.data !== 'object' || Array.isArray(payload.data)) {
       const error = new Error(payload?.message || 'Phản hồi từ máy chủ không hợp lệ.');
-      error.status = response.status; error.message_en = payload?.message_en;
+      error.status = response.status;
+      error.message_en = payload?.message_en || (!payload?.message ? 'Invalid response from the server.' : undefined);
       if ([401, 403].includes(response.status)) reset();
       throw error;
     }

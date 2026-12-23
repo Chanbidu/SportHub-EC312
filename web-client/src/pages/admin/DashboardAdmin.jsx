@@ -95,6 +95,11 @@ function normalizeDashboard(payload) {
   return {
     stats: {
       totalRevenueValue: valueOrZero(stats.totalRevenueValue),
+      courtRevenueValue: valueOrZero(stats.courtRevenueValue),
+      combinedNetRevenueValue: valueOrZero(stats.combinedNetRevenueValue ?? stats.totalRevenueValue),
+      totalRefundedValue: valueOrZero(stats.totalRefundedValue),
+      productRefundedValue: valueOrZero(stats.productRefundedValue),
+      courtRefundedValue: valueOrZero(stats.courtRefundedValue),
       newOrders: valueOrZero(stats.newOrders),
       totalCustomers: valueOrZero(stats.totalCustomers),
       totalStock: valueOrZero(stats.totalStock),
@@ -103,11 +108,16 @@ function normalizeDashboard(payload) {
       totalProducts: valueOrZero(stats.totalProducts),
       lowStockVariants: valueOrZero(stats.lowStockVariants),
       pendingReturns: valueOrZero(stats.pendingReturns),
+      pendingBookingRefunds: valueOrZero(stats.pendingBookingRefunds),
+      disputedRefunds: valueOrZero(stats.disputedRefunds),
+      disputedReturns: valueOrZero(stats.disputedReturns),
+      disputedBookingRefunds: valueOrZero(stats.disputedBookingRefunds),
+      pendingPosts: valueOrZero(stats.pendingPosts),
     },
     salesPerformance: normalizeSalesPerformance(payload.salesPerformance),
     revenueData: Array.isArray(payload.revenueData)
       ? payload.revenueData.map((row, index) => ({
-          month: String(row?.month || `Tháng ${index + 1}`),
+          month: String(row?.month || index + 1),
           yearMonth: String(row?.yearMonth || ""),
           revenue: valueOrZero(row?.revenue),
           orders: valueOrZero(row?.orders),
@@ -117,7 +127,7 @@ function normalizeDashboard(payload) {
       ? payload.orderStatusData
           .map((row, index) => ({
             status: String(row?.status || `status-${index}`),
-            name: String(row?.name || row?.status || "Khác"),
+            name: String(row?.name || row?.status || ""),
             value: valueOrZero(row?.value),
           }))
           .filter((row) => row.value > 0)
@@ -153,9 +163,9 @@ function KpiCard({ icon: Icon, label, value, subline, href, linkLabel, infoTip, 
         </span>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-        <span className="text-[11.5px] text-slate-500">{subline}</span>
+        <span className="text-xs text-slate-500">{subline}</span>
         {href && (
-          <Link to={href} className="inline-flex items-center gap-1 text-[11.5px] font-bold text-blue-700 hover:underline">
+          <Link to={href} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline">
             {linkLabel} <ArrowRight size={12} aria-hidden="true" />
           </Link>
         )}
@@ -269,13 +279,24 @@ export default function DashboardAdmin() {
 
   useEffect(() => {
     loadDashboard({ initial: true });
-    return () => requestRef.current?.abort();
+    const onFinanceChange = () => loadDashboard();
+    window.addEventListener("zosan:booking-finance-change", onFinanceChange);
+    window.addEventListener("zosan:finance-change", onFinanceChange);
+    return () => {
+      window.removeEventListener("zosan:booking-finance-change", onFinanceChange);
+      window.removeEventListener("zosan:finance-change", onFinanceChange);
+      requestRef.current?.abort();
+    };
   }, [loadDashboard]);
 
   const statusSummary = useMemo(() => {
     const items = (dashboard?.orderStatusData || []).map((item) => ({
       ...item,
-      name: ORDER_STATUS_LABELS[item.status] ? t(...ORDER_STATUS_LABELS[item.status]) : item.name,
+      name: ORDER_STATUS_LABELS[item.status]
+        ? t(...ORDER_STATUS_LABELS[item.status])
+        : item.name
+          ? t(item.name)
+          : t("Khác", "Other"),
     }));
     const total = items.reduce((sum, item) => sum + item.value, 0);
     return { items, total };
@@ -319,7 +340,11 @@ export default function DashboardAdmin() {
   const hasLowStock = stats.lowStockVariants > 0;
   const hasPending = stats.newOrders > 0;
   const hasPendingReturns = stats.pendingReturns > 0;
-  const anyAttention = hasPending || hasLowStock || hasPendingReturns;
+  const hasPendingBookingRefunds = stats.pendingBookingRefunds > 0;
+  const hasDisputedReturns = stats.disputedReturns > 0;
+  const hasDisputedBookingRefunds = stats.disputedBookingRefunds > 0;
+  const hasPendingPosts = stats.pendingPosts > 0;
+  const anyAttention = hasPending || hasLowStock || hasPendingReturns || hasPendingBookingRefunds || hasDisputedReturns || hasDisputedBookingRefunds || hasPendingPosts;
   const lastUpdated = formatTime(dashboard.updatedAt);
 
   const queueItems = [
@@ -333,13 +358,31 @@ export default function DashboardAdmin() {
       icon: Clock3,
     },
     {
-      label: t("Yêu cầu đổi trả & hoàn tiền", "Return & refund requests"),
+      label: t("Yêu cầu đổi trả & hoàn sản phẩm", "Product return & refund requests"),
       count: stats.pendingReturns,
       active: hasPendingReturns,
       tone: "blue",
       href: "/admin/returns",
       cta: t("Xét duyệt", "Review"),
       icon: RotateCcw,
+    },
+    {
+      label: t("Hoàn tiền đặt sân chờ duyệt", "Pending court refund requests"),
+      count: stats.pendingBookingRefunds,
+      active: hasPendingBookingRefunds,
+      tone: "blue",
+      href: "/admin/booking-payments?filter=pending_refund",
+      cta: t("Duyệt hoàn", "Review"),
+      icon: CreditCard,
+    },
+    {
+      label: t("Bài viết cộng đồng chờ duyệt", "Community posts awaiting review"),
+      count: stats.pendingPosts,
+      active: hasPendingPosts,
+      tone: "amber",
+      href: "/admin/community",
+      cta: t("Kiểm duyệt", "Moderate"),
+      icon: FileText,
     },
     {
       label: t("Biến thể sắp hết hàng", "Low-stock product variants"),
@@ -370,8 +413,8 @@ export default function DashboardAdmin() {
             <AdminInfoTip label={t("Nguồn số liệu tổng quan", "Data notes")}>
               <p className="m-0">
                 {t(
-                  "Dữ liệu đọc trực tiếp theo quyền quản trị hiện tại. Doanh thu sản phẩm tính lũy kế các đơn đã thanh toán & hoàn tất sau khi trừ tiền hoàn.",
-                  "Live metrics scoped to your admin account. Recognized revenue counts paid & completed orders less refunds.",
+                  "Dữ liệu đọc trực tiếp từ sổ cái thanh toán. Doanh thu thuần tính tổng thực thu sản phẩm & đặt sân đã xác nhận thanh toán sau khi trừ các khoản đã chi hoàn thực tế (đồng bộ với Dòng tiền tổng hợp).",
+                  "Live metrics read directly from the payment ledger. Net revenue counts confirmed product & court payments less actual completed refunds (synced with Combined cash flow).",
                 )}
               </p>
             </AdminInfoTip>
@@ -419,7 +462,27 @@ export default function DashboardAdmin() {
             )}
             {hasPendingReturns && (
               <Link to="/admin/returns" className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 hover:bg-blue-100">
-                {integer(stats.pendingReturns)} {t("đổi trả chờ xử lý", "pending returns")} <ArrowRight size={12} />
+                {integer(stats.pendingReturns)} {t("đổi trả/hoàn SP chờ duyệt", "pending product refunds")} <ArrowRight size={12} />
+              </Link>
+            )}
+            {hasPendingBookingRefunds && (
+              <Link to="/admin/booking-payments?filter=pending_refund" className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 font-semibold text-violet-700 hover:bg-violet-100">
+                {integer(stats.pendingBookingRefunds)} {t("hoàn tiền sân chờ duyệt", "pending court refunds")} <ArrowRight size={12} />
+              </Link>
+            )}
+            {hasDisputedReturns && (
+              <Link to="/admin/returns?disputed=1" className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-2.5 py-1 font-bold text-rose-700 hover:bg-rose-100">
+                {integer(stats.disputedReturns)} {t("hoàn SP khách báo đối soát", "disputed product refunds")} <ArrowRight size={12} />
+              </Link>
+            )}
+            {hasDisputedBookingRefunds && (
+              <Link to="/admin/booking-payments?filter=disputed" className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-2.5 py-1 font-bold text-rose-700 hover:bg-rose-100">
+                {integer(stats.disputedBookingRefunds)} {t("hoàn sân khách báo đối soát", "disputed court refunds")} <ArrowRight size={12} />
+              </Link>
+            )}
+            {hasPendingPosts && (
+              <Link to="/admin/community" className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 hover:bg-amber-100">
+                {integer(stats.pendingPosts)} {t("bài viết chờ duyệt", "pending posts")} <ArrowRight size={12} />
               </Link>
             )}
             {hasLowStock && (
@@ -431,7 +494,7 @@ export default function DashboardAdmin() {
         ) : (
           <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
             <CheckCircle2 size={14} aria-hidden="true" />
-            {t("Hệ thống ổn định — không có đơn tồn đọng hay cảnh báo hết kho.", "All clear — no pending queues or low-stock alerts.")}
+            {t("Hệ thống ổn định — không có đơn tồn đọng, yêu cầu hoàn tiền hay cảnh báo hết kho.", "All clear — no pending queues, refund requests or low-stock alerts.")}
           </span>
         )}
       </div>
@@ -440,12 +503,30 @@ export default function DashboardAdmin() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           icon={Wallet}
-          label={t("Doanh thu sản phẩm", "Product revenue")}
-          value={money(stats.totalRevenueValue)}
-          subline={t("Đã thanh toán & trừ hoàn", "Paid & net of refunds")}
+          label={t("Doanh thu thuần", "Net revenue")}
+          value={money(stats.combinedNetRevenueValue)}
+          subline={
+            <span className={stats.totalRefundedValue > 0 ? "font-semibold text-rose-600" : ""}>
+              {t("Đã hoàn: {amount}", "Refunded: {amount}", {
+                amount: stats.totalRefundedValue > 0 ? `−${money(stats.totalRefundedValue)}` : money(0),
+              })}
+            </span>
+          }
+          href="/admin/returns"
+          linkLabel={t("Hoàn tiền", "Refunds")}
           infoTip={
-            <AdminInfoTip label={t("Quy tắc ghi nhận doanh thu", "Revenue rule")}>
-              {t("Lũy kế các đơn sản phẩm đã thanh toán và giao/hoàn thành, sau khi trừ tiền hoàn. Chi tiết thu–chi sân và sản phẩm xem tại biểu đồ bên dưới.", "Cumulative paid & delivered/completed product orders less refunds. Combined cash flow is shown below.")}
+            <AdminInfoTip label={t("Chi tiết doanh thu & hoàn tiền", "Revenue & refund breakdown")}>
+              {t(
+                "Sản phẩm (thuần): {prod} · Đặt sân (thuần): {court} · Tổng tiền đã hoàn: {ref} (Sản phẩm {prodRef} + Sân {courtRef}).",
+                "Products (net): {prod} · Courts (net): {court} · Total refunded: {ref} (Products {prodRef} + Courts {courtRef}).",
+                {
+                  prod: money(stats.totalRevenueValue),
+                  court: money(stats.courtRevenueValue),
+                  ref: money(stats.totalRefundedValue),
+                  prodRef: money(stats.productRefundedValue),
+                  courtRef: money(stats.courtRefundedValue),
+                },
+              )}
             </AdminInfoTip>
           }
         />
@@ -547,11 +628,11 @@ export default function DashboardAdmin() {
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-400">{t("Tổng đơn", "Total")}</span>
+                  <span className="text-xs font-semibold uppercase tracking-[0.06em] text-slate-400">{t("Tổng đơn", "Total")}</span>
                   <strong className="mt-0.5 text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">{integer(statusSummary.total)}</strong>
                 </div>
               </div>
-              <div className="mt-auto max-h-[220px] divide-y divide-slate-100 overflow-y-auto pr-1 [scrollbar-width:thin]">
+              <div className="mt-auto max-h-[220px] divide-y divide-slate-100 overflow-y-auto pr-1">
                 {statusSummary.items.map((item, index) => (
                   <div key={item.status} className="flex items-center gap-2.5 py-2 text-xs">
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: STATUS_COLORS[item.status] || EXTRA_COLORS[index % EXTRA_COLORS.length] }} />
@@ -572,7 +653,7 @@ export default function DashboardAdmin() {
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
             <h2 className="text-[14.5px] font-bold text-slate-900">{t("Hàng đợi vận hành", "Operational queues")}</h2>
             {!anyAttention && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                 <CheckCircle2 size={12} /> {t("Ổn định", "Clear")}
               </span>
             )}
@@ -620,7 +701,7 @@ export default function DashboardAdmin() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <strong className="block truncate text-[13px] font-semibold text-slate-800 group-hover:text-blue-700">{label}</strong>
-                  <span className="block truncate text-[11.5px] text-slate-500">{detail}</span>
+                  <span className="block truncate text-xs text-slate-500">{detail}</span>
                 </span>
                 <ArrowRight size={15} className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-700" aria-hidden="true" />
               </Link>

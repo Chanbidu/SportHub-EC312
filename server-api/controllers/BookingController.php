@@ -8,6 +8,7 @@ require_once __DIR__ . '/../services/BookingVnpay.php';
 require_once __DIR__ . '/../services/BookingFinance.php';
 require_once __DIR__ . '/../services/BookingEmailService.php';
 require_once __DIR__ . '/../services/NotificationService.php';
+require_once __DIR__ . '/../services/LoyaltyService.php';
 
 final class BookingController
 {
@@ -47,6 +48,19 @@ final class BookingController
         if (session_status() !== PHP_SESSION_ACTIVE) session_start();
         $userId = (int)($_SESSION['user_id'] ?? 0);
         if ($userId < 1) $this->respond(false, 'Vui lòng đăng nhập để tiếp tục.', [], 401);
+        $stmt = $this->pdo->prepare('SELECT is_banned, session_version FROM users WHERE user_id = ? LIMIT 1');
+        $stmt->execute([$userId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            $this->respond(false, 'Tài khoản không tồn tại. Vui lòng đăng nhập lại.', [], 401);
+        }
+        if ((int)($row['is_banned'] ?? 0) === 1) {
+            $this->respond(false, 'Tài khoản của bạn đã bị khóa.', [], 403);
+        }
+        if (isset($_SESSION['session_version']) && (string)$_SESSION['session_version'] !== ''
+            && (string)$row['session_version'] !== (string)$_SESSION['session_version']) {
+            $this->respond(false, 'Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.', [], 401);
+        }
         return $userId;
     }
 
@@ -70,7 +84,7 @@ final class BookingController
         $methods = BookingVnpay::availability();
         $this->respond(true, 'Thông tin xác nhận đặt sân.', ['csrf_token' => $_SESSION['court_booking_csrf'],
             'refund_policy' => BookingFinance::policy(),
-            'payment_methods' => $methods, 'vnpay_unavailable_reason' => $methods['vnpay'] ? null : 'VNPay Sandbox chưa sẵn sàng. Bạn có thể chọn tiền mặt tại sân.']);
+            'payment_methods' => $methods, 'vnpay_unavailable_reason' => $methods['vnpay'] ? null : 'Cổng thanh toán VNPay tạm thời chưa sẵn sàng. Bạn có thể chọn tiền mặt tại sân.']);
     }
 
     private function verifyBookingCsrf(): void
@@ -112,7 +126,7 @@ final class BookingController
             $quote['refund_policy'] = BookingFinance::policy();
             $quote['available'] = $this->slotAvailable($courtId, $start, $start->modify("+$duration hours"));
             $quote['payment_methods'] = BookingVnpay::availability();
-            $quote['vnpay_unavailable_reason'] = $quote['payment_methods']['vnpay'] ? null : 'VNPay Sandbox chưa sẵn sàng. Bạn có thể chọn tiền mặt tại sân.';
+            $quote['vnpay_unavailable_reason'] = $quote['payment_methods']['vnpay'] ? null : 'Cổng thanh toán VNPay tạm thời chưa sẵn sàng. Bạn có thể chọn tiền mặt tại sân.';
             header('Cache-Control: no-store');
             $this->respond(true, 'Báo giá đặt sân theo khung giờ.', $quote);
         } catch (InvalidArgumentException $e) {
@@ -330,7 +344,43 @@ final class BookingController
     {
         $userId = $this->requireUser();
         $this->expirePending();
-        $stmt = $this->pdo->prepare("SELECT b.booking_id, b.court_id, c.court_name, c.court_type, c.address_line, c.image_url, b.start_time, b.end_time, b.status, b.expires_at, b.quoted_amount, p.amount, p.transfer_code, p.payment_method, p.status AS payment_status, p.email_status FROM bookings b JOIN courts c ON c.court_id = b.court_id LEFT JOIN booking_payments p ON p.booking_id = b.booking_id WHERE b.user_id = ? ORDER BY b.start_time DESC");
+        $stmt = $this->pdo->prepare(
+            "SELECT b.booking_id, b.court_id, c.court_name, c.court_type, c.address_line, c.image_url,
+                    b.start_time, b.end_time, b.status, b.expires_at, b.quoted_amount, b.created_at,
+                    p.amount, p.transfer_code, p.payment_method, p.status AS payment_status, p.paid_at, p.email_status,
+                    COALESCE(rf.refunded_amount, 0) AS refunded_amount,
+                    COALESCE(rf.refund_count, 0) AS refund_count,
+                    rf.direct_refund_reference AS direct_refund_reference,
+                    rr.request_id AS refund_request_id,
+                    rr.status AS refund_request_status,
+                    rr.requested_amount AS refund_requested_amount,
+                    rr.customer_confirm_status AS refund_confirm_status,
+                    rr.refund_reference AS refund_reference,
+                    rr.admin_note AS refund_admin_note
+             FROM bookings b
+             JOIN courts c ON c.court_id = b.court_id
+             LEFT JOIN booking_payments p ON p.booking_id = b.booking_id
+             LEFT JOIN (
+                 SELECT booking_id,
+                        COALESCE(SUM(amount), 0) AS refunded_amount,
+                        COUNT(*) AS refund_count,
+                        MAX(refund_reference) AS direct_refund_reference
+                 FROM booking_refunds
+                 WHERE status IN ('completed', 'demo_completed')
+                 GROUP BY booking_id
+             ) rf ON rf.booking_id = b.booking_id
+             LEFT JOIN (
+                 SELECT r1.*
+                 FROM booking_refund_requests r1
+                 INNER JOIN (
+                     SELECT booking_id, MAX(request_id) AS max_id
+                     FROM booking_refund_requests
+                     GROUP BY booking_id
+                 ) r2 ON r2.max_id = r1.request_id
+             ) rr ON rr.booking_id = b.booking_id AND rr.user_id = b.user_id
+             WHERE b.user_id = ?
+             ORDER BY b.start_time DESC, b.booking_id DESC"
+        );
         $stmt->execute([$userId]);
         $this->respond(true, 'Lịch đặt sân của bạn.', $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
@@ -643,6 +693,7 @@ final class BookingController
                 $bookingId
             );
         } else {
+            LoyaltyService::syncUser($this->pdo, (int)$payment['user_id']);
             $this->sendReceipt($paymentId);
             NotificationService::notifyFromHook(
                 $this->pdo,
@@ -700,6 +751,17 @@ final class BookingController
 
     private function afterBookingCreated(int $bookingId, int $userId, int $courtId, string $method, string $startLabel, float $amount): void
     {
+        try {
+            $phoneStmt = $this->pdo->prepare('SELECT customer_phone FROM bookings WHERE booking_id = ? LIMIT 1');
+            $phoneStmt->execute([$bookingId]);
+            $customerPhone = trim((string)($phoneStmt->fetchColumn() ?: ''));
+            if ($customerPhone !== '') {
+                $this->pdo->prepare("UPDATE users SET phone_number = ? WHERE user_id = ? AND (phone_number IS NULL OR phone_number = '')")
+                    ->execute([$customerPhone, $userId]);
+            }
+        } catch (Throwable) {
+            // Non-blocking phone backfill.
+        }
         $amountText = number_format($amount, 0, ',', '.') . ' ₫';
         if ($method === 'cash') {
             BookingEmailService::sendCashBookingConfirmation($this->pdo, $bookingId);
@@ -1180,7 +1242,43 @@ final class BookingController
     public function getAdminPayments(): never
     {
         $this->requireAdmin();
-        $stmt = $this->pdo->query('SELECT p.payment_id, p.booking_id, p.transfer_code, p.amount, p.payment_method, p.status, p.sepay_transaction_id, p.transfer_reference, p.vnp_txn_ref, p.vnp_transaction_no, p.vnp_response_code, p.paid_at, p.collected_by, p.email_status, p.email_error, p.created_at, b.status AS booking_status, b.start_time, b.end_time, c.court_name, u.email FROM booking_payments p JOIN bookings b ON b.booking_id = p.booking_id JOIN courts c ON c.court_id = b.court_id JOIN users u ON u.user_id = b.user_id ORDER BY p.created_at DESC LIMIT 250');
+        $this->expirePending();
+        $stmt = $this->pdo->query(<<<'SQL'
+            SELECT p.payment_id, p.booking_id, p.transfer_code, p.amount, p.payment_method, p.status,
+                   p.sepay_transaction_id, p.transfer_reference, p.vnp_txn_ref, p.vnp_transaction_no, p.vnp_response_code,
+                   p.paid_at, p.collected_by, p.email_status, p.email_error, p.created_at,
+                   b.status AS booking_status, b.start_time, b.end_time, c.court_name, u.email,
+                   rr.request_id AS refund_request_id, rr.status AS refund_request_status,
+                   rr.refund_channel AS refund_request_channel, rr.requested_amount AS refund_requested_amount,
+                   rr.customer_confirm_status, rr.refund_reference AS refund_request_reference,
+                   rf.refund_id, rf.refunded_amount, rf.refund_status
+            FROM booking_payments p
+            JOIN bookings b ON b.booking_id = p.booking_id
+            JOIN courts c ON c.court_id = b.court_id
+            JOIN users u ON u.user_id = b.user_id
+            LEFT JOIN (
+                SELECT r1.*
+                FROM booking_refund_requests r1
+                INNER JOIN (
+                    SELECT booking_id, MAX(request_id) AS max_id
+                    FROM booking_refund_requests
+                    GROUP BY booking_id
+                ) r2 ON r2.max_id = r1.request_id
+            ) rr ON rr.booking_id = p.booking_id
+            LEFT JOIN (
+                SELECT payment_id,
+                       MAX(refund_id) AS refund_id,
+                       SUM(amount) AS refunded_amount,
+                       MAX(status) AS refund_status
+                FROM booking_refunds
+                WHERE status IN ('completed', 'demo_completed')
+                GROUP BY payment_id
+            ) rf ON rf.payment_id = p.payment_id
+            ORDER BY FIELD(COALESCE(rr.customer_confirm_status, ''), 'disputed') DESC,
+                     FIELD(COALESCE(rr.status, ''), 'approved', 'needs_info', 'pending') DESC,
+                     p.created_at DESC
+            LIMIT 250
+SQL);
         $this->respond(true, 'Danh sách thanh toán đặt sân.', $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 

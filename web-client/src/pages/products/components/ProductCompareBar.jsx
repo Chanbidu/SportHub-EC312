@@ -1,12 +1,14 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, Package, Scale, Star, Trash2, X } from "lucide-react";
+import { formatCategoryForLocale, useLanguage } from "../../../i18n";
 import "./product-phase3.css";
 
-function formatMoney(v) {
+function formatMoney(v, locale = "vi-VN", isEn = false, contactText = "") {
   const n = Number(v || 0);
-  if (!Number.isFinite(n) || n <= 0) return "Liên hệ";
-  return `${new Intl.NumberFormat("vi-VN").format(n)}đ`;
+  if (!Number.isFinite(n) || n <= 0) return contactText;
+  const formatted = new Intl.NumberFormat(locale).format(n);
+  return isEn ? `${formatted} VND` : `${formatted}đ`;
 }
 
 export default function ProductCompareBar({
@@ -17,11 +19,18 @@ export default function ProductCompareBar({
   onRemove,
   onClear,
 }) {
+  const { isEn, locale, tr } = useLanguage();
   if (!Array.isArray(items) || items.length === 0) return null;
+
+  const contactLabel = tr("Liên hệ", "Contact us");
 
   return (
     <>
-      <div className="zosan-compare-bar" role="region" aria-label="So sánh sản phẩm">
+      <div
+        className="zosan-compare-bar"
+        role="region"
+        aria-label={tr("So sánh sản phẩm", "Compare products")}
+      >
         <div className="zosan-compare-bar-inner">
           <div className="zosan-compare-slots">
             {items.map((item) => (
@@ -35,13 +44,15 @@ export default function ProductCompareBar({
                 </div>
                 <div className="zosan-compare-chip-info">
                   <strong>{item.name}</strong>
-                  <span>{formatMoney(item.price)}</span>
+                  <span>{formatMoney(item.price, locale, isEn, contactLabel)}</span>
                 </div>
                 <button
                   type="button"
                   className="zosan-compare-chip-remove"
                   onClick={() => onRemove(item.slug)}
-                  aria-label={`Bỏ ${item.name} khỏi so sánh`}
+                  aria-label={tr("Bỏ {name} khỏi so sánh", "Remove {name} from comparison", {
+                    name: item.name,
+                  })}
                 >
                   <X size={14} />
                 </button>
@@ -49,7 +60,9 @@ export default function ProductCompareBar({
             ))}
             {Array.from({ length: Math.max(0, 3 - items.length) }).map((_, i) => (
               <div key={`empty-${i}`} className="zosan-compare-slot-empty">
-                + Chọn thêm SP ({items.length}/3)
+                {tr("+ Chọn thêm SP ({count}/3)", "+ Add product ({count}/3)", {
+                  count: items.length,
+                })}
               </div>
             ))}
           </div>
@@ -60,7 +73,7 @@ export default function ProductCompareBar({
               className="zosan-compare-clear"
               onClick={onClear}
             >
-              <Trash2 size={14} /> Xóa hết
+              <Trash2 size={14} /> {tr("Xóa hết", "Clear all")}
             </button>
             <button
               type="button"
@@ -68,7 +81,8 @@ export default function ProductCompareBar({
               disabled={items.length < 2}
               onClick={onOpenModal}
             >
-              <Scale size={15} /> So sánh ngay ({items.length})
+              <Scale size={15} />{" "}
+              {tr("So sánh ngay ({count})", "Compare now ({count})", { count: items.length })}
             </button>
           </div>
         </div>
@@ -85,18 +99,26 @@ export default function ProductCompareBar({
             className="zosan-compare-modal"
             role="dialog"
             aria-modal="true"
-            aria-label="Bảng so sánh sản phẩm"
+            aria-label={tr("Bảng so sánh sản phẩm", "Product comparison table")}
           >
             <div className="zosan-compare-modal-head">
               <div>
-                <span className="zosan-p3-eyebrow">SO SÁNH SẢN PHẨM CHI TIẾT</span>
-                <h2>Đối chiếu chi tiết {items.length} sản phẩm</h2>
+                <span className="zosan-p3-eyebrow">
+                  {tr("SO SÁNH SẢN PHẨM CHI TIẾT", "DETAILED PRODUCT COMPARISON")}
+                </span>
+                <h2>
+                  {tr(
+                    "Đối chiếu chi tiết {count} sản phẩm",
+                    "Side-by-side comparison of {count} products",
+                    { count: items.length },
+                  )}
+                </h2>
               </div>
               <button
                 type="button"
                 className="zosan-compare-close"
                 onClick={onCloseModal}
-                aria-label="Đóng bảng so sánh"
+                aria-label={tr("Đóng bảng so sánh", "Close comparison modal")}
               >
                 <X size={20} />
               </button>
@@ -106,7 +128,7 @@ export default function ProductCompareBar({
               <table className="zosan-compare-table">
                 <thead>
                   <tr>
-                    <th>Tiêu chí</th>
+                    <th>{tr("Tiêu chí", "Specification")}</th>
                     {items.map((item) => (
                       <th key={item.slug}>
                         <div className="zosan-compare-col-head">
@@ -123,7 +145,7 @@ export default function ProductCompareBar({
                             className="zosan-compare-col-rm"
                             onClick={() => onRemove(item.slug)}
                           >
-                            Bỏ chọn
+                            {tr("Bỏ chọn", "Remove")}
                           </button>
                         </div>
                       </th>
@@ -132,34 +154,36 @@ export default function ProductCompareBar({
                 </thead>
                 <tbody>
                   <tr>
-                    <td>Giá bán</td>
+                    <td>{tr("Giá bán", "Price")}</td>
                     {items.map((item) => (
                       <td key={item.slug}>
                         <strong className="zosan-compare-price">
-                          {formatMoney(item.price)}
+                          {formatMoney(item.price, locale, isEn, contactLabel)}
                         </strong>
                         {item.compareAtPrice > item.price && (
                           <div className="zosan-compare-old-price">
-                            {formatMoney(item.compareAtPrice)}
+                            {formatMoney(item.compareAtPrice, locale, isEn, contactLabel)}
                           </div>
                         )}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td>Thương hiệu</td>
+                    <td>{tr("Thương hiệu", "Brand")}</td>
                     {items.map((item) => (
                       <td key={item.slug}>{item.brand || "ZoSan"}</td>
                     ))}
                   </tr>
                   <tr>
-                    <td>Danh mục</td>
+                    <td>{tr("Danh mục", "Category")}</td>
                     {items.map((item) => (
-                      <td key={item.slug}>{item.category || "Thể thao"}</td>
+                      <td key={item.slug}>
+                        {formatCategoryForLocale(item.category, isEn) || tr("Thể thao", "Sports")}
+                      </td>
                     ))}
                   </tr>
                   <tr>
-                    <td>Đánh giá</td>
+                    <td>{tr("Đánh giá", "Rating")}</td>
                     {items.map((item) => (
                       <td key={item.slug}>
                         <span className="zosan-compare-rating">
@@ -170,7 +194,7 @@ export default function ProductCompareBar({
                     ))}
                   </tr>
                   <tr>
-                    <td>Tình trạng kho</td>
+                    <td>{tr("Tình trạng kho", "Stock status")}</td>
                     {items.map((item) => (
                       <td key={item.slug}>
                         <span
@@ -180,26 +204,29 @@ export default function ProductCompareBar({
                         >
                           {item.inStock ? (
                             <>
-                              <Check size={13} /> Còn hàng (O2O 2H)
+                              <Check size={13} /> {tr("Còn hàng (O2O 2H)", "In stock (2H O2O Pickup)")}
                             </>
                           ) : (
-                            "Hết hàng"
+                            tr("Hết hàng", "Out of stock")
                           )}
                         </span>
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td>Mô tả nổi bật</td>
+                    <td>{tr("Mô tả nổi bật", "Highlights")}</td>
                     {items.map((item) => (
                       <td key={item.slug} className="zosan-compare-desc">
                         {item.description ||
-                          "Sản phẩm chính hãng kiểm định ZoSan, hỗ trợ giao nhanh và nhận tại cụm sân."}
+                          tr(
+                            "Sản phẩm chính hãng kiểm định ZoSan, hỗ trợ giao nhanh và nhận tại cụm sân.",
+                            "Authentic ZoSan-verified product with express delivery and court hub pickup.",
+                          )}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td>Hành động</td>
+                    <td>{tr("Hành động", "Action")}</td>
                     {items.map((item) => (
                       <td key={item.slug}>
                         <Link
@@ -207,7 +234,7 @@ export default function ProductCompareBar({
                           className="zosan-compare-detail-link"
                           onClick={onCloseModal}
                         >
-                          Xem chi tiết <ArrowRight size={14} />
+                          {tr("Xem chi tiết", "View details")} <ArrowRight size={14} />
                         </Link>
                       </td>
                     ))}

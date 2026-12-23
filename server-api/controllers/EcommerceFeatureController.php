@@ -684,7 +684,10 @@ class EcommerceFeatureController
 
         try {
             $stmt = $this->pdo->prepare("
-                SELECT return_request_id, order_id, request_type, reason_code, reason_description, status, refund_amount, admin_note, processed_at, requested_at, requested_at AS created_at
+                SELECT return_request_id, order_id, request_type, reason_code, reason_description,
+                       status, refund_amount, refund_channel, bank_name, bank_account_number, bank_account_holder,
+                       refund_reference, gateway_response_code, customer_confirm_status, customer_confirm_note, customer_confirmed_at,
+                       admin_note, processed_at, requested_at, requested_at AS created_at
                 FROM return_requests
                 WHERE order_id = ? AND user_id = ?
                 ORDER BY requested_at DESC
@@ -711,6 +714,10 @@ class EcommerceFeatureController
         $requestType = strtolower(trim((string)($body['request_type'] ?? 'exchange')));
         $reasonCode = trim((string)($body['reason_code'] ?? 'other'));
         $reasonDesc = trim((string)($body['reason_description'] ?? ''));
+        $refundChannel = strtolower(trim((string)($body['refund_channel'] ?? '')));
+        $bankName = trim((string)($body['bank_name'] ?? ''));
+        $bankAccount = trim((string)($body['bank_account_number'] ?? ''));
+        $bankHolder = trim((string)($body['bank_account_holder'] ?? ''));
 
         if (!in_array($requestType, ['return', 'exchange', 'refund'], true)) {
             $this->send(400, false, 'Loại yêu cầu không hợp lệ (return, exchange, refund).');
@@ -719,11 +726,22 @@ class EcommerceFeatureController
             $this->send(400, false, 'Mã lý do đổi trả không hợp lệ (tối đa 100 ký tự).');
         }
         if (mb_strlen($reasonDesc) < 10 || mb_strlen($reasonDesc) > 2000) {
-            $this->send(400, false, 'Vui lòng mô tả lý do đổi trả/bảo hành từ 10 đến 2000 ký tự.');
+            $this->send(400, false, 'Vui lòng mô tả lý do đổi trả/hoàn tiền từ 10 đến 2000 ký tự.');
+        }
+        if ($refundChannel !== '' && !in_array($refundChannel, ['vnpay', 'bank_transfer', 'cash'], true)) {
+            $this->send(422, false, 'Kênh nhận tiền hoàn không hợp lệ.');
+        }
+        if ($refundChannel === 'bank_transfer') {
+            if ($bankName === '' || $bankAccount === '' || $bankHolder === '') {
+                $this->send(422, false, 'Vui lòng nhập đầy đủ Tên ngân hàng, Số tài khoản và Tên chủ tài khoản.');
+            }
+            if (mb_strlen($bankName) > 120 || mb_strlen($bankAccount) > 64 || mb_strlen($bankHolder) > 120) {
+                $this->send(422, false, 'Thông tin tài khoản ngân hàng quá dài.');
+            }
         }
 
         try {
-            $check = $this->pdo->prepare('SELECT order_id, order_type, status, payment_status FROM orders WHERE order_id = ? AND user_id = ? LIMIT 1');
+            $check = $this->pdo->prepare('SELECT order_id, order_number, order_type, status, payment_status, payment_method FROM orders WHERE order_id = ? AND user_id = ? LIMIT 1');
             $check->execute([$orderId, $userId]);
             $order = $check->fetch(PDO::FETCH_ASSOC);
 
@@ -731,46 +749,237 @@ class EcommerceFeatureController
                 $this->send(404, false, 'Không tìm thấy đơn hàng của bạn.');
             }
             if ((string)($order['order_type'] ?? 'product') !== 'product') {
-                $this->send(400, false, 'Chỉ hỗ trợ yêu cầu đổi trả/bảo hành cho đơn mua sản phẩm.');
+                $this->send(400, false, 'Chỉ hỗ trợ yêu cầu đổi trả/hoàn tiền cho đơn mua sản phẩm.');
             }
-            if (!in_array($order['status'], ['delivered', 'completed', 'shipping'], true)) {
-                $this->send(400, false, 'Chỉ hỗ trợ gửi yêu cầu đổi trả/bảo hành cho đơn đang giao hoặc đã nhận.');
-            }
+
+            $orderStatus = (string)$order['status'];
             $payStatus = (string)($order['payment_status'] ?? '');
+            $isPaid = in_array($payStatus, ['paid', 'partially_refunded'], true);
+            $unshippedStatuses = ['pending', 'confirmed', 'processing', 'packing'];
+            $postShipStatuses = ['shipping', 'delivered', 'completed'];
+
+            if (in_array($orderStatus, $unshippedStatuses, true)) {
+                if ($requestType !== 'refund' || !$isPaid) {
+                    $this->send(400, false, 'Đơn hàng chưa giao chỉ hỗ trợ gửi yêu cầu hủy & hoàn tiền khi đã thanh toán.');
+                }
+            } elseif (!in_array($orderStatus, $postShipStatuses, true)) {
+                $this->send(400, false, 'Trạng thái đơn hàng hiện tại không hỗ trợ gửi yêu cầu đổi trả/hoàn tiền.');
+            }
+
             if ($requestType === 'refund') {
                 if ($payStatus === 'refunded') {
                     $this->send(409, false, 'Đơn hàng này đã được hoàn tiền toàn bộ.');
                 }
-                if (!in_array($payStatus, ['paid', 'partially_refunded'], true)) {
+                if (!$isPaid) {
                     $this->send(400, false, 'Chỉ hỗ trợ yêu cầu hoàn tiền cho đơn hàng đã thanh toán.');
                 }
+            }
+            if ($refundChannel === 'vnpay' && (string)($order['payment_method'] ?? '') !== 'vnpay') {
+                $this->send(422, false, 'Chỉ đơn thanh toán qua VNPay mới chọn hoàn về cổng VNPay.');
             }
 
             $dupCheck = $this->pdo->prepare("
                 SELECT return_request_id
                 FROM return_requests
                 WHERE order_id = ? AND user_id = ?
-                  AND status IN ('pending', 'approved', 'shipping_back', 'received', 'processing')
+                  AND status IN ('pending', 'needs_info', 'approved', 'shipping_back', 'received', 'processing')
                 LIMIT 1
             ");
             $dupCheck->execute([$orderId, $userId]);
             if ($dupCheck->fetchColumn()) {
-                $this->send(409, false, 'Đơn hàng này đang có một yêu cầu đổi trả/bảo hành chờ xử lý.');
+                $this->send(409, false, 'Đơn hàng này đang có một yêu cầu đổi trả/hoàn tiền chờ xử lý.');
             }
 
             $stmt = $this->pdo->prepare("
                 INSERT INTO return_requests (
-                    order_id, user_id, request_type, reason_code, reason_description
-                ) VALUES (?, ?, ?, ?, ?)
+                    order_id, user_id, request_type, reason_code, reason_description,
+                    refund_channel, bank_name, bank_account_number, bank_account_holder
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
-            $stmt->execute([$orderId, $userId, $requestType, $reasonCode, $reasonDesc]);
+            $stmt->execute([
+                $orderId,
+                $userId,
+                $requestType,
+                $reasonCode,
+                $reasonDesc,
+                $refundChannel !== '' ? $refundChannel : null,
+                $bankName !== '' ? $bankName : null,
+                $bankAccount !== '' ? $bankAccount : null,
+                $bankHolder !== '' ? $bankHolder : null,
+            ]);
+            $returnRequestId = (int)$this->pdo->lastInsertId();
 
-            $this->send(201, true, 'Đã tiếp nhận yêu cầu đổi trả/bảo hành. Bộ phận CSKH ZoSan sẽ liên hệ trong vòng 2 giờ.', [
-                'return_request_id' => (int)$this->pdo->lastInsertId(),
+            require_once __DIR__ . '/../services/NotificationService.php';
+            $orderNo = (string)($order['order_number'] ?? $orderId);
+            $typeText = $requestType === 'refund' ? 'hoàn tiền' : ($requestType === 'return' ? 'trả hàng' : 'đổi hàng');
+            NotificationService::notifyAdmins(
+                $this->pdo,
+                'return',
+                "Yêu cầu {$typeText} mới cho đơn #{$orderNo}",
+                "Khách hàng vừa gửi yêu cầu {$typeText} #{$returnRequestId} cho đơn hàng #{$orderNo}. Vui lòng kiểm duyệt tại mục Đổi trả & Hoàn tiền.",
+                '/admin/returns',
+                'return_request',
+                $returnRequestId
+            );
+
+            $this->send(201, true, 'Đã gửi yêu cầu thành công. Admin SportHub sẽ kiểm duyệt và phản hồi sớm nhất.', [
+                'return_request_id' => $returnRequestId,
             ]);
         } catch (Throwable $e) {
             error_log('[ZoSan createReturnRequest] ' . $e->getMessage());
-            $this->send(500, false, 'Không thể gửi yêu cầu đổi trả lúc này.');
+            $this->send(500, false, 'Không thể gửi yêu cầu đổi trả/hoàn tiền lúc này.');
+        }
+    }
+
+    public function resubmitReturnRequest(): void
+    {
+        $userId = $this->requireUserId();
+        $returnId = (int)($GLOBALS['route_params']['identifier'] ?? 0);
+        if ($returnId <= 0) {
+            $this->send(400, false, 'Mã yêu cầu không hợp lệ.');
+        }
+
+        $body = $this->readJson();
+        $reasonDesc = trim((string)($body['reason_description'] ?? ''));
+        $refundChannel = strtolower(trim((string)($body['refund_channel'] ?? 'bank_transfer')));
+        $bankName = trim((string)($body['bank_name'] ?? ''));
+        $bankAccount = trim((string)($body['bank_account_number'] ?? ''));
+        $bankHolder = trim((string)($body['bank_account_holder'] ?? ''));
+
+        if (mb_strlen($reasonDesc) < 5 || mb_strlen($reasonDesc) > 2000) {
+            $this->send(422, false, 'Vui lòng nhập nội dung bổ sung từ 5 đến 2000 ký tự.');
+        }
+        if (!in_array($refundChannel, ['vnpay', 'bank_transfer', 'cash'], true)) {
+            $this->send(422, false, 'Kênh nhận tiền hoàn không hợp lệ.');
+        }
+        if ($refundChannel === 'bank_transfer' && ($bankName === '' || $bankAccount === '' || $bankHolder === '')) {
+            $this->send(422, false, 'Vui lòng nhập đầy đủ Tên ngân hàng, Số tài khoản và Tên chủ tài khoản.');
+        }
+
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT rr.return_request_id, rr.order_id, rr.user_id, rr.status, o.order_number, o.payment_method
+                 FROM return_requests rr
+                 INNER JOIN orders o ON o.order_id = rr.order_id
+                 WHERE rr.return_request_id = ? LIMIT 1'
+            );
+            $stmt->execute([$returnId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row || (int)$row['user_id'] !== $userId) {
+                $this->send(404, false, 'Không tìm thấy yêu cầu đổi trả/hoàn tiền của bạn.');
+            }
+            if ((string)$row['status'] !== 'needs_info') {
+                $this->send(409, false, 'Chỉ có thể bổ sung thông tin khi Admin đang yêu cầu cập nhật.');
+            }
+            if ($refundChannel === 'vnpay' && (string)($row['payment_method'] ?? '') !== 'vnpay') {
+                $this->send(422, false, 'Chỉ đơn thanh toán qua VNPay mới chọn hoàn về cổng VNPay.');
+            }
+
+            $upd = $this->pdo->prepare(
+                "UPDATE return_requests
+                 SET status = 'pending', reason_description = ?, refund_channel = ?,
+                     bank_name = ?, bank_account_number = ?, bank_account_holder = ?
+                 WHERE return_request_id = ?"
+            );
+            $upd->execute([
+                $reasonDesc,
+                $refundChannel,
+                $bankName !== '' ? $bankName : null,
+                $bankAccount !== '' ? $bankAccount : null,
+                $bankHolder !== '' ? $bankHolder : null,
+                $returnId,
+            ]);
+
+            require_once __DIR__ . '/../services/NotificationService.php';
+            $orderNo = (string)($row['order_number'] ?? $row['order_id']);
+            NotificationService::notifyAdmins(
+                $this->pdo,
+                'return',
+                "Khách đã bổ sung thông tin yêu cầu hoàn #{$returnId}",
+                "Khách hàng đã cập nhật thông tin nhận hoàn cho đơn #{$orderNo}. Vui lòng kiểm tra và duyệt lại.",
+                '/admin/returns',
+                'return_request',
+                $returnId
+            );
+
+            $this->send(200, true, 'Đã gửi lại thông tin bổ sung thành công. Admin sẽ kiểm tra ngay.', [
+                'return_request_id' => $returnId,
+                'status' => 'pending',
+            ]);
+        } catch (Throwable $e) {
+            error_log('[ZoSan resubmitReturnRequest] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể gửi bổ sung thông tin lúc này.');
+        }
+    }
+
+    public function confirmReturnRefund(): void
+    {
+        $userId = $this->requireUserId();
+        $returnId = (int)($GLOBALS['route_params']['identifier'] ?? 0);
+        if ($returnId <= 0) {
+            $this->send(400, false, 'Mã yêu cầu không hợp lệ.');
+        }
+
+        $body = $this->readJson();
+        $decision = strtolower(trim((string)($body['decision'] ?? '')));
+        $note = trim((string)($body['note'] ?? ''));
+
+        if (!in_array($decision, ['confirmed', 'disputed'], true)) {
+            $this->send(422, false, 'Trạng thái xác nhận không hợp lệ.');
+        }
+        if ($decision === 'disputed' && (mb_strlen($note) < 3 || mb_strlen($note) > 1000)) {
+            $this->send(422, false, 'Vui lòng mô tả chi tiết vấn đề chưa nhận được tiền (từ 3 đến 1000 ký tự).');
+        }
+
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT rr.return_request_id, rr.order_id, rr.user_id, rr.status, rr.refund_amount, rr.customer_confirm_status, o.order_number
+                 FROM return_requests rr
+                 INNER JOIN orders o ON o.order_id = rr.order_id
+                 WHERE rr.return_request_id = ? LIMIT 1'
+            );
+            $stmt->execute([$returnId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row || (int)$row['user_id'] !== $userId) {
+                $this->send(404, false, 'Không tìm thấy yêu cầu hoàn tiền của bạn.');
+            }
+            if ((string)$row['status'] !== 'completed' || (float)$row['refund_amount'] <= 0) {
+                $this->send(409, false, 'Yêu cầu này chưa có khoản hoàn tiền đã chi để xác nhận.');
+            }
+            if ((string)$row['customer_confirm_status'] === 'confirmed') {
+                $this->send(409, false, 'Bạn đã xác nhận nhận được khoản hoàn tiền này trước đó.');
+            }
+
+            $upd = $this->pdo->prepare(
+                'UPDATE return_requests
+                 SET customer_confirm_status = ?, customer_confirm_note = ?, customer_confirmed_at = NOW()
+                 WHERE return_request_id = ?'
+            );
+            $upd->execute([$decision, $note !== '' ? $note : null, $returnId]);
+
+            if ($decision === 'disputed') {
+                require_once __DIR__ . '/../services/NotificationService.php';
+                $orderNo = (string)($row['order_number'] ?? $row['order_id']);
+                NotificationService::notifyAdmins(
+                    $this->pdo,
+                    'return',
+                    "Khách báo chưa nhận được tiền hoàn đơn #{$orderNo}",
+                    "Yêu cầu #{$returnId} (đơn #{$orderNo}): {$note}",
+                    '/admin/returns?disputed=1',
+                    'return_request',
+                    $returnId
+                );
+            }
+
+            $this->send(200, true, $decision === 'confirmed'
+                ? 'Cảm ơn bạn đã xác nhận đã nhận được tiền hoàn!'
+                : 'Đã gửi phản hồi chưa nhận được tiền đến Admin để đối soát lại.', [
+                'return_request_id' => $returnId,
+                'customer_confirm_status' => $decision,
+            ]);
+        } catch (Throwable $e) {
+            error_log('[ZoSan confirmReturnRefund] ' . $e->getMessage());
+            $this->send(500, false, 'Không thể gửi xác nhận nhận tiền lúc này.');
         }
     }
 }

@@ -16,6 +16,7 @@ class AdminCommunityController
         requireAdmin();
 
         $this->db = (new Database())->getConnection();
+        $this->db->exec("SET time_zone = '+07:00'");
 
         // Không lưu cache dữ liệu quản trị và token.
         header('Cache-Control: no-store');
@@ -190,8 +191,8 @@ class AdminCommunityController
                     u.avatar_url AS author_avatar,
                     c.name AS category_name
                  FROM posts p
-                 JOIN users u ON u.user_id = p.author_id
-                 JOIN post_categories c ON c.id = p.category_id
+                 LEFT JOIN users u ON u.user_id = p.author_id
+                 LEFT JOIN post_categories c ON c.id = p.category_id
                  WHERE p.status = :status
                  ORDER BY p.created_at DESC, p.id DESC
                  LIMIT :limit OFFSET :offset"
@@ -219,7 +220,7 @@ class AdminCommunityController
                     'page' => $page,
                     'limit' => $limit,
                     'total' => $total,
-                    'total_pages' => (int) ceil($total / $limit),
+                    'total_pages' => max(1, (int) ceil($total / $limit)),
                     'has_more' => ($offset + $limit) < $total,
                 ],
             ]);

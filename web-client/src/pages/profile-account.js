@@ -121,7 +121,7 @@ export const PROFILE_EN = {
   'Số điện thoại giao hàng chưa hợp lệ.': 'The shipping phone number is invalid.', 'Địa chỉ giao hàng quá dài.': 'The shipping address is too long.',
   'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.': 'Your session expired. Please sign in again.', 'Không thể kết nối máy chủ. Vui lòng thử lại.': 'Unable to connect to the server. Please try again.',
   'Đang xử lý': 'Processing', 'Chờ xử lý': 'Pending', 'Đã xác nhận': 'Confirmed', 'Đang chuẩn bị': 'Preparing', 'Đang giao': 'Shipping', 'Đã giao': 'Delivered',
-  'Thất bại': 'Failed',
+  'Thất bại': 'Failed', 'Đã trả hàng': 'Returned',
   'Hoàn thành': 'Completed', 'Đã hủy': 'Cancelled', 'Đã hoàn tiền': 'Refunded', 'Chưa thanh toán': 'Unpaid', 'Đã thanh toán': 'Paid',
 };
 

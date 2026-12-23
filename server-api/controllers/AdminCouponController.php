@@ -170,7 +170,7 @@ final class AdminCouponController
                 'summary' => $counts,
                 'pagination' => [
                     'page' => $page, 'limit' => $limit, 'total' => $total,
-                    'total_pages' => (int) ceil($total / $limit),
+                    'total_pages' => max(1, (int) ceil($total / $limit)),
                 ],
             ]);
         } catch (Throwable $error) {

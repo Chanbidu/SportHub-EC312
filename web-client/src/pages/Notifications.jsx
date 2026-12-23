@@ -16,11 +16,11 @@ import { useNavigate } from "react-router-dom";
 import Header from "./components/header.jsx";
 import Footer from "./components/footer.jsx";
 import ChatBox from "./components/ChatBox.jsx";
+import { useLanguage } from "../i18n";
 import "./style/notifications.css";
 
 const API = "/api/notifications";
 const NOTIF_EVENT = "zosan:notifications-change";
-const LANGUAGE_KEY = "zosan_language";
 
 const CATEGORIES = [
   { id: "", vi: "Tất cả", en: "All", icon: Bell },
@@ -31,19 +31,54 @@ const CATEGORIES = [
   { id: "system", vi: "Hệ thống", en: "System", icon: Sparkles },
 ];
 
-function getLang() {
-  try {
-    return localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "vi";
-  } catch {
-    return "vi";
+const NOTIF_ERRORS_EN = {
+  "Phiên xác thực đã hết hạn. Vui lòng tải lại trang thông báo.":
+    "Your security session expired. Please reload the notifications page.",
+  "Phiên xác thực đã làm mới, vui lòng thao tác lại.":
+    "Security session refreshed. Please try again.",
+  "Phiên xác thực đã làm mới, vui lòng thử lại.":
+    "Security session refreshed. Please try again.",
+  "Mã thông báo không hợp lệ.": "Invalid notification ID.",
+  "Danh mục thông báo không hợp lệ.": "Invalid notification category.",
+  "Không thể tải danh sách thông báo.": "Unable to load notifications.",
+  "Không thể kết nối máy chủ.": "Unable to connect to the server.",
+  "Không tìm thấy thông báo.": "Notification not found.",
+  "Không thể cập nhật trạng thái thông báo.": "Unable to update notification status.",
+  "Không thể đánh dấu tất cả thông báo đã đọc.": "Unable to mark all notifications as read.",
+  "Không thể đánh dấu tất cả đã đọc.": "Unable to mark all notifications as read.",
+  "Không tìm thấy thông báo để xóa.": "Notification to delete was not found.",
+  "Không thể xóa thông báo.": "Unable to delete notification.",
+  "Failed to fetch": "Unable to connect to the server.",
+  "NetworkError when attempting to fetch resource.": "Unable to connect to the server.",
+};
+
+function translateNotifError(error, lang) {
+  if (!error) return "";
+  if (typeof error === "object") {
+    const vi = error.vi || error.message || "Không thể kết nối máy chủ.";
+    const en =
+      error.en ||
+      NOTIF_ERRORS_EN[vi] ||
+      (vi && !/[À-ỹ]/.test(vi) ? vi : "Unable to complete this action. Please try again.");
+    if (lang === "en") return en;
+    return vi === "Failed to fetch" || vi === "NetworkError when attempting to fetch resource."
+      ? "Không thể kết nối máy chủ."
+      : vi;
   }
+  const text = String(error);
+  if (lang === "en") {
+    return NOTIF_ERRORS_EN[text] || (!/[À-ỹ]/.test(text) ? text : "Unable to complete this action.");
+  }
+  return text === "Failed to fetch" || text === "NetworkError when attempting to fetch resource."
+    ? "Không thể kết nối máy chủ."
+    : text;
 }
 
-function formatTime(value, lang) {
+function formatTime(value, locale) {
   if (!value) return "";
   const parsed = new Date(String(value).replace(" ", "T"));
   if (Number.isNaN(parsed.getTime())) return String(value);
-  return parsed.toLocaleString(lang === "en" ? "en-US" : "vi-VN", {
+  return parsed.toLocaleString(locale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -67,15 +102,15 @@ function categoryIcon(category) {
   }
 }
 
-function categoryLabel(category, lang) {
+function categoryLabel(category, isEn) {
   const found = CATEGORIES.find((c) => c.id === category);
-  if (!found) return lang === "en" ? "System" : "Hệ thống";
-  return lang === "en" ? found.en : found.vi;
+  if (!found) return isEn ? "System" : "Hệ thống";
+  return isEn ? found.en : found.vi;
 }
 
 export default function Notifications() {
   const navigate = useNavigate();
-  const [lang, setLang] = useState(getLang);
+  const { language, isEn, locale, tr } = useLanguage();
   const [items, setItems] = useState([]);
   const [category, setCategory] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -87,26 +122,20 @@ export default function Notifications() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [busyAll, setBusyAll] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const [requiresAuth, setRequiresAuth] = useState(false);
 
   useEffect(() => {
-    document.title = lang === "en" ? "Notifications - SportHub" : "Thông báo - SportHub";
-  }, [lang]);
-
-  useEffect(() => {
-    const onLang = (e) => setLang(e?.detail === "en" ? "en" : getLang());
-    window.addEventListener("zosan:language-change", onLang);
-    return () => window.removeEventListener("zosan:language-change", onLang);
-  }, []);
+    document.title = tr("Thông báo - SportHub", "Notifications - SportHub");
+  }, [language]);
 
   const broadcastUnread = useCallback((count) => {
-    window.dispatchEvent(new CustomEvent(NOTIF_EVENT, { detail: { unreadCount: count } }));
+    window.dispatchEvent(new CustomEvent(NOTIF_EVENT, { detail: { unreadCount: count, source: "page" } }));
   }, []);
 
   const loadNotifications = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setError(null);
     setRequiresAuth(false);
     const params = new URLSearchParams();
     params.set("page", String(page));
@@ -126,7 +155,9 @@ export default function Notifications() {
       }
       const result = await res.json().catch(() => ({}));
       if (!res.ok || !result.success) {
-        throw new Error(result.message || "Không thể tải danh sách thông báo.");
+        const err = new Error(result.message || "Không thể tải danh sách thông báo.");
+        err.en = result.message_en || NOTIF_ERRORS_EN[result.message] || "Unable to load notifications.";
+        throw err;
       }
       const data = result.data || {};
       setItems(Array.isArray(data.notifications) ? data.notifications : []);
@@ -136,7 +167,10 @@ export default function Notifications() {
       if (data.csrf_token) setCsrfToken(data.csrf_token);
       broadcastUnread(Number(data.unread_count || 0));
     } catch (err) {
-      setError(err.message || "Không thể kết nối máy chủ.");
+      setError({
+        vi: err.message || "Không thể kết nối máy chủ.",
+        en: err.en || NOTIF_ERRORS_EN[err.message] || "Unable to connect to the server.",
+      });
     } finally {
       setLoading(false);
     }
@@ -148,8 +182,16 @@ export default function Notifications() {
 
   useEffect(() => {
     const onAuth = () => loadNotifications();
+    const onExternalNotifChange = (event) => {
+      if (event?.detail?.source !== "bell-action") return;
+      loadNotifications();
+    };
     window.addEventListener("zosan:auth-change", onAuth);
-    return () => window.removeEventListener("zosan:auth-change", onAuth);
+    window.addEventListener(NOTIF_EVENT, onExternalNotifChange);
+    return () => {
+      window.removeEventListener("zosan:auth-change", onAuth);
+      window.removeEventListener(NOTIF_EVENT, onExternalNotifChange);
+    };
   }, [loadNotifications]);
 
   const handleMarkRead = async (item, shouldNavigate = false) => {
@@ -168,7 +210,13 @@ export default function Notifications() {
         if (res.status === 419) {
           await loadNotifications();
           if (!shouldNavigate) {
-            setError(result.message || "Phiên xác thực đã làm mới, vui lòng thao tác lại.");
+            setError({
+              vi: result.message || "Phiên xác thực đã làm mới, vui lòng thao tác lại.",
+              en:
+                result.message_en ||
+                NOTIF_ERRORS_EN[result.message] ||
+                "Security session refreshed. Please try again.",
+            });
           }
         } else if (res.ok && result.success) {
           const nextUnread = Number(result.data?.unread_count ?? Math.max(0, unreadCount - 1));
@@ -205,7 +253,7 @@ export default function Notifications() {
   const handleMarkAllRead = async () => {
     if (!csrfToken || unreadCount === 0 || busyAll) return;
     setBusyAll(true);
-    setError("");
+    setError(null);
     try {
       const res = await fetch(`${API}/read-all`, {
         method: "POST",
@@ -218,10 +266,20 @@ export default function Notifications() {
       const result = await res.json().catch(() => ({}));
       if (res.status === 419) {
         await loadNotifications();
-        throw new Error(result.message || "Phiên xác thực đã làm mới, vui lòng thử lại.");
+        const err = new Error(result.message || "Phiên xác thực đã làm mới, vui lòng thử lại.");
+        err.en =
+          result.message_en ||
+          NOTIF_ERRORS_EN[result.message] ||
+          "Security session refreshed. Please try again.";
+        throw err;
       }
       if (!res.ok || !result.success) {
-        throw new Error(result.message || "Không thể đánh dấu tất cả đã đọc.");
+        const err = new Error(result.message || "Không thể đánh dấu tất cả đã đọc.");
+        err.en =
+          result.message_en ||
+          NOTIF_ERRORS_EN[result.message] ||
+          "Unable to mark all notifications as read.";
+        throw err;
       }
       setUnreadCount(0);
       setCategorySummary((curr) => {
@@ -234,7 +292,10 @@ export default function Notifications() {
       setItems((curr) => (unreadOnly ? [] : curr.map((n) => ({ ...n, is_read: true }))));
       broadcastUnread(0);
     } catch (err) {
-      setError(err.message);
+      setError({
+        vi: err.message || "Không thể đánh dấu tất cả đã đọc.",
+        en: err.en || NOTIF_ERRORS_EN[err.message] || "Unable to mark all notifications as read.",
+      });
     } finally {
       setBusyAll(false);
     }
@@ -244,7 +305,7 @@ export default function Notifications() {
     if (!csrfToken || busyId === notificationId) return;
     const targetItem = items.find((n) => n.notification_id === notificationId);
     setBusyId(notificationId);
-    setError("");
+    setError(null);
     try {
       const res = await fetch(`${API}/${notificationId}`, {
         method: "DELETE",
@@ -257,10 +318,20 @@ export default function Notifications() {
       const result = await res.json().catch(() => ({}));
       if (res.status === 419) {
         await loadNotifications();
-        throw new Error(result.message || "Phiên xác thực đã làm mới, vui lòng thử lại.");
+        const err = new Error(result.message || "Phiên xác thực đã làm mới, vui lòng thử lại.");
+        err.en =
+          result.message_en ||
+          NOTIF_ERRORS_EN[result.message] ||
+          "Security session refreshed. Please try again.";
+        throw err;
       }
       if (!res.ok || !result.success) {
-        throw new Error(result.message || "Không thể xóa thông báo.");
+        const err = new Error(result.message || "Không thể xóa thông báo.");
+        err.en =
+          result.message_en ||
+          NOTIF_ERRORS_EN[result.message] ||
+          "Unable to delete notification.";
+        throw err;
       }
       const nextUnread = Number(result.data?.unread_count ?? unreadCount);
       setUnreadCount(nextUnread);
@@ -282,12 +353,22 @@ export default function Notifications() {
       }
       const remaining = items.filter((n) => n.notification_id !== notificationId);
       setItems(remaining);
+      setPagination((curr) => {
+        const nextTotal = Math.max(0, Number(curr.total || 0) - 1);
+        const nextPages = Math.max(1, Math.ceil(nextTotal / 15));
+        return { ...curr, total: nextTotal, total_pages: nextPages };
+      });
       broadcastUnread(nextUnread);
       if (remaining.length === 0 && page > 1) {
         setPage((p) => Math.max(1, p - 1));
+      } else if (remaining.length === 0 && pagination.total_pages > page) {
+        loadNotifications();
       }
     } catch (err) {
-      setError(err.message);
+      setError({
+        vi: err.message || "Không thể xóa thông báo.",
+        en: err.en || NOTIF_ERRORS_EN[err.message] || "Unable to delete notification.",
+      });
     } finally {
       setBusyId(null);
     }
@@ -302,13 +383,14 @@ export default function Notifications() {
             <div>
               <span className="notif-eyebrow">
                 <Bell size={13} />
-                {lang === "en" ? "SPORTHUB NOTIFICATION CENTER" : "TRUNG TÂM THÔNG BÁO SPORTHUB"}
+                {tr("TRUNG TÂM THÔNG BÁO SPORTHUB", "SPORTHUB NOTIFICATION CENTER")}
               </span>
-              <h1>{lang === "en" ? "Your Notifications" : "Thông báo của bạn"}</h1>
+              <h1>{tr("Thông báo của bạn", "Your Notifications")}</h1>
               <p>
-                {lang === "en"
-                  ? "Track court booking confirmations, VNPay payments, product orders, and refund updates in real time."
-                  : "Theo dõi xác nhận đặt sân, thanh toán VNPay, tiến độ đơn hàng và cập nhật hoàn tiền theo thời gian thực."}
+                {tr(
+                  "Theo dõi xác nhận đặt sân, thanh toán VNPay, tiến độ đơn hàng và cập nhật hoàn tiền theo thời gian thực.",
+                  "Track court booking confirmations, VNPay payments, product orders, and refund updates in real time.",
+                )}
               </p>
             </div>
             {!requiresAuth && (
@@ -320,7 +402,7 @@ export default function Notifications() {
                   disabled={loading}
                 >
                   <RefreshCw size={15} />
-                  {lang === "en" ? "Refresh" : "Làm mới"}
+                  {tr("Làm mới", "Refresh")}
                 </button>
                 <button
                   type="button"
@@ -329,9 +411,9 @@ export default function Notifications() {
                   disabled={busyAll || unreadCount === 0}
                 >
                   <CheckCheck size={16} />
-                  {lang === "en"
-                    ? `Mark all read (${unreadCount})`
-                    : `Đánh dấu tất cả đã đọc (${unreadCount})`}
+                  {tr("Đánh dấu tất cả đã đọc ({count})", "Mark all read ({count})", {
+                    count: unreadCount,
+                  })}
                 </button>
               </div>
             )}
@@ -344,11 +426,12 @@ export default function Notifications() {
               <div className="notif-empty-icon">
                 <Bell size={26} />
               </div>
-              <h2>{lang === "en" ? "Sign in to view notifications" : "Đăng nhập để xem thông báo"}</h2>
+              <h2>{tr("Đăng nhập để xem thông báo", "Sign in to view notifications")}</h2>
               <p>
-                {lang === "en"
-                  ? "Sign in to your SportHub account to track your court bookings, orders, and payment notifications."
-                  : "Vui lòng đăng nhập tài khoản SportHub để xem thông báo lịch đặt sân, đơn mua hàng và thanh toán của bạn."}
+                {tr(
+                  "Vui lòng đăng nhập tài khoản SportHub để xem thông báo lịch đặt sân, đơn mua hàng và thanh toán của bạn.",
+                  "Sign in to your SportHub account to track your court bookings, orders, and payment notifications.",
+                )}
               </p>
               <button
                 type="button"
@@ -359,13 +442,17 @@ export default function Notifications() {
                   )
                 }
               >
-                {lang === "en" ? "Sign in now" : "Đăng nhập ngay"}
+                {tr("Đăng nhập ngay", "Sign in now")}
               </button>
             </div>
           ) : (
             <>
               <div className="notif-toolbar">
-                <div className="notif-tabs" role="tablist">
+                <div
+                  className="notif-tabs"
+                  role="tablist"
+                  aria-label={tr("Danh mục thông báo", "Notification categories")}
+                >
                   {CATEGORIES.map((cat) => {
                     const Icon = cat.icon;
                     const catUnread =
@@ -385,7 +472,7 @@ export default function Notifications() {
                         }}
                       >
                         <Icon size={15} />
-                        <span>{lang === "en" ? cat.en : cat.vi}</span>
+                        <span>{isEn ? cat.en : cat.vi}</span>
                         {catUnread > 0 && <em className="notif-tab-badge">{catUnread}</em>}
                       </button>
                     );
@@ -401,35 +488,37 @@ export default function Notifications() {
                       setPage(1);
                     }}
                   />
-                  <span>{lang === "en" ? "Unread only" : "Chỉ hiện chưa đọc"}</span>
+                  <span>{tr("Chỉ hiện chưa đọc", "Unread only")}</span>
                 </label>
               </div>
 
               {error && (
                 <div className="notif-alert-error" role="alert">
-                  {error}
+                  {translateNotifError(error, language)}
                 </div>
               )}
 
               {loading ? (
-                <div className="notif-loading">
+                <div className="notif-loading" role="status">
                   <span className="notif-spinner" />
-                  <span>{lang === "en" ? "Loading notifications..." : "Đang tải thông báo..."}</span>
+                  <span>{tr("Đang tải thông báo...", "Loading notifications...")}</span>
                 </div>
               ) : items.length === 0 ? (
                 <div className="notif-empty-card">
                   <div className="notif-empty-icon">
                     <BellOff size={26} />
                   </div>
-                  <h2>{lang === "en" ? "No notifications yet" : "Chưa có thông báo nào"}</h2>
+                  <h2>{tr("Chưa có thông báo nào", "No notifications yet")}</h2>
                   <p>
                     {unreadOnly
-                      ? lang === "en"
-                        ? "You have read all notifications in this category."
-                        : "Bạn đã đọc hết các thông báo trong danh mục này."
-                      : lang === "en"
-                        ? "Updates about your court bookings, product orders, and payments will appear here."
-                        : "Các cập nhật về lịch đặt sân, đơn hàng và giao dịch thanh toán của bạn sẽ xuất hiện tại đây."}
+                      ? tr(
+                          "Bạn đã đọc hết các thông báo trong danh mục này.",
+                          "You have read all notifications in this category.",
+                        )
+                      : tr(
+                          "Các cập nhật về lịch đặt sân, đơn hàng và giao dịch thanh toán của bạn sẽ xuất hiện tại đây.",
+                          "Updates about your court bookings, product orders, and payments will appear here.",
+                        )}
                   </p>
                 </div>
               ) : (
@@ -460,9 +549,9 @@ export default function Notifications() {
                         >
                           <div className="notif-card-top">
                             <span className={`notif-cat-pill cat-${item.category}`}>
-                              {categoryLabel(item.category, lang)}
+                              {categoryLabel(item.category, isEn)}
                             </span>
-                            <time>{formatTime(item.created_at, lang)}</time>
+                            <time>{formatTime(item.created_at, locale)}</time>
                           </div>
                           <h3>
                             {!item.is_read && <span className="notif-unread-dot" />}
@@ -477,8 +566,8 @@ export default function Notifications() {
                               type="button"
                               className="notif-icon-btn"
                               disabled={isBusy}
-                              title={lang === "en" ? "Mark as read" : "Đánh dấu đã đọc"}
-                              aria-label={lang === "en" ? "Mark as read" : "Đánh dấu đã đọc"}
+                              title={tr("Đánh dấu đã đọc", "Mark as read")}
+                              aria-label={tr("Đánh dấu đã đọc", "Mark as read")}
                               onClick={() => handleMarkRead(item, false)}
                             >
                               <Check size={16} />
@@ -488,8 +577,8 @@ export default function Notifications() {
                             type="button"
                             className="notif-icon-btn is-danger"
                             disabled={isBusy}
-                            title={lang === "en" ? "Delete" : "Xóa thông báo"}
-                            aria-label={lang === "en" ? "Delete" : "Xóa thông báo"}
+                            title={tr("Xóa thông báo", "Delete")}
+                            aria-label={tr("Xóa thông báo", "Delete")}
                             onClick={() => handleDelete(item.notification_id)}
                           >
                             <Trash2 size={15} />
@@ -508,19 +597,20 @@ export default function Notifications() {
                     disabled={page <= 1 || loading}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
-                    {lang === "en" ? "Previous" : "Trang trước"}
+                    {tr("Trang trước", "Previous")}
                   </button>
                   <span>
-                    {lang === "en"
-                      ? `Page ${pagination.page} / ${pagination.total_pages}`
-                      : `Trang ${pagination.page} / ${pagination.total_pages}`}
+                    {tr("Trang {page} / {total}", "Page {page} / {total}", {
+                      page: pagination.page,
+                      total: pagination.total_pages,
+                    })}
                   </span>
                   <button
                     type="button"
                     disabled={page >= pagination.total_pages || loading}
                     onClick={() => setPage((p) => Math.min(pagination.total_pages, p + 1))}
                   >
-                    {lang === "en" ? "Next" : "Trang sau"}
+                    {tr("Trang sau", "Next")}
                   </button>
                 </div>
               )}

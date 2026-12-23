@@ -63,10 +63,10 @@
 
   color: var(--settings-primary);
 
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 800;
 
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -155,7 +155,7 @@
 .settings-sidebar-header span {
   color: var(--settings-text-muted);
 
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   font-weight: 800;
 
   letter-spacing: 0.12em;
@@ -305,7 +305,7 @@
 
   color: var(--settings-text-muted);
 
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   line-height: 1.35;
 
   white-space: nowrap;
@@ -425,7 +425,7 @@
 
   color: var(--settings-primary);
 
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   font-weight: 800;
 
   letter-spacing: 0.12em;
@@ -591,7 +591,7 @@
 html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
 .settings-theme-card:disabled { opacity: .62; cursor: not-allowed; }
 .settings-verification-status { flex-wrap: wrap; justify-content: flex-end; }
-.settings-verification-status small { width: 100%; text-align: right; color: var(--settings-text-muted); font-size: .7rem; }
+.settings-verification-status small { width: 100%; text-align: right; color: var(--settings-text-muted); font-size: 0.8rem; }
 .settings-session-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .settings-session-heading .settings-group-title { margin-bottom: 0; }
 
@@ -817,7 +817,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
 .settings-theme-card-body span {
   color: var(--settings-text-muted);
 
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   line-height: 1.5;
 }
 
@@ -1074,7 +1074,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
 
   color: var(--settings-text-muted);
 
-  font-size: 0.71rem;
+  font-size: 0.8rem;
 
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1091,7 +1091,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
 
   color: var(--settings-success);
 
-  font-size: 0.66rem;
+  font-size: 0.76rem;
   font-weight: 750;
 }
 
@@ -1198,7 +1198,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
 
   color: var(--settings-text-muted);
 
-  font-size: 0.73rem;
+  font-size: 0.84rem;
   line-height: 1.55;
 }
 
@@ -1258,7 +1258,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
 
   color: var(--settings-text-muted);
 
-  font-size: 0.74rem;
+  font-size: 0.84rem;
   line-height: 1.55;
 }
 
@@ -1295,7 +1295,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
 .settings-danger-action span {
   color: var(--settings-text-muted);
 
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   line-height: 1.5;
 }
 
@@ -1310,7 +1310,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
 
   color: var(--settings-text-muted);
 
-  font-size: 0.72rem;
+  font-size: 0.84rem;
   line-height: 1.55;
 }
 
@@ -1517,7 +1517,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
 .settings-modal-warning span {
   color: #7a4a0a;
 
-  font-size: 0.72rem;
+  font-size: 0.84rem;
   line-height: 1.5;
 }
 
@@ -1816,7 +1816,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
 
     color: var(--settings-text-muted);
 
-    font-size: 0.7rem;
+    font-size: 0.76rem;
 
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -1845,7 +1845,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
   .settings-page-eyebrow {
     margin-bottom: 7px;
 
-    font-size: 0.64rem;
+    font-size: 0.76rem;
   }
 
   .settings-page-header h1 {
@@ -1871,7 +1871,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
   .settings-message {
     margin: 14px 17px 0;
 
-    font-size: 0.72rem;
+    font-size: 0.84rem;
   }
 
   .settings-section-header {
@@ -2022,7 +2022,7 @@ html[data-theme="dark"] .settings-inline-status.is-error { color: #fda4af; }
   }
 
   .settings-row-description {
-    font-size: 0.72rem;
+    font-size: 0.84rem;
   }
 }
 

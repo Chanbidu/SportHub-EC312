@@ -12,58 +12,21 @@ import {
   Target,
   X,
 } from "lucide-react";
+import { useLanguage } from "../../../i18n";
 import "./gear-finder.css";
 
-const SPORTS = [
-  {
-    key: "vot-cau-long",
-    label: "Cầu lông",
-    desc: "Vợt công thủ, phản tạt, đập cầu uy lực",
-    icon: "🏸",
-  },
-  {
-    key: "bong-ban",
-    label: "Bóng bàn",
-    desc: "Cốt vợt Carbon, mặt vợt xoáy bám",
-    icon: "🏓",
-  },
-  {
-    key: "pickleball",
-    label: "Pickleball",
-    desc: "Vợt Carbon T700 kiểm soát & dink chuẩn",
-    icon: "🎾",
-  },
-  {
-    key: "giay-the-thao",
-    label: "Giày thể thao",
-    desc: "Chạy bộ, tập luyện & bám sân cầu lông",
-    icon: "👟",
-  },
+const BUDGET_RANGES = [
+  { key: "low", min: 0, max: 1000000 },
+  { key: "mid", min: 1000000, max: 2500000 },
+  { key: "high", min: 2500000, max: 4500000 },
+  { key: "premium", min: 4500000, max: 99999999 },
 ];
 
-const LEVELS = [
-  { key: "beginner", label: "Mới chơi / Giải trí", desc: "Ưu tiên dễ thuần, trợ lực tốt, kiểm soát ổn định" },
-  { key: "intermediate", label: "Phong trào (1–3 năm)", desc: "Cân bằng giữa lực đánh và tốc độ xoay trở" },
-  { key: "pro", label: "Bán chuyên / Thi đấu", desc: "Hiệu suất cao, thân cứng, độ chính xác tuyệt đối" },
-];
-
-const STYLES = [
-  { key: "attack", label: "Tấn công mạnh mẽ", desc: "Ưu tiên uy lực, tốc độ bóng / cú đập uy lực" },
-  { key: "allround", label: "Công thủ toàn diện", desc: "Linh hoạt mọi tình huống, dễ làm quen" },
-  { key: "control", label: "Kiểm soát & Phản tạt", desc: "Bền bỉ, điều cầu / reset bóng chuẩn xác" },
-];
-
-const BUDGETS = [
-  { key: "low", label: "Dưới 1.000.000đ", min: 0, max: 1000000 },
-  { key: "mid", label: "1.000.000đ – 2.500.000đ", min: 1000000, max: 2500000 },
-  { key: "high", label: "2.500.000đ – 4.500.000đ", min: 2500000, max: 4500000 },
-  { key: "premium", label: "Cao cấp (Trên 4.500.000đ)", min: 4500000, max: 99999999 },
-];
-
-function formatMoney(v) {
+function formatMoney(v, locale = "vi-VN", isEn = false, contactText = "") {
   const n = Number(v || 0);
-  if (!Number.isFinite(n) || n <= 0) return "Liên hệ";
-  return `${new Intl.NumberFormat("vi-VN").format(n)}đ`;
+  if (!Number.isFinite(n) || n <= 0) return contactText;
+  const formatted = new Intl.NumberFormat(locale).format(n);
+  return isEn ? `${formatted} VND` : `${formatted}đ`;
 }
 
 function getThumb(p) {
@@ -77,6 +40,7 @@ function getThumb(p) {
 }
 
 export default function GearFinderModal({ open, onClose }) {
+  const { isEn, locale, tr } = useLanguage();
   const [step, setStep] = useState(1);
   const [sport, setSport] = useState("vot-cau-long");
   const [level, setLevel] = useState("intermediate");
@@ -84,6 +48,76 @@ export default function GearFinderModal({ open, onClose }) {
   const [budget, setBudget] = useState("mid");
   const [loading, setLoading] = useState(false);
   const [catalog, setCatalog] = useState([]);
+
+  const sports = [
+    {
+      key: "vot-cau-long",
+      label: tr("Cầu lông", "Badminton"),
+      desc: tr("Vợt công thủ, phản tạt, đập cầu uy lực", "All-round, counter-drive & powerful smash rackets"),
+      icon: "🏸",
+    },
+    {
+      key: "bong-ban",
+      label: tr("Bóng bàn", "Table Tennis"),
+      desc: tr("Cốt vợt Carbon, mặt vợt xoáy bám", "Carbon blades & high-spin grippy rubbers"),
+      icon: "🏓",
+    },
+    {
+      key: "pickleball",
+      label: tr("Pickleball", "Pickleball"),
+      desc: tr("Vợt Carbon T700 kiểm soát & dink chuẩn", "Carbon T700 paddles for crisp control & dinks"),
+      icon: "🎾",
+    },
+    {
+      key: "giay-the-thao",
+      label: tr("Giày thể thao", "Sports Shoes"),
+      desc: tr("Chạy bộ, tập luyện & bám sân cầu lông", "Running, training & high-grip court shoes"),
+      icon: "👟",
+    },
+  ];
+
+  const levels = [
+    {
+      key: "beginner",
+      label: tr("Mới chơi / Giải trí", "Beginner / Recreational"),
+      desc: tr("Ưu tiên dễ thuần, trợ lực tốt, kiểm soát ổn định", "Easy to play, forgiving power assist & steady control"),
+    },
+    {
+      key: "intermediate",
+      label: tr("Phong trào (1–3 năm)", "Intermediate (1–3 yrs)"),
+      desc: tr("Cân bằng giữa lực đánh và tốc độ xoay trở", "Balanced hitting power and quick maneuverability"),
+    },
+    {
+      key: "pro",
+      label: tr("Bán chuyên / Thi đấu", "Advanced / Competitive"),
+      desc: tr("Hiệu suất cao, thân cứng, độ chính xác tuyệt đối", "High performance, stiff feel & pinpoint precision"),
+    },
+  ];
+
+  const styles = [
+    {
+      key: "attack",
+      label: tr("Tấn công mạnh mẽ", "Aggressive Attack"),
+      desc: tr("Ưu tiên uy lực, tốc độ bóng / cú đập uy lực", "Maximizes power, ball speed & heavy smashes"),
+    },
+    {
+      key: "allround",
+      label: tr("Công thủ toàn diện", "All-Round Balance"),
+      desc: tr("Linh hoạt mọi tình huống, dễ làm quen", "Versatile in every rally, quick to adapt"),
+    },
+    {
+      key: "control",
+      label: tr("Kiểm soát & Phản tạt", "Control & Counter"),
+      desc: tr("Bền bỉ, điều cầu / reset bóng chuẩn xác", "Consistent placement, soft touch & accurate resets"),
+    },
+  ];
+
+  const budgets = [
+    { key: "low", label: tr("Dưới 1.000.000đ", "Under 1,000,000 VND"), min: 0, max: 1000000 },
+    { key: "mid", label: tr("1.000.000đ – 2.500.000đ", "1,000,000 – 2,500,000 VND"), min: 1000000, max: 2500000 },
+    { key: "high", label: tr("2.500.000đ – 4.500.000đ", "2,500,000 – 4,500,000 VND"), min: 2500000, max: 4500000 },
+    { key: "premium", label: tr("Cao cấp (Trên 4.500.000đ)", "Premium (Over 4,500,000 VND)"), min: 4500000, max: 99999999 },
+  ];
 
   useEffect(() => {
     if (!open) return;
@@ -124,7 +158,7 @@ export default function GearFinderModal({ open, onClose }) {
 
   const recommendations = useMemo(() => {
     if (!catalog.length) return [];
-    const budgetObj = BUDGETS.find((b) => b.key === budget) || BUDGETS[1];
+    const budgetObj = BUDGET_RANGES.find((b) => b.key === budget) || BUDGET_RANGES[1];
 
     return catalog
       .map((p) => {
@@ -136,30 +170,30 @@ export default function GearFinderModal({ open, onClose }) {
         // Budget scoring
         if (price >= budgetObj.min && price <= budgetObj.max) {
           score += 14;
-          reasons.push("Đúng tầm ngân sách bạn chọn");
+          reasons.push(isEn ? "Fits your selected budget" : "Đúng tầm ngân sách bạn chọn");
         } else if (Math.abs(price - (budgetObj.min + budgetObj.max) / 2) < 1200000) {
           score += 7;
-          reasons.push("Gần mức ngân sách mục tiêu");
+          reasons.push(isEn ? "Close to your target budget" : "Gần mức ngân sách mục tiêu");
         }
 
         // Playstyle & level heuristics
         if (style === "attack" && (nameLower.includes("pro") || nameLower.includes("power") || nameLower.includes("extreme") || nameLower.includes("alc") || nameLower.includes("tenergy"))) {
           score += 7;
-          reasons.push("Tối ưu cho lối đánh tấn công mạnh");
+          reasons.push(isEn ? "Optimized for aggressive attacking play" : "Tối ưu cho lối đánh tấn công mạnh");
         } else if (style === "control" && (nameLower.includes("control") || nameLower.includes("precision") || nameLower.includes("comfort") || nameLower.includes("16mm"))) {
           score += 7;
-          reasons.push("Tăng độ kiểm soát & cảm giác bóng");
+          reasons.push(isEn ? "Enhanced control & ball feel" : "Tăng độ kiểm soát & cảm giác bóng");
         } else {
           score += 5;
-          reasons.push("Cân bằng công thủ dễ thuần");
+          reasons.push(isEn ? "Balanced offense & defense, easy to adapt" : "Cân bằng công thủ dễ thuần");
         }
 
         if (level === "pro" && price >= 2500000) {
           score += 4;
-          reasons.push("Cấu hình đáp ứng trình độ thi đấu");
+          reasons.push(isEn ? "Spec-matched for competitive play" : "Cấu hình đáp ứng trình độ thi đấu");
         } else if (level === "beginner" && price <= 1800000) {
           score += 4;
-          reasons.push("Dễ làm quen cho người mới bắt đầu");
+          reasons.push(isEn ? "Beginner-friendly and easy to handle" : "Dễ làm quen cho người mới bắt đầu");
         }
 
         const rating = Number(p.rating_average || 4.7);
@@ -173,7 +207,7 @@ export default function GearFinderModal({ open, onClose }) {
       })
       .sort((a, b) => b.matchScore - a.matchScore)
       .slice(0, 4);
-  }, [catalog, budget, style, level]);
+  }, [catalog, budget, style, level, isEn]);
 
   if (!open) return null;
 
@@ -184,15 +218,30 @@ export default function GearFinderModal({ open, onClose }) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="zosan-gf-modal" role="dialog" aria-modal="true" aria-label="Trợ lý chọn dụng cụ thể thao">
+      <div
+        className="zosan-gf-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={tr("Trợ lý chọn dụng cụ thể thao", "Smart sports gear finder")}
+      >
         <div className="zosan-gf-head">
           <div>
             <span className="zosan-gf-eyebrow">
               <Sparkles size={13} /> SMART GEAR FINDER
             </span>
-            <h2>Trợ lý tư vấn chọn dụng cụ chuẩn trong 30 giây</h2>
+            <h2>
+              {tr(
+                "Trợ lý tư vấn chọn dụng cụ chuẩn trong 30 giây",
+                "Find your ideal sports gear in 30 seconds",
+              )}
+            </h2>
           </div>
-          <button type="button" className="zosan-gf-close" onClick={onClose} aria-label="Đóng">
+          <button
+            type="button"
+            className="zosan-gf-close"
+            onClick={onClose}
+            aria-label={tr("Đóng", "Close")}
+          >
             <X size={20} />
           </button>
         </div>
@@ -203,7 +252,13 @@ export default function GearFinderModal({ open, onClose }) {
             <div key={s} className={`zosan-gf-step-dot ${step >= s ? "is-active" : ""}`}>
               <span>{s === 4 ? "✓" : s}</span>
               <small>
-                {s === 1 ? "Bộ môn" : s === 2 ? "Lối đánh" : s === 3 ? "Ngân sách" : "Gợi ý"}
+                {s === 1
+                  ? tr("Bộ môn", "Sport")
+                  : s === 2
+                    ? tr("Lối đánh", "Playstyle")
+                    : s === 3
+                      ? tr("Ngân sách", "Budget")
+                      : tr("Gợi ý", "Matches")}
               </small>
             </div>
           ))}
@@ -212,9 +267,14 @@ export default function GearFinderModal({ open, onClose }) {
         <div className="zosan-gf-body">
           {step === 1 && (
             <div className="zosan-gf-stage">
-              <h3>1. Bạn đang tìm dụng cụ cho môn thể thao nào?</h3>
+              <h3>
+                {tr(
+                  "1. Bạn đang tìm dụng cụ cho môn thể thao nào?",
+                  "1. Which sport are you shopping for?",
+                )}
+              </h3>
               <div className="zosan-gf-grid-2">
-                {SPORTS.map((item) => (
+                {sports.map((item) => (
                   <button
                     key={item.key}
                     type="button"
@@ -235,10 +295,15 @@ export default function GearFinderModal({ open, onClose }) {
 
           {step === 2 && (
             <div className="zosan-gf-stage">
-              <h3>2. Trình độ &amp; phong cách chơi của bạn?</h3>
-              <div className="zosan-gf-sublabel">Trình độ hiện tại</div>
+              <h3>
+                {tr(
+                  "2. Trình độ & phong cách chơi của bạn?",
+                  "2. What is your skill level & playstyle?",
+                )}
+              </h3>
+              <div className="zosan-gf-sublabel">{tr("Trình độ hiện tại", "Current skill level")}</div>
               <div className="zosan-gf-grid-3">
-                {LEVELS.map((lv) => (
+                {levels.map((lv) => (
                   <button
                     key={lv.key}
                     type="button"
@@ -252,10 +317,10 @@ export default function GearFinderModal({ open, onClose }) {
               </div>
 
               <div className="zosan-gf-sublabel" style={{ marginTop: 18 }}>
-                Lối đánh ưu tiên
+                {tr("Lối đánh ưu tiên", "Preferred playstyle")}
               </div>
               <div className="zosan-gf-grid-3">
-                {STYLES.map((st) => (
+                {styles.map((st) => (
                   <button
                     key={st.key}
                     type="button"
@@ -272,9 +337,11 @@ export default function GearFinderModal({ open, onClose }) {
 
           {step === 3 && (
             <div className="zosan-gf-stage">
-              <h3>3. Mức ngân sách dự kiến của bạn?</h3>
+              <h3>
+                {tr("3. Mức ngân sách dự kiến của bạn?", "3. What is your target budget?")}
+              </h3>
               <div className="zosan-gf-grid-2">
-                {BUDGETS.map((b) => (
+                {budgets.map((b) => (
                   <button
                     key={b.key}
                     type="button"
@@ -284,7 +351,12 @@ export default function GearFinderModal({ open, onClose }) {
                     <Target size={20} className="zosan-gf-target-icon" />
                     <div>
                       <strong>{b.label}</strong>
-                      <p>Tối ưu hiệu năng / giá thành trong phân khúc</p>
+                      <p>
+                        {tr(
+                          "Tối ưu hiệu năng / giá thành trong phân khúc",
+                          "Best performance-to-value ratio in this tier",
+                        )}
+                      </p>
                     </div>
                     {budget === b.key && <Check size={18} className="zosan-gf-check" />}
                   </button>
@@ -296,19 +368,28 @@ export default function GearFinderModal({ open, onClose }) {
           {step === 4 && (
             <div className="zosan-gf-stage">
               <div className="zosan-gf-result-head">
-                <h3>Đề xuất tốt nhất dành riêng cho bạn</h3>
+                <h3>
+                  {tr(
+                    "Đề xuất tốt nhất dành riêng cho bạn",
+                    "Top recommendations tailored for you",
+                  )}
+                </h3>
                 <button type="button" className="zosan-gf-retry" onClick={() => setStep(1)}>
-                  <RefreshCw size={14} /> Chọn lại tiêu chí
+                  <RefreshCw size={14} /> {tr("Chọn lại tiêu chí", "Change criteria")}
                 </button>
               </div>
 
               {loading ? (
                 <div className="zosan-gf-loading">
-                  <RefreshCw size={22} className="zosan-p3-spin" /> Đang phân tích kho sản phẩm...
+                  <RefreshCw size={22} className="zosan-p3-spin" />{" "}
+                  {tr("Đang phân tích kho sản phẩm...", "Analyzing product catalog...")}
                 </div>
               ) : recommendations.length === 0 ? (
                 <div className="zosan-gf-loading">
-                  Chưa tìm thấy sản phẩm phù hợp. Hãy thử đổi mức ngân sách hoặc bộ môn!
+                  {tr(
+                    "Chưa tìm thấy sản phẩm phù hợp. Hãy thử đổi mức ngân sách hoặc bộ môn!",
+                    "No matching products found. Try adjusting your budget or sport!",
+                  )}
                 </div>
               ) : (
                 <div className="zosan-gf-results-grid">
@@ -323,7 +404,9 @@ export default function GearFinderModal({ open, onClose }) {
                         onClick={onClose}
                       >
                         <div className="zosan-gf-rec-thumb">
-                          <span className="zosan-gf-match-badge">{matchScore}% Phù hợp</span>
+                          <span className="zosan-gf-match-badge">
+                            {tr("{score}% Phù hợp", "{score}% Match", { score: matchScore })}
+                          </span>
                           {img ? (
                             <img
                               src={img}
@@ -341,14 +424,25 @@ export default function GearFinderModal({ open, onClose }) {
                           <h4>{product.product_name}</h4>
                           <p className="zosan-gf-rec-reason">{reason}</p>
                           <div className="zosan-gf-rec-foot">
-                            <strong>{formatMoney(product.base_price ?? product.min_price)}</strong>
+                            <strong>
+                              {formatMoney(
+                                product.base_price ?? product.min_price,
+                                locale,
+                                isEn,
+                                tr("Liên hệ", "Contact us"),
+                              )}
+                            </strong>
                             <span className="zosan-gf-rec-star">
                               <Star size={12} fill="currentColor" />{" "}
                               {Number(product.rating_average || 4.8).toFixed(1)}
                             </span>
                           </div>
                           <div className="zosan-gf-rec-o2o">
-                            <Store size={12} /> Có sẵn nhận nhanh 2H • Hỗ trợ kỹ thuật 0đ
+                            <Store size={12} />{" "}
+                            {tr(
+                              "Có sẵn nhận nhanh 2H • Hỗ trợ kỹ thuật 0đ",
+                              "Ready for 2H pickup • Free pro setup",
+                            )}
                           </div>
                         </div>
                       </Link>
@@ -364,18 +458,18 @@ export default function GearFinderModal({ open, onClose }) {
           <div className="zosan-gf-foot">
             {step > 1 ? (
               <button type="button" className="zosan-gf-btn-back" onClick={() => setStep(step - 1)}>
-                <ArrowLeft size={15} /> Quay lại
+                <ArrowLeft size={15} /> {tr("Quay lại", "Back")}
               </button>
             ) : (
               <span />
             )}
             {step < 3 ? (
               <button type="button" className="zosan-gf-btn-next" onClick={() => setStep(step + 1)}>
-                Tiếp tục <ArrowRight size={15} />
+                {tr("Tiếp tục", "Continue")} <ArrowRight size={15} />
               </button>
             ) : (
               <button type="button" className="zosan-gf-btn-next" onClick={runRecommendation}>
-                <Sparkles size={15} /> Xem gợi ý phù hợp nhất
+                <Sparkles size={15} /> {tr("Xem gợi ý phù hợp nhất", "See best matches")}
               </button>
             )}
           </div>

@@ -71,7 +71,7 @@ html[data-theme="dark"] .profile-modal-overlay {
 
   color: var(--theme-muted);
 
-  font-size: 11px;
+  font-size: 12px;
 
   font-weight: 750;
 
@@ -222,7 +222,7 @@ html[data-theme="dark"] .profile-modal-overlay {
 
   color: #ffffff;
 
-  font-size: 11px;
+  font-size: 12px;
 
   font-weight: 650;
 
@@ -324,7 +324,7 @@ html[data-theme="dark"] .profile-modal-overlay {
 .profile-membership span {
   color: var(--theme-muted);
 
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .profile-membership strong {
@@ -625,7 +625,7 @@ html[data-theme="dark"] .profile-modal-overlay {
 .profile-input-helper {
   color: var(--theme-muted);
 
-  font-size: 11px;
+  font-size: 12.5px;
 
   line-height: 1.4;
 }

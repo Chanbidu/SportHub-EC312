@@ -320,7 +320,7 @@ export default function AdminCommunityPosts() {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-left text-sm">
-            <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-500">
               <tr>
                 <th scope="col" className="px-4 py-3">{t("Bài viết", "Article")}</th>
                 <th scope="col" className="px-4 py-3">{t("Tác giả & Danh mục", "Author & Category")}</th>
@@ -381,7 +381,7 @@ export default function AdminCommunityPosts() {
                         <div data-admin-translate="off" className="mt-0.5 text-xs text-slate-500">{post.category_name || "—"}</div>
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
-                        <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_BADGES[post.status] || STATUS_BADGES.draft}`}>
+                        <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGES[post.status] || STATUS_BADGES.draft}`}>
                           {statusLabels[post.status] || post.status}
                         </span>
                       </td>
@@ -471,7 +471,7 @@ export default function AdminCommunityPosts() {
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_BADGES[selected.status] || STATUS_BADGES.draft}`}>
+                  <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGES[selected.status] || STATUS_BADGES.draft}`}>
                     {statusLabels[selected.status] || selected.status}
                   </span>
                   <span data-admin-translate="off" className="text-xs text-slate-500">

@@ -44,7 +44,7 @@
   background: none;
   color: var(--cart-muted);
   font: inherit;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 750;
   cursor: pointer;
 }
@@ -54,7 +54,7 @@
 }
 
 .zosan-cart-topbar > span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--cart-muted);
   font-weight: 750;
   text-transform: uppercase;
@@ -64,9 +64,9 @@
 .zosan-cart-eyebrow {
   display: inline-flex;
   color: var(--cart-blue);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
 }
 
@@ -108,7 +108,7 @@
 }
 
 .heading-stat span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--cart-muted);
   font-weight: 700;
   text-transform: uppercase;
@@ -183,13 +183,13 @@
   background: none;
   color: var(--cart-primary);
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
   cursor: pointer;
 }
 
 .list-count {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--cart-muted);
 }
 
@@ -296,7 +296,7 @@
   display: block;
   min-height: 9px;
   color: var(--cart-blue);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -340,7 +340,7 @@
   gap: 8px 16px;
   margin-top: 9px;
   color: var(--cart-muted);
-  font-size: 11px;
+  font-size: 12.5px;
 }
 
 .zosan-cart-item-meta b {
@@ -369,7 +369,7 @@
   gap: 5px;
   margin-top: 7px;
   color: var(--cart-green);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -430,7 +430,7 @@
 .zosan-cart-quantity strong {
   width: 38px;
   text-align: center;
-  font-size: 11px;
+  font-size: 12.5px;
 }
 
 .zosan-cart-line-total {
@@ -450,7 +450,7 @@
   border-radius: 8px;
   background: color-mix(in srgb, var(--cart-orange) 5%, transparent);
   color: var(--cart-orange);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -473,7 +473,7 @@
   background: none;
   color: var(--cart-primary);
   font: inherit;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;
@@ -507,7 +507,7 @@
   display: block;
   margin-bottom: 5px;
   color: var(--cart-blue);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.12em;
 }
@@ -532,7 +532,7 @@
 }
 
 .selected-summary span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--cart-muted);
   font-weight: 700;
 }
@@ -548,7 +548,7 @@
   align-items: center;
   justify-content: space-between;
   color: var(--cart-muted);
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .summary-row b {
@@ -580,14 +580,14 @@
 }
 
 .total-row span {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 850;
 }
 
 .total-row small {
   max-width: 190px;
   color: var(--cart-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -609,7 +609,7 @@
   background: var(--theme-button-bg, var(--cart-primary));
   color: var(--theme-button-text, #fff);
   font: inherit;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 850;
   text-decoration: none;
   cursor: pointer;
@@ -664,13 +664,13 @@
 }
 
 .benefits b {
-  font-size: 11px;
+  font-size: 12.5px;
 }
 
 .benefits p {
   margin: 4px 0 0;
   color: var(--cart-muted);
-  font-size: 10.5px;
+  font-size: 12.5px;
   line-height: 1.5;
 }
 
@@ -734,7 +734,7 @@
   border-radius: 9px;
   background: var(--cart-surface);
   color: var(--cart-primary);
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 850;
   text-decoration: none;
 }
@@ -944,18 +944,18 @@
     min-width: 78px;
   }
   .zosan-cart-item-name h3 {
-    font-size: 11px;
+    font-size: 13px;
   }
   .zosan-cart-item-meta {
     flex-direction: column;
     gap: 3px;
-    font-size: 10px;
+    font-size: 12.5px;
   }
   .zosan-cart-line-total {
-    font-size: 11px;
+    font-size: 13px;
   }
   .zosan-cart-unit-price {
-    font-size: 11px;
+    font-size: 12.5px;
   }
   .zosan-cart-quantity {
     height: 34px;
@@ -990,13 +990,13 @@
     padding: 0 10px;
   }
   .zosan-cart-item-name h3 {
-    font-size: 10px;
+    font-size: 13px;
   }
   .zosan-cart-item-actions {
     gap: 7px;
   }
   .zosan-cart-line-total {
-    font-size: 10px;
+    font-size: 13px;
   }
 }
 

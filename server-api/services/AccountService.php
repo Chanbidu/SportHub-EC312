@@ -125,6 +125,13 @@ final class AccountService
                 if($address===null){$q=$this->pdo->prepare('UPDATE user_addresses SET is_default=0 WHERE user_id=?');$q->execute([$this->userId]);}
                 elseif($existing){$q=$this->pdo->prepare('UPDATE user_addresses SET recipient_name=?,phone_number=?,address_line=?,ward=?,district=?,province=? WHERE address_id=? AND user_id=?');$q->execute([$address['recipient_name'],$address['phone_number'],$address['address_line'],$address['ward']?:null,$address['district']?:null,$address['province'],$existing['address_id'],$this->userId]);}
                 else{$q=$this->pdo->prepare("INSERT INTO user_addresses(user_id,recipient_name,phone_number,address_line,ward,district,province,country,address_label,is_default) VALUES(?,?,?,?,?,?,?,'Vietnam','Mặc định',1)");$q->execute([$this->userId,$address['recipient_name'],$address['phone_number'],$address['address_line'],$address['ward']?:null,$address['district']?:null,$address['province']]);}
+                if($address!==null && $address['phone_number']!==''){
+                    $dup=$this->pdo->prepare('SELECT user_id FROM users WHERE phone_number=? AND user_id<>? LIMIT 1');
+                    $dup->execute([$address['phone_number'],$this->userId]);
+                    if(!$dup->fetchColumn()){
+                        $this->pdo->prepare('UPDATE users SET phone_number=? WHERE user_id=?')->execute([$address['phone_number'],$this->userId]);
+                    }
+                }
             }
             $this->log('profile_updated',['address_updated'=>$hasAddress]);return $this->user();
         });
@@ -189,8 +196,13 @@ final class AccountService
 
     public function export(): array
     {
+        if(!$this->pdo->inTransaction()){
+            require_once __DIR__.'/LoyaltyService.php';
+            LoyaltyService::syncUser($this->pdo,$this->userId);
+        }
         $user=$this->user();$profile=[];foreach(['user_id','first_name','last_name','email','phone_number','role','auth_provider','avatar_url','loyalty_coin','membership_tier','created_at'] as $key)$profile[$key]=$user[$key] ?? null;
-        $export=['export_version'=>'2.0','exported_at'=>date(DATE_ATOM),'profile'=>$profile,'settings'=>$this->settings()];
+        $exportedAt=(new DateTimeImmutable('now',new DateTimeZone('Asia/Ho_Chi_Minh')))->format(DATE_ATOM);
+        $export=['export_version'=>'2.0','exported_at'=>$exportedAt,'profile'=>$profile,'settings'=>$this->settings()];
         $hasPayMethod = false;
         try {
             $colCheck = $this->pdo->query("SHOW COLUMNS FROM booking_payments LIKE 'payment_method'");
@@ -211,6 +223,13 @@ final class AccountService
             'activity'=>'SELECT activity_type,description,created_at FROM user_activity_logs WHERE user_id=?',
         ];
         foreach($queries as $key=>$sql){$q=$this->pdo->prepare($sql);$q->execute([$this->userId]);$export[$key]=$q->fetchAll(PDO::FETCH_ASSOC);}
+        foreach([
+            'return_requests'=>'SELECT return_request_id,order_id,request_type,reason_code,reason_description,status,refund_amount,refund_channel,refund_reference,customer_confirm_status,requested_at,processed_at FROM return_requests WHERE user_id=?',
+            'court_refunds'=>'SELECT r.refund_id,r.booking_id,r.payment_id,r.amount,r.payment_method,r.status,r.reason,r.created_at,r.completed_at FROM booking_refunds r JOIN bookings b ON b.booking_id=r.booking_id WHERE b.user_id=?',
+        ] as $optKey=>$optSql){
+            try{$oq=$this->pdo->prepare($optSql);$oq->execute([$this->userId]);$export[$optKey]=$oq->fetchAll(PDO::FETCH_ASSOC);}
+            catch(Throwable){$export[$optKey]=[];}
+        }
         $export['data_policy']=['sensitive_authentication_data_excluded'=>true,'financial_records_retained_on_account_closure'=>true];
         $this->log('data_export');return ['export'=>$export,'request_logged'=>true];
     }

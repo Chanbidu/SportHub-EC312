@@ -16,6 +16,7 @@ final class AdminReturnController
     private const REQUEST_TYPES = ['return', 'exchange', 'refund'];
     private const RETURN_STATUSES = [
         'pending',
+        'needs_info',
         'approved',
         'rejected',
         'shipping_back',
@@ -32,8 +33,9 @@ final class AdminReturnController
         'completed',
     ];
     private const ALLOWED_TRANSITIONS = [
-        'pending' => ['approved', 'rejected'],
-        'approved' => ['shipping_back', 'received', 'processing', 'completed', 'cancelled'],
+        'pending' => ['approved', 'needs_info', 'rejected'],
+        'needs_info' => ['approved', 'rejected', 'cancelled'],
+        'approved' => ['shipping_back', 'received', 'processing', 'completed', 'needs_info', 'cancelled'],
         'shipping_back' => ['received', 'processing', 'completed', 'cancelled'],
         'received' => ['processing', 'completed', 'cancelled'],
         'processing' => ['completed', 'cancelled'],
@@ -154,6 +156,9 @@ final class AdminReturnController
             $clauses[] = 'rr.request_type = ?';
             $params[] = $requestType;
         }
+        if (($_GET['disputed'] ?? '') === '1') {
+            $clauses[] = "rr.customer_confirm_status = 'disputed'";
+        }
         if ($query !== '') {
             $clauses[] = '(o.order_number LIKE ? OR u.email LIKE ? OR o.shipping_recipient_name LIKE ? OR rr.reason_description LIKE ?)';
             $pattern = '%' . $query . '%';
@@ -176,13 +181,17 @@ final class AdminReturnController
 
             $sql = 'SELECT rr.return_request_id, rr.order_id, rr.user_id, rr.request_type,'
                 . ' rr.reason_code, rr.reason_description, rr.status, rr.refund_amount,'
+                . ' rr.refund_channel, rr.bank_name, rr.bank_account_number, rr.bank_account_holder,'
+                . ' rr.refund_reference, rr.gateway_response_code,'
+                . ' rr.customer_confirm_status, rr.customer_confirm_note, rr.customer_confirmed_at,'
                 . ' rr.requested_at, rr.processed_at, rr.processed_by, rr.admin_note,'
                 . ' o.order_number, o.status AS order_status, o.payment_status, o.payment_method,'
                 . ' o.total_amount AS order_total_amount, o.paid_amount AS order_paid_amount,'
                 . ' o.refund_amount AS order_refund_amount, o.shipping_recipient_name,'
                 . ' u.email, u.first_name, u.last_name'
                 . $from . $where
-                . ' ORDER BY FIELD(rr.status, "pending", "approved", "shipping_back", "received", "processing", "completed", "rejected", "cancelled"),'
+                . ' ORDER BY FIELD(rr.customer_confirm_status, "disputed") DESC,'
+                . ' FIELD(rr.status, "pending", "needs_info", "approved", "shipping_back", "received", "processing", "completed", "rejected", "cancelled"),'
                 . ' rr.requested_at DESC, rr.return_request_id DESC LIMIT ? OFFSET ?';
 
             $stmt = $pdo->prepare($sql);
@@ -197,9 +206,11 @@ final class AdminReturnController
 
             $summary = $pdo->query("SELECT COUNT(*) total,
                 SUM(status = 'pending') pending,
+                SUM(status = 'needs_info') needs_info,
                 SUM(status IN ('approved', 'shipping_back', 'received', 'processing')) in_progress,
                 SUM(status = 'completed') completed,
-                SUM(status IN ('rejected', 'cancelled')) closed_negative
+                SUM(status IN ('rejected', 'cancelled')) closed_negative,
+                SUM(customer_confirm_status = 'disputed') disputed
                 FROM return_requests")->fetch(PDO::FETCH_ASSOC) ?: [];
 
             $this->send(200, true, 'Lấy danh sách yêu cầu đổi trả thành công.', [
@@ -213,9 +224,11 @@ final class AdminReturnController
                 'summary' => array_map('intval', [
                     'total' => $summary['total'] ?? 0,
                     'pending' => $summary['pending'] ?? 0,
+                    'needs_info' => $summary['needs_info'] ?? 0,
                     'in_progress' => $summary['in_progress'] ?? 0,
                     'completed' => $summary['completed'] ?? 0,
                     'rejected' => $summary['closed_negative'] ?? 0,
+                    'disputed' => $summary['disputed'] ?? 0,
                 ]),
             ]);
         } catch (Throwable $e) {
@@ -316,6 +329,31 @@ final class AdminReturnController
         if ($target === 'rejected' && ($adminNote === null || mb_strlen($adminNote) < 3)) {
             $this->send(422, false, 'Vui lòng nhập lý do từ chối yêu cầu (tối thiểu 3 ký tự).');
         }
+        if ($target === 'needs_info' && ($adminNote === null || mb_strlen($adminNote) < 3)) {
+            $this->send(422, false, 'Vui lòng nhập nội dung yêu cầu khách bổ sung (tối thiểu 3 ký tự).');
+        }
+
+        $explicitChannel = array_key_exists('refund_channel', $body) && is_string($body['refund_channel'])
+            ? strtolower(trim($body['refund_channel']))
+            : '';
+        if ($explicitChannel !== '' && !in_array($explicitChannel, ['vnpay', 'bank_transfer', 'cash'], true)) {
+            $this->send(422, false, 'Kênh chi hoàn tiền không hợp lệ.');
+        }
+        $manualRef = isset($body['refund_reference']) && is_string($body['refund_reference'])
+            ? trim($body['refund_reference'])
+            : '';
+        $sandboxChallengeId = isset($body['sandbox_challenge_id']) && is_string($body['sandbox_challenge_id'])
+            ? trim($body['sandbox_challenge_id'])
+            : '';
+        $sandboxOtp = isset($body['sandbox_otp']) && (is_string($body['sandbox_otp']) || is_int($body['sandbox_otp']))
+            ? trim((string)$body['sandbox_otp'])
+            : '';
+        if (mb_strlen($manualRef) > 120) {
+            $this->send(422, false, 'Mã giao dịch hoàn tiền tối đa 120 ký tự.');
+        }
+        if ($target === 'completed' && $explicitChannel === 'bank_transfer' && mb_strlen($manualRef) < 3) {
+            $this->send(422, false, 'Vui lòng nhập mã giao dịch chuyển khoản hoàn tiền (tối thiểu 3 ký tự).');
+        }
 
         $hasRefundInput = array_key_exists('refund_amount', $body) && $body['refund_amount'] !== '' && $body['refund_amount'] !== null;
         $requestedRefund = null;
@@ -379,19 +417,82 @@ final class AdminReturnController
             }
 
             $noteToSave = $adminNote !== null ? $adminNote : $ret['admin_note'];
-            $updateRet = $pdo->prepare(
-                'UPDATE return_requests '
-                . 'SET status = ?, refund_amount = ?, admin_note = ?, processed_by = ?, processed_at = NOW() '
-                . 'WHERE return_request_id = ?'
-            );
-            $updateRet->execute([$target, $finalRefund, $noteToSave, $adminId, $id]);
+            $refundChannelToSave = $explicitChannel !== '' ? $explicitChannel : (string)($ret['refund_channel'] ?? '');
+            $refundRefToSave = $manualRef !== '' ? $manualRef : ($ret['refund_reference'] ?? null);
+            $gatewayCodeToSave = $ret['gateway_response_code'] ?? null;
 
-            // Khi hoàn tất yêu cầu có khoản hoàn tiền > 0: đồng bộ orders & ghi giao dịch hoàn tiền.
+            // Khi hoàn tất yêu cầu có khoản hoàn tiền > 0: gọi VNPay API (nếu chọn vnpay), đồng bộ orders & ghi giao dịch hoàn tiền.
             if ($target === 'completed' && $finalRefund > 0) {
                 $paidAmount = (float)$order['paid_amount'];
                 if ($paidAmount <= 0) {
                     $paidAmount = (float)$order['total_amount'];
                 }
+
+                if ($refundChannelToSave === 'vnpay') {
+                    if ((string)($order['payment_method'] ?? '') !== 'vnpay') {
+                        $pdo->rollBack();
+                        $this->send(422, false, 'Đơn hàng này không thanh toán bằng VNPay; hãy chọn hoàn chuyển khoản ngân hàng hoặc tiền mặt.');
+                    }
+                    require_once __DIR__ . '/../services/VnpayRefundService.php';
+                    $origTxStmt = $pdo->prepare(
+                        "SELECT transaction_code, vnp_txn_ref, provider_transaction_id, gateway_response, paid_at, created_at
+                         FROM payment_transactions
+                         WHERE order_id = ? AND status IN ('paid', 'success', 'refunded')
+                           AND transaction_code NOT LIKE 'RF-%'
+                           AND transaction_code NOT LIKE 'REFUND-RR-%'
+                         ORDER BY transaction_id ASC LIMIT 1"
+                    );
+                    $origTxStmt->execute([(int)$order['order_id']]);
+                    $origTx = $origTxStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                    $gatewayJson = is_string($origTx['gateway_response'] ?? null)
+                        ? (json_decode($origTx['gateway_response'], true) ?: [])
+                        : [];
+                    $origTxnRef = (string)(($origTx['vnp_txn_ref'] ?? '') !== '' ? $origTx['vnp_txn_ref']
+                        : (($gatewayJson['vnp_TxnRef'] ?? '') !== '' ? $gatewayJson['vnp_TxnRef']
+                        : (($origTx['transaction_code'] ?? '') !== '' ? $origTx['transaction_code'] : ($order['order_number'] ?? ''))));
+                    $origTxnNo = (string)(($origTx['provider_transaction_id'] ?? '') !== '' ? $origTx['provider_transaction_id']
+                        : ($gatewayJson['vnp_TransactionNo'] ?? ''));
+                    $origTxnDate = (string)(($gatewayJson['vnp_PayDate'] ?? '') !== '' ? $gatewayJson['vnp_PayDate']
+                        : ($origTx['paid_at'] ?? $origTx['created_at'] ?? ''));
+                    $vnpInput = [
+                        'txn_ref' => $origTxnRef,
+                        'amount' => (string)$finalRefund,
+                        'original_amount' => (string)$paidAmount,
+                        'transaction_no' => $origTxnNo,
+                        'transaction_date' => $origTxnDate,
+                        'create_by' => 'admin#' . $adminId,
+                        'order_info' => 'Hoan tien don ' . (string)$order['order_number'],
+                    ];
+                    if (VnpayRefundService::isSandbox()) {
+                        if ($sandboxChallengeId === '') {
+                            $pdo->rollBack();
+                            $session = VnpayRefundService::createSandboxChallenge($adminId, 'order_return', $id, $vnpInput);
+                            $this->send(200, true, 'Vui lòng xác thực OTP trên cổng VNPay Sandbox để hoàn tất hoàn tiền.', [
+                                'sandbox_verification_required' => true,
+                                'sandbox_session' => $session,
+                            ]);
+                        }
+                        $verified = VnpayRefundService::verifySandboxChallenge($adminId, 'order_return', $id, $sandboxChallengeId, $sandboxOtp, $finalRefund);
+                        if (!$verified['ok']) {
+                            $pdo->rollBack();
+                            $this->send((int)$verified['http_status'], false, (string)$verified['message']);
+                        }
+                        $refundRefToSave = (string)$verified['transaction_no'];
+                        $gatewayCodeToSave = (string)$verified['response_code'];
+                    } else {
+                        $vnp = VnpayRefundService::execute($vnpInput);
+                        if (!$vnp['ok']) {
+                            $pdo->rollBack();
+                            $this->send(502, false, $vnp['message'], [
+                                'fallback_recommended' => (bool)$vnp['fallback_recommended'],
+                                'gateway_response_code' => $vnp['response_code'],
+                            ]);
+                        }
+                        $refundRefToSave = $vnp['transaction_no'];
+                        $gatewayCodeToSave = $vnp['response_code'];
+                    }
+                }
+
                 $newOrderRefund = min($paidAmount, round((float)$order['refund_amount'] + $finalRefund, 2));
                 $isFullRefund = $newOrderRefund >= ($paidAmount - 0.01);
                 $newPaymentStatus = $isFullRefund ? 'refunded' : 'partially_refunded';
@@ -411,56 +512,92 @@ final class AdminReturnController
                 $updateOrder = $pdo->prepare('UPDATE orders SET ' . implode(', ', $orderFields) . ' WHERE order_id = ?');
                 $updateOrder->execute($orderParams);
 
-                $refundTxCode = 'REFUND-RR-' . $id . '-' . bin2hex(random_bytes(6));
-                $refundNote = 'Hoàn tiền theo yêu cầu #' . $id . ' (đơn #' . $order['order_number'] . ') bởi Admin #' . $adminId;
+                $refundTxCode = $refundRefToSave ? ('RF-' . mb_substr((string)$refundRefToSave, 0, 48) . '-' . $id) : ('REFUND-RR-' . $id . '-' . bin2hex(random_bytes(6)));
+                $payoutMethod = $refundChannelToSave !== '' ? $refundChannelToSave : (string)($order['payment_method'] ?: 'bank_transfer');
+                $refundNote = 'Hoàn tiền theo yêu cầu #' . $id . ' (đơn #' . $order['order_number'] . ') qua ' . $payoutMethod . ' bởi Admin #' . $adminId;
+                if ($refundRefToSave) {
+                    $refundNote .= ' · Mã GD: ' . $refundRefToSave;
+                }
                 if ($noteToSave !== null && $noteToSave !== '') {
                     $refundNote .= ' — ' . $noteToSave;
                 }
                 $insertTx = $pdo->prepare(
                     "INSERT INTO payment_transactions
                      (order_id, transaction_code, payment_method, amount, currency, status, notes, paid_at)
-                     VALUES (?, ?, ?, ?, ?, 'refunded', ?, NULL)"
+                     VALUES (?, ?, ?, ?, ?, 'refunded', ?, NOW())"
                 );
                 $insertTx->execute([
                     (int)$order['order_id'],
                     $refundTxCode,
-                    (string)($order['payment_method'] ?: 'bank_transfer'),
+                    $payoutMethod,
                     $finalRefund,
                     (string)($order['currency'] ?: 'VND'),
                     $refundNote,
                 ]);
             }
 
+            $updateRet = $pdo->prepare(
+                'UPDATE return_requests '
+                . 'SET status = ?, refund_amount = ?, refund_channel = ?, refund_reference = ?, gateway_response_code = ?, admin_note = ?, processed_by = ?, processed_at = NOW() '
+                . 'WHERE return_request_id = ?'
+            );
+            $updateRet->execute([
+                $target,
+                $finalRefund,
+                $refundChannelToSave !== '' ? $refundChannelToSave : null,
+                $refundRefToSave,
+                $gatewayCodeToSave,
+                $noteToSave,
+                $adminId,
+                $id,
+            ]);
+
             $pdo->commit();
             $notifyUserId = (int)($ret['user_id'] ?? $order['user_id'] ?? 0);
+            if ($notifyUserId > 0 && $target === 'completed' && $finalRefund > 0) {
+                require_once __DIR__ . '/../services/LoyaltyService.php';
+                LoyaltyService::syncUser($pdo, $notifyUserId);
+            }
             if ($notifyUserId > 0) {
                 require_once __DIR__ . '/../services/NotificationService.php';
+                $refSuffix = $refundRefToSave ? " (Mã GD: {$refundRefToSave})" : '';
+                $noteSuffix = ($noteToSave !== null && $noteToSave !== '') ? " — Ghi chú: {$noteToSave}" : '';
                 $returnLabels = [
-                    'approved'  => 'đã được duyệt',
-                    'rejected'  => 'đã bị từ chối',
-                    'received'  => 'đã nhận hàng hoàn trả tại kho',
-                    'refunded'  => 'đã được xử lý hoàn tiền' . ($finalRefund > 0 ? ' (' . number_format($finalRefund, 0, ',', '.') . ' ₫)' : ''),
-                    'completed' => 'đã hoàn tất',
+                    'needs_info' => 'cần bạn bổ sung thêm thông tin' . ($noteToSave ? ": {$noteToSave}" : ''),
+                    'approved'  => 'đã được Admin duyệt'
+                        . ($finalRefund > 0 ? ' (dự kiến hoàn ' . number_format($finalRefund, 0, ',', '.') . ' ₫, đang chờ Admin chi hoàn)' : '')
+                        . $noteSuffix,
+                    'rejected'  => 'đã bị từ chối' . ($noteToSave ? ": {$noteToSave}" : ''),
+                    'shipping_back' => 'đã cập nhật trạng thái gửi trả hàng' . $noteSuffix,
+                    'received'  => 'đã nhận hàng hoàn trả tại kho' . $noteSuffix,
+                    'processing' => 'đang được Admin xử lý đổi/hoàn' . $noteSuffix,
+                    'completed' => $finalRefund > 0
+                        ? 'đã chi hoàn ' . number_format($finalRefund, 0, ',', '.') . ' ₫' . $refSuffix . '. Vui lòng kiểm tra và bấm xác nhận đã nhận tiền'
+                        : 'đã hoàn tất',
                     'cancelled' => 'đã bị hủy',
                 ];
                 $label = $returnLabels[$target] ?? $target;
                 $orderNo = (string)($order['order_number'] ?? $ret['order_id']);
+                $orderLink = '/orders?order_id=' . (int)$order['order_id'];
                 NotificationService::notifyFromHook(
                     $pdo,
                     $notifyUserId,
                     'return',
-                    "Cập nhật yêu cầu đổi trả đơn #{$orderNo}",
-                    "Yêu cầu đổi trả #{$id} cho đơn hàng #{$orderNo} {$label}.",
-                    '/orders',
+                    "Cập nhật hoàn tiền/đổi trả đơn #{$orderNo}",
+                    "Yêu cầu #{$id} cho đơn hàng #{$orderNo} {$label}.",
+                    $orderLink,
                     'return_request',
                     $id
                 );
             }
-            $this->send(200, true, 'Đã cập nhật yêu cầu đổi trả thành công.', [
+            $this->send(200, true, 'Đã cập nhật yêu cầu đổi trả/hoàn tiền thành công.', [
                 'return_request_id' => $id,
                 'from_status' => $currentStatus,
                 'status' => $target,
                 'refund_amount' => $finalRefund,
+                'refund_channel' => $refundChannelToSave !== '' ? $refundChannelToSave : null,
+                'refund_reference' => $refundRefToSave,
+                'gateway_response_code' => $gatewayCodeToSave,
                 'allowed_transitions' => self::ALLOWED_TRANSITIONS[$target] ?? [],
             ]);
         } catch (Throwable $e) {
@@ -469,6 +606,85 @@ final class AdminReturnController
             }
             error_log('AdminReturnController::updateStatus ' . $e->getMessage());
             $this->send(500, false, 'Không thể cập nhật yêu cầu đổi trả.');
+        }
+    }
+
+    public function resolveDispute(): void
+    {
+        $admin = $this->authorize();
+        $adminId = (int)($admin['user_id'] ?? 0);
+        $id = $this->returnId();
+
+        $expectedToken = (string)($_SESSION['admin_returns_csrf'] ?? '');
+        $providedToken = (string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+        if ($expectedToken === '' || $providedToken === '' || !hash_equals($expectedToken, $providedToken)) {
+            $this->send(403, false, 'Phiên xác thực thao tác đã hết hạn. Hãy tải lại trang.');
+        }
+
+        $body = json_decode((string)file_get_contents('php://input'), true);
+        if (!is_array($body)) {
+            $this->send(400, false, 'Dữ liệu yêu cầu không hợp lệ.');
+        }
+        $note = trim((string)($body['admin_note'] ?? $body['note'] ?? ''));
+        $ref = isset($body['refund_reference']) && is_string($body['refund_reference']) ? trim($body['refund_reference']) : null;
+        if (mb_strlen($note) < 3 || mb_strlen($note) > 1000) {
+            $this->send(422, false, 'Vui lòng nhập nội dung phản hồi đối soát (từ 3 đến 1000 ký tự).');
+        }
+
+        $pdo = null;
+        try {
+            $pdo = $this->db();
+            $pdo->beginTransaction();
+            $stmt = $pdo->prepare(
+                'SELECT rr.return_request_id, rr.order_id, rr.user_id, rr.status, rr.customer_confirm_status, rr.refund_reference, o.order_number
+                 FROM return_requests rr
+                 INNER JOIN orders o ON o.order_id = rr.order_id
+                 WHERE rr.return_request_id = ? FOR UPDATE'
+            );
+            $stmt->execute([$id]);
+            $ret = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$ret) {
+                $pdo->rollBack();
+                $this->send(404, false, 'Không tìm thấy yêu cầu đổi trả.');
+            }
+            if ((string)$ret['status'] !== 'completed' || (string)$ret['customer_confirm_status'] !== 'disputed') {
+                $pdo->rollBack();
+                $this->send(409, false, 'Chỉ có thể giải quyết đối soát khi khách đang báo chưa nhận được tiền.');
+            }
+
+            $newRef = ($ref !== null && $ref !== '') ? mb_substr($ref, 0, 120) : ($ret['refund_reference'] ?? null);
+            $upd = $pdo->prepare(
+                "UPDATE return_requests
+                 SET admin_note = ?, refund_reference = ?, customer_confirm_status = 'pending', processed_by = ?, processed_at = NOW()
+                 WHERE return_request_id = ?"
+            );
+            $upd->execute([$note, $newRef, $adminId, $id]);
+            $pdo->commit();
+
+            require_once __DIR__ . '/../services/NotificationService.php';
+            $orderNo = (string)($ret['order_number'] ?? $ret['order_id']);
+            NotificationService::notifyFromHook(
+                $pdo,
+                (int)$ret['user_id'],
+                'return',
+                "Admin đã đối soát lại khoản hoàn đơn #{$orderNo}",
+                $note . ($newRef ? " (Mã GD: {$newRef})" : '') . '. Vui lòng kiểm tra và xác nhận lại.',
+                '/orders?order_id=' . (int)$ret['order_id'],
+                'return_request',
+                $id
+            );
+
+            $this->send(200, true, 'Đã gửi thông tin đối soát lại cho khách hàng.', [
+                'return_request_id' => $id,
+                'customer_confirm_status' => 'pending',
+                'refund_reference' => $newRef,
+            ]);
+        } catch (Throwable $e) {
+            if ($pdo instanceof PDO && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('AdminReturnController::resolveDispute ' . $e->getMessage());
+            $this->send(500, false, 'Không thể cập nhật thông tin đối soát lúc này.');
         }
     }
 }

@@ -5,7 +5,7 @@
 
 .zosan-p3-eyebrow {
   display: inline-block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: #38bdf8;
@@ -116,7 +116,7 @@
   background: rgba(15, 23, 42, 0.88);
   backdrop-filter: blur(8px);
   color: #f8fafc;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -138,7 +138,7 @@
     min-width: 0;
     justify-content: center;
     padding: 4px 5px;
-    font-size: 9.5px;
+    font-size: 12px;
     gap: 2px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -167,7 +167,7 @@
   align-items: center;
   gap: 5px;
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #7dd3fc;
 }
@@ -250,7 +250,7 @@
 }
 
 .zosan-compare-chip-info span {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #fb7185;
 }
@@ -546,108 +546,97 @@
   gap: 8px;
 }
 
-.zosan-service-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 11px;
-  border-radius: 8px;
-  border: 1px solid rgba(125, 211, 252, 0.35);
-  background: rgba(15, 23, 42, 0.72);
-  color: #e0f2fe;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+/* Minimal Racket Service Selector (Monochrome, Theme-Aware) */
+.zosan-service-inline {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--theme-border);
 }
 
-.zosan-service-chip.is-active {
-  background: #0284c7;
-  border-color: #38bdf8;
-  color: #ffffff;
-}
-
-.zosan-service-saved {
+.zosan-service-inline-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #7dd3fc;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
-.zosan-detail-vouchers {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px dashed rgba(251, 191, 36, 0.45);
-}
-
-.zosan-detail-vouchers-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.zosan-service-inline-head strong {
   font-size: 13px;
-  color: #fbbf24;
-  margin-bottom: 8px;
+  font-weight: 700;
+  color: var(--theme-text);
 }
 
-.zosan-detail-voucher-list {
+.zosan-service-inline-head span {
+  font-size: 12px;
+  color: var(--theme-muted);
+}
+
+.zosan-service-inline-list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.zosan-detail-voucher-pill {
+.zosan-service-inline-btn {
+  height: 35px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
+  padding: 0 12px;
   border-radius: 8px;
-  border: 1px solid rgba(251, 191, 36, 0.5);
-  background: rgba(15, 23, 42, 0.75);
-  color: #fde68a;
-  font-size: 12px;
-  font-weight: 700;
+  border: 1px solid var(--theme-border-strong);
+  background: var(--theme-surface);
+  color: var(--theme-text-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
 }
 
-.zosan-detail-voucher-pill.is-copied {
-  background: #16a34a;
-  border-color: #16a34a;
-  color: #ffffff;
+.zosan-service-inline-btn:hover {
+  border-color: var(--theme-primary);
+  color: var(--theme-text);
 }
 
-/* Reviews Section — Dark Navy Glassmorphism */
+.zosan-service-inline-btn.is-active {
+  border-color: var(--theme-button-bg);
+  background: var(--theme-button-bg);
+  color: var(--theme-button-text);
+}
+
+/* Reviews Section — Calm, Theme-Aware Light & Dark Parity */
 .zosan-reviews-section {
-  margin-top: 36px;
-  padding: 24px;
-  border-radius: 18px;
-  background: rgba(15, 23, 42, 0.84);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  color: #f8fafc;
+  margin-top: 40px;
+  padding: 26px;
+  border-radius: 14px;
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-border);
+  color: var(--theme-text);
 }
 
 .zosan-reviews-header h2 {
-  margin: 0 0 18px;
-  font-size: 22px;
-  font-weight: 800;
-  color: #f8fafc;
+  margin: 0 0 20px;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--theme-text);
 }
 
 .zosan-reviews-grid {
   display: grid;
-  grid-template-columns: 300px 1fr;
-  gap: 24px;
+  grid-template-columns: 280px 1fr;
+  gap: 28px;
   padding-bottom: 24px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  border-bottom: 1px solid var(--theme-border);
 }
 
 .zosan-reviews-summary {
   padding: 18px;
-  border-radius: 14px;
-  background: rgba(30, 41, 59, 0.65);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 12px;
+  background: var(--theme-surface-soft);
+  border: 1px solid var(--theme-border);
 }
 
 .zosan-reviews-score {
@@ -657,27 +646,28 @@
 }
 
 .zosan-reviews-score strong {
-  font-size: 36px;
-  font-weight: 900;
-  color: #f8fafc;
+  font-size: 32px;
+  font-weight: 850;
+  color: var(--theme-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .zosan-reviews-score span {
-  font-size: 15px;
-  color: #94a3b8;
+  font-size: 14px;
+  color: var(--theme-muted);
 }
 
 .zosan-reviews-stars {
   display: flex;
   gap: 3px;
-  color: #fbbf24;
+  color: #d97706;
   margin: 6px 0;
 }
 
 .zosan-reviews-summary p {
   margin: 0 0 14px;
   font-size: 12.5px;
-  color: #94a3b8;
+  color: var(--theme-muted);
 }
 
 .zosan-reviews-bars {
@@ -692,19 +682,19 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--theme-text-soft);
 }
 
 .zosan-reviews-bar-track {
-  height: 8px;
+  height: 6px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.2);
+  background: var(--theme-border);
   overflow: hidden;
 }
 
 .zosan-reviews-bar-fill {
   height: 100%;
-  background: #fbbf24;
+  background: var(--theme-primary);
   border-radius: 999px;
 }
 
@@ -719,8 +709,9 @@
   align-items: center;
   gap: 7px;
   margin: 0;
-  font-size: 16px;
-  color: #f8fafc;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--theme-text);
 }
 
 .zosan-review-star-picker {
@@ -729,7 +720,7 @@
   gap: 10px;
   font-size: 13px;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--theme-text-soft);
 }
 
 .zosan-review-star-btns {
@@ -740,30 +731,37 @@
 .zosan-review-star-btns button {
   border: none;
   background: transparent;
-  color: #475569;
+  color: var(--theme-border-strong);
   cursor: pointer;
   padding: 2px;
 }
 
 .zosan-review-star-btns button.is-filled {
-  color: #fbbf24;
+  color: #d97706;
 }
 
 .zosan-review-form input,
 .zosan-review-form textarea {
   width: 100%;
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 9px;
+  border: 1px solid var(--theme-border-strong);
   font-size: 13.5px;
   font-family: inherit;
-  color: #f8fafc;
-  background: rgba(30, 41, 59, 0.72);
+  color: var(--theme-text);
+  background: var(--theme-surface-soft);
+}
+
+.zosan-review-form input:focus,
+.zosan-review-form textarea:focus {
+  outline: none;
+  border-color: var(--theme-primary);
+  background: var(--theme-surface);
 }
 
 .zosan-review-form input::placeholder,
 .zosan-review-form textarea::placeholder {
-  color: #94a3b8;
+  color: var(--theme-muted);
 }
 
 .zosan-review-msg {
@@ -777,13 +775,15 @@
 }
 
 .zosan-review-msg.is-success {
-  background: rgba(34, 197, 94, 0.18);
-  color: #4ade80;
+  background: var(--theme-surface-soft);
+  border: 1px solid var(--theme-border-strong);
+  color: var(--theme-text);
 }
 
 .zosan-review-msg.is-error {
-  background: rgba(239, 68, 68, 0.18);
-  color: #fca5a5;
+  background: color-mix(in srgb, var(--theme-red, #dc2626) 8%, var(--theme-surface));
+  border: 1px solid color-mix(in srgb, var(--theme-red, #dc2626) 24%, transparent);
+  color: var(--theme-red, #dc2626);
 }
 
 .zosan-review-submit {
@@ -791,14 +791,22 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 18px;
-  border-radius: 10px;
-  border: none;
-  background: linear-gradient(135deg, #0284c7, #2563eb);
-  color: #ffffff;
-  font-size: 13.5px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 9px;
+  border: 1px solid var(--theme-button-bg);
+  background: var(--theme-button-bg);
+  color: var(--theme-button-text);
+  font: inherit;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.zosan-review-submit:hover:not(:disabled) {
+  background: var(--theme-button-hover);
+  border-color: var(--theme-button-hover);
 }
 
 .zosan-reviews-list {
@@ -809,17 +817,17 @@
 }
 
 .zosan-reviews-empty {
-  padding: 24px;
+  padding: 20px;
   text-align: center;
-  color: #94a3b8;
-  font-size: 14px;
+  color: var(--theme-muted);
+  font-size: 13.5px;
 }
 
 .zosan-review-card {
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: rgba(30, 41, 59, 0.6);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--theme-surface-soft);
+  border: 1px solid var(--theme-border);
 }
 
 .zosan-review-card-top {
@@ -831,32 +839,33 @@
 }
 
 .zosan-review-card-top strong {
-  font-size: 14px;
+  font-size: 13.5px;
   margin-right: 8px;
-  color: #f8fafc;
+  color: var(--theme-text);
 }
 
 .zosan-verified-buyer {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #4ade80;
-  background: rgba(34, 197, 94, 0.16);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--theme-text-soft);
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-border);
   padding: 2px 8px;
   border-radius: 999px;
 }
 
 .zosan-review-card-top time {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--theme-muted);
 }
 
 .zosan-review-card-stars {
   display: flex;
   gap: 2px;
-  color: #fbbf24;
+  color: #d97706;
   margin-bottom: 6px;
 }
 
@@ -864,17 +873,20 @@
   margin: 0 0 4px;
   font-size: 14px;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--theme-text);
 }
 
 .zosan-review-card p {
   margin: 0;
   font-size: 13.5px;
-  color: #cbd5e1;
-  line-height: 1.5;
+  color: var(--theme-text-soft);
+  line-height: 1.55;
 }
 
 @media (max-width: 820px) {
+  .zosan-reviews-section {
+    padding: 20px 18px;
+  }
   .zosan-reviews-grid {
     grid-template-columns: 1fr;
   }

@@ -15,11 +15,16 @@ import {
 
 import Header from '../components/header.jsx';
 import Footer from '../components/footer.jsx';
+import ChatBox from '../components/ChatBox.jsx';
+import { useLanguage } from '../../i18n';
 
 import {
   communityRequest,
   formatCommunityDate,
   safeImageUrl,
+  translateCommunityAuthor,
+  translateCommunityCategory,
+  translateCommunityError,
 } from './community-api';
 
 import './community.css';
@@ -35,9 +40,12 @@ function estimateReadMinutes(post) {
 }
 
 function CoverStoryCard({ post }) {
+  const { language, isEn, tr } = useLanguage();
   const cover = safeImageUrl(post.cover_image_url);
   const [imageFailed, setImageFailed] = useState(false);
   const readMins = estimateReadMinutes(post);
+  const categoryLabel = translateCommunityCategory(post.category_name, post.category_slug, language);
+  const authorName = translateCommunityAuthor(post.author_name, language) || 'SportHub Editorial';
 
   return (
     <article className="comm-cover-story">
@@ -57,20 +65,20 @@ function CoverStoryCard({ post }) {
         <div className="comm-cover-scrim" aria-hidden="true" />
         <div className="comm-cover-badges">
           <span className="comm-pill-hot">
-            <Flame size={12} /> TIN TIÊU ĐIỂM
+            <Flame size={12} /> {tr('TIN TIÊU ĐIỂM', 'FEATURED STORY')}
           </span>
-          <span className="comm-pill-glass">{post.category_name}</span>
+          <span className="comm-pill-glass">{categoryLabel}</span>
         </div>
       </Link>
 
       <div className="comm-cover-body">
         <div className="comm-meta-mono">
-          <span>01 · {post.author_name || 'SportHub Editorial'}</span>
+          <span>01 · {authorName}</span>
           <span>·</span>
-          <span>{formatCommunityDate(post.published_at)}</span>
+          <span>{formatCommunityDate(post.published_at, language)}</span>
           <span>·</span>
           <span className="comm-meta-inline">
-            <Clock3 size={12} /> {readMins} phút đọc
+            <Clock3 size={12} /> {tr('{mins} phút đọc', '{mins} min read', { mins: readMins })}
           </span>
         </div>
 
@@ -81,21 +89,31 @@ function CoverStoryCard({ post }) {
         </h2>
 
         <p className="comm-cover-excerpt">
-          {post.excerpt || 'Mở bài viết để đọc bản tin và phân tích chuyên sâu từ SportHub Journal.'}
+          {post.excerpt ||
+            tr(
+              'Mở bài viết để đọc bản tin và phân tích chuyên sâu từ SportHub Journal.',
+              'Open this article to read the full story and in-depth analysis from SportHub Journal.'
+            )}
         </p>
 
         <div className="comm-cover-foot">
           <div className="comm-metrics">
             <span>
-              <Heart size={15} aria-hidden="true" /> {post.like_count} tim
+              <Heart size={15} aria-hidden="true" />{' '}
+              {isEn
+                ? `${post.like_count} ${post.like_count === 1 ? 'like' : 'likes'}`
+                : `${post.like_count} tim`}
             </span>
             <span>
-              <MessageCircle size={15} aria-hidden="true" /> {post.comment_count} bình luận
+              <MessageCircle size={15} aria-hidden="true" />{' '}
+              {isEn
+                ? `${post.comment_count} ${post.comment_count === 1 ? 'comment' : 'comments'}`
+                : `${post.comment_count} bình luận`}
             </span>
           </div>
 
           <Link to={`/community/posts/${post.id}`} className="comm-cream-pill is-sm">
-            <span>Đọc bài tiêu điểm</span>
+            <span>{tr('Đọc bài tiêu điểm', 'Read featured story')}</span>
             <ArrowUpRight size={14} />
           </Link>
         </div>
@@ -105,9 +123,11 @@ function CoverStoryCard({ post }) {
 }
 
 function DispatchRow({ post, index }) {
+  const { language, tr } = useLanguage();
   const cover = safeImageUrl(post.cover_image_url);
   const [imageFailed, setImageFailed] = useState(false);
   const readMins = estimateReadMinutes(post);
+  const categoryLabel = translateCommunityCategory(post.category_name, post.category_slug, language);
 
   return (
     <Link to={`/community/posts/${post.id}`} className="comm-dispatch-row">
@@ -129,15 +149,17 @@ function DispatchRow({ post, index }) {
       <div className="comm-dispatch-body">
         <div className="comm-dispatch-top">
           <span className="comm-num-mono">
-            {String(index + 1).padStart(2, '0')} · {post.category_name}
+            {String(index + 1).padStart(2, '0')} · {categoryLabel}
           </span>
-          <span className="comm-read-mono">{readMins}p</span>
+          <span className="comm-read-mono">
+            {tr('{mins}p', '{mins}m', { mins: readMins })}
+          </span>
         </div>
 
         <h3>{post.title}</h3>
 
         <div className="comm-dispatch-foot">
-          <span>{formatCommunityDate(post.published_at)}</span>
+          <span>{formatCommunityDate(post.published_at, language)}</span>
           <span className="comm-dispatch-arrow" aria-hidden="true">
             <ArrowUpRight size={14} />
           </span>
@@ -148,9 +170,12 @@ function DispatchRow({ post, index }) {
 }
 
 function PostCard({ post, index }) {
+  const { language, tr } = useLanguage();
   const cover = safeImageUrl(post.cover_image_url);
   const [imageFailed, setImageFailed] = useState(false);
   const readMins = estimateReadMinutes(post);
+  const categoryLabel = translateCommunityCategory(post.category_name, post.category_slug, language);
+  const authorName = translateCommunityAuthor(post.author_name, language) || 'SportHub';
 
   return (
     <article className="comm-grid-card">
@@ -168,16 +193,16 @@ function PostCard({ post, index }) {
           </div>
         )}
         <div className="comm-grid-scrim" aria-hidden="true" />
-        <span className="comm-pill-glass comm-grid-badge">{post.category_name}</span>
+        <span className="comm-pill-glass comm-grid-badge">{categoryLabel}</span>
       </Link>
 
       <div className="comm-grid-body">
         <div className="comm-grid-meta">
           <span className="comm-num-mono">
-            {String(index + 1).padStart(2, '0')} · {post.author_name || 'SportHub'}
+            {String(index + 1).padStart(2, '0')} · {authorName}
           </span>
           <span className="comm-read-mono">
-            <Clock3 size={11} /> {readMins} phút
+            <Clock3 size={11} /> {tr('{mins} phút', '{mins} min', { mins: readMins })}
           </span>
         </div>
 
@@ -188,7 +213,11 @@ function PostCard({ post, index }) {
         </h3>
 
         <p className="comm-grid-excerpt">
-          {post.excerpt || 'Mở bài viết để đọc chia sẻ từ cộng đồng SportHub.'}
+          {post.excerpt ||
+            tr(
+              'Mở bài viết để đọc chia sẻ từ cộng đồng SportHub.',
+              'Open this article to read insights from the SportHub community.'
+            )}
         </p>
 
         <div className="comm-grid-foot">
@@ -199,15 +228,15 @@ function PostCard({ post, index }) {
             <span>
               <MessageCircle size={14} aria-hidden="true" /> {post.comment_count}
             </span>
-            <span className="comm-date-dot">{formatCommunityDate(post.published_at)}</span>
+            <span className="comm-date-dot">{formatCommunityDate(post.published_at, language)}</span>
           </div>
 
           <Link
             to={`/community/posts/${post.id}`}
             className="comm-read-link"
-            aria-label={`Đọc bài: ${post.title}`}
+            aria-label={tr('Đọc bài: {title}', 'Read article: {title}', { title: post.title })}
           >
-            <span>Đọc</span>
+            <span>{tr('Đọc', 'Read')}</span>
             <ArrowUpRight size={14} aria-hidden="true" />
           </Link>
         </div>
@@ -217,11 +246,12 @@ function PostCard({ post, index }) {
 }
 
 function FeedResults({ categoryId, searchQuery, onResetFilters }) {
+  const { language, isEn, tr } = useLanguage();
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -229,7 +259,7 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
 
     async function loadPosts() {
       setLoading(true);
-      setError('');
+      setError(null);
 
       const query = new URLSearchParams({
         page: String(page),
@@ -269,7 +299,7 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
         setPagination(result.pagination);
       } catch (err) {
         if (!controller.signal.aborted) {
-          setError(err.message || 'Không thể tải bài viết.');
+          setError(err);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -290,20 +320,34 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
   const archiveOffset = showMagazineHero ? 5 : 0;
 
   return (
-    <section aria-label="Danh sách bài viết" aria-busy={loading}>
+    <section aria-label={tr('Danh sách bài viết', 'Articles list')} aria-busy={loading}>
       {pagination && (
         <div className="comm-results-bar" aria-live="polite">
           <span>
-            Đang hiển thị <strong>{posts.length}</strong> / {pagination.total} bài viết
-            {searchQuery ? (
+            {isEn ? (
               <>
-                {' '}cho từ khóa <strong>“{searchQuery}”</strong>
+                Showing <strong>{posts.length}</strong> of {pagination.total}{' '}
+                {pagination.total === 1 ? 'article' : 'articles'}
+                {searchQuery ? (
+                  <>
+                    {' '}for <strong>“{searchQuery}”</strong>
+                  </>
+                ) : null}
               </>
-            ) : null}
+            ) : (
+              <>
+                Đang hiển thị <strong>{posts.length}</strong> / {pagination.total} bài viết
+                {searchQuery ? (
+                  <>
+                    {' '}cho từ khóa <strong>“{searchQuery}”</strong>
+                  </>
+                ) : null}
+              </>
+            )}
           </span>
           {(searchQuery || categoryId) && onResetFilters && (
             <button type="button" className="comm-clear-filter" onClick={onResetFilters}>
-              Xem tất cả bài viết
+              {tr('Xem tất cả bài viết', 'View all articles')}
             </button>
           )}
         </div>
@@ -313,7 +357,7 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
         <div className="comm-spotlight-section">
           <div className="comm-subhead">
             <span className="comm-index-tag is-hot">
-              <Flame size={13} /> BẢN TIN THỂ THAO MỚI NHẤT
+              <Flame size={13} /> {tr('BẢN TIN THỂ THAO MỚI NHẤT', 'LATEST SPORTS DISPATCH')}
             </span>
           </div>
 
@@ -321,8 +365,12 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
             <CoverStoryCard post={coverStory} />
             <div className="comm-dispatch-panel">
               <div className="comm-dispatch-head">
-                <span>TIN MỚI CẬP NHẬT</span>
-                <span className="comm-dispatch-count">{dispatchStories.length} tin mới</span>
+                <span>{tr('TIN MỚI CẬP NHẬT', 'JUST IN')}</span>
+                <span className="comm-dispatch-count">
+                  {isEn
+                    ? `${dispatchStories.length} ${dispatchStories.length === 1 ? 'story' : 'stories'}`
+                    : `${dispatchStories.length} tin mới`}
+                </span>
               </div>
               <div className="comm-dispatch-list">
                 {dispatchStories.map((story, idx) => (
@@ -339,9 +387,11 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
           {showMagazineHero && (
             <div className="comm-subhead">
               <span className="comm-index-tag">
-                GÓC KINH NGHIỆM & REVIEW DỤNG CỤ
+                {tr('GÓC KINH NGHIỆM & REVIEW DỤNG CỤ', 'TIPS & GEAR REVIEWS')}
               </span>
-              <h2 className="comm-section-title">CHIA SẺ CHUYÊN SÂU TỪ SÂN ĐẤU</h2>
+              <h2 className="comm-section-title">
+                {tr('CHIA SẺ CHUYÊN SÂU TỪ SÂN ĐẤU', 'IN-DEPTH STORIES FROM THE COURT')}
+              </h2>
             </div>
           )}
 
@@ -355,7 +405,14 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
 
       {error && (
         <div className="community-error mt-5" role="alert">
-          <p>{error}</p>
+          <p>
+            {translateCommunityError(
+              error,
+              language,
+              'Không thể tải bài viết.',
+              'Unable to load articles.'
+            )}
+          </p>
           <button
             type="button"
             className="mt-2 font-semibold underline"
@@ -365,18 +422,27 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
             }}
             disabled={loading}
           >
-            Thử lại
+            {tr('Thử lại', 'Try again')}
           </button>
         </div>
       )}
 
       {!loading && !error && posts.length === 0 && (
         <div className="community-card py-12 text-center">
-          <h2 className="text-xl font-bold">Không tìm thấy bài viết phù hợp</h2>
+          <h2 className="text-xl font-bold">
+            {tr('Không tìm thấy bài viết phù hợp', 'No matching articles found')}
+          </h2>
           <p className="community-muted mt-2">
             {searchQuery
-              ? `Chưa có bài viết nào khớp với từ khóa “${searchQuery}”.`
-              : 'Danh mục này chưa có bài viết được duyệt.'}
+              ? tr(
+                  'Chưa có bài viết nào khớp với từ khóa “{q}”.',
+                  'No articles match the keyword “{q}”.',
+                  { q: searchQuery }
+                )
+              : tr(
+                  'Danh mục này chưa có bài viết được duyệt.',
+                  'There are no published articles in this category yet.'
+                )}
           </p>
           {(searchQuery || categoryId) && onResetFilters && (
             <button
@@ -384,7 +450,7 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
               className="comm-cream-pill is-sm mt-4"
               onClick={onResetFilters}
             >
-              Xem tất cả bài viết
+              {tr('Xem tất cả bài viết', 'View all articles')}
             </button>
           )}
         </div>
@@ -396,7 +462,7 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
           role="status"
         >
           <Loader2 size={20} className="animate-spin" />
-          Đang tải bài viết...
+          {tr('Đang tải bài viết...', 'Loading articles...')}
         </div>
       )}
 
@@ -411,7 +477,9 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
               setPage((value) => value + 1);
             }}
           >
-            {loading ? 'Đang tải...' : 'Tải thêm bài viết'}
+            {loading
+              ? tr('Đang tải...', 'Loading...')
+              : tr('Tải thêm bài viết', 'Load more articles')}
           </button>
         </div>
       )}
@@ -420,17 +488,21 @@ function FeedResults({ categoryId, searchQuery, onResetFilters }) {
 }
 
 export default function CommunityFeed() {
+  const { language, tr } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
-    document.title = 'SportHub Journal — Cộng đồng & Tin tức Thể thao';
-  }, []);
+    document.title = tr(
+      'SportHub Journal — Cộng đồng & Tin tức Thể thao',
+      'SportHub Journal — Sports Community & News'
+    );
+  }, [language]);
 
   const categoryId = searchParams.get('category_id') || '';
   const searchQuery = (searchParams.get('q') || '').trim();
 
   const [searchInput, setSearchInput] = useState(searchQuery);
   const [categories, setCategories] = useState([]);
-  const [categoryError, setCategoryError] = useState('');
+  const [categoryError, setCategoryError] = useState(null);
   const [categoryAttempt, setCategoryAttempt] = useState(0);
 
   useEffect(() => {
@@ -453,7 +525,7 @@ export default function CommunityFeed() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setCategoryError('');
+    setCategoryError(null);
 
     communityRequest('/community/categories', {
       signal: controller.signal,
@@ -465,7 +537,7 @@ export default function CommunityFeed() {
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
-          setCategoryError(error.message);
+          setCategoryError(error);
         }
       });
 
@@ -510,26 +582,32 @@ export default function CommunityFeed() {
           <div className="comm-masthead-inner">
             <div className="comm-masthead-copy">
               <span className="comm-index-tag">
-                SPORTHUB JOURNAL · CỘNG ĐỒNG & TIN TỨC
+                {tr(
+                  'SPORTHUB JOURNAL · CỘNG ĐỒNG & TIN TỨC',
+                  'SPORTHUB JOURNAL · COMMUNITY & NEWS'
+                )}
               </span>
               <h1>
-                TIN NÓNG. GÓC NHÌN.
+                {tr('TIN NÓNG. GÓC NHÌN.', 'BREAKING NEWS. INSIGHTS.')}
                 <br />
-                <span>ĐAM MÊ SÂN ĐẤU.</span>
+                <span>{tr('ĐAM MÊ SÂN ĐẤU.', 'COURT PASSION.')}</span>
               </h1>
               <p>
-                Cập nhật tin tức thể thao nóng hổi nhất cùng những bài review dụng cụ, chiến thuật và trải nghiệm thực tế từ cộng đồng người chơi Việt Nam.
+                {tr(
+                  'Cập nhật tin tức thể thao nóng hổi nhất cùng những bài review dụng cụ, chiến thuật và trải nghiệm thực tế từ cộng đồng người chơi Việt Nam.',
+                  'Stay updated with the latest sports news, gear reviews, tactics, and real-world court experiences from the SportHub community.'
+                )}
               </p>
             </div>
 
             <div className="comm-masthead-actions">
               <Link to="/community/write" className="comm-cream-pill">
                 <PenLine size={15} />
-                <span>Viết bài chia sẻ</span>
+                <span>{tr('Viết bài chia sẻ', 'Write an article')}</span>
                 <ArrowUpRight size={15} />
               </Link>
               <Link to="/community/my-posts" className="comm-ghost-pill is-dark-surface">
-                <span>Bài viết của tôi</span>
+                <span>{tr('Bài viết của tôi', 'My posts')}</span>
               </Link>
             </div>
           </div>
@@ -541,7 +619,7 @@ export default function CommunityFeed() {
             <div
               className="comm-underline-tabs"
               role="group"
-              aria-label="Lọc theo danh mục"
+              aria-label={tr('Lọc theo danh mục', 'Filter by category')}
             >
               <button
                 type="button"
@@ -549,7 +627,7 @@ export default function CommunityFeed() {
                 aria-pressed={categoryId === ''}
                 onClick={() => selectCategory('')}
               >
-                Tất cả
+                {tr('Tất cả', 'All')}
               </button>
 
               {categories.map((category) => (
@@ -560,7 +638,7 @@ export default function CommunityFeed() {
                   aria-pressed={categoryId === String(category.id)}
                   onClick={() => selectCategory(category.id)}
                 >
-                  {category.name}
+                  {translateCommunityCategory(category.name, category.slug, language)}
                 </button>
               ))}
             </div>
@@ -568,7 +646,7 @@ export default function CommunityFeed() {
             <form
               className="community-search-form"
               role="search"
-              aria-label="Tìm kiếm bài viết cộng đồng"
+              aria-label={tr('Tìm kiếm bài viết cộng đồng', 'Search community articles')}
               onSubmit={handleSearchSubmit}
             >
               <Search
@@ -581,8 +659,11 @@ export default function CommunityFeed() {
                 className="community-search-input"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Tìm tin tức, chủ đề, dụng cụ..."
-                aria-label="Tìm bài viết theo từ khóa, chủ đề"
+                placeholder={tr('Tìm tin tức, chủ đề, dụng cụ...', 'Search news, topics, gear...')}
+                aria-label={tr(
+                  'Tìm bài viết theo từ khóa, chủ đề',
+                  'Search articles by keyword or topic'
+                )}
                 maxLength={120}
               />
               {searchInput && (
@@ -590,7 +671,7 @@ export default function CommunityFeed() {
                   type="button"
                   className="community-search-clear"
                   onClick={clearSearch}
-                  aria-label="Xóa từ khóa tìm kiếm"
+                  aria-label={tr('Xóa từ khóa tìm kiếm', 'Clear search keyword')}
                 >
                   <X size={14} />
                 </button>
@@ -600,13 +681,18 @@ export default function CommunityFeed() {
 
           {categoryError && (
             <div className="community-error mb-5" role="alert">
-              {categoryError}
+              {translateCommunityError(
+                categoryError,
+                language,
+                'Không thể tải danh mục.',
+                'Unable to load categories.'
+              )}
               <button
                 type="button"
                 className="ml-3 underline"
                 onClick={() => setCategoryAttempt((value) => value + 1)}
               >
-                Tải lại danh mục
+                {tr('Tải lại danh mục', 'Reload categories')}
               </button>
             </div>
           )}
@@ -621,6 +707,7 @@ export default function CommunityFeed() {
       </main>
 
       <Footer />
+      <ChatBox />
     </div>
   );
 }

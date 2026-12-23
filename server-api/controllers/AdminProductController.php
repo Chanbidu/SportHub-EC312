@@ -246,7 +246,7 @@ final class AdminProductController
             if ($search !== '') {
                 $where[] = '(p.product_name LIKE :search_name OR p.sku_prefix LIKE :search_prefix OR EXISTS (
                     SELECT 1 FROM product_variants pvs WHERE pvs.product_id = p.product_id AND pvs.sku LIKE :search_sku))';
-                $pattern = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $search) . '%';
+                $pattern = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
                 $params['search_name'] = $pattern;
                 $params['search_prefix'] = $pattern;
                 $params['search_sku'] = $pattern;

@@ -394,8 +394,39 @@ const EN = {
   "TRUNG TÂM ĐIỀU HÀNH": "OPERATIONS CENTER",
   "SportHub / Bán hàng": "SportHub / Commerce",
   "SportHub Admin · Khách hàng": "SportHub Admin · Customers",
-  "Thương mại / Ưu đãi": "Commerce / Promotions"
+  "Thương mại / Ưu đãi": "Commerce / Promotions",
+  "Quản trị hệ thống": "System administration",
+  "Website": "Website",
+  "Ghi chú nghiệp vụ": "Operational note"
 };
+/** Translate dynamic backend gateway error patterns (e.g. VNPay Refund API responses). */
+function translateDynamicApiMessage(source) {
+  const httpMatch = /^Cổng VNPay Sandbox trả phản hồi không hợp lệ \(HTTP (\d+)\)\. Bạn có thể chuyển sang hoàn chuyển khoản ngân hàng\.$/.exec(source);
+  if (httpMatch) {
+    return `VNPay Sandbox gateway returned an invalid response (HTTP ${httpMatch[1]}). You can switch to bank transfer refund.`;
+  }
+  const netMatch = /^Không kết nối được API Hoàn tiền VNPay \((.+)\)\. Bạn có thể chuyển sang hoàn chuyển khoản ngân hàng\.$/.exec(source);
+  if (netMatch) {
+    return `Unable to connect to the VNPay Refund API (${netMatch[1]}). You can switch to bank transfer refund.`;
+  }
+  const fallbackSuffix = ' Bạn có thể chuyển sang Hoàn chuyển khoản ngân hàng để đối soát ngay.';
+  if (source.endsWith(fallbackSuffix)) {
+    const core = source.slice(0, -fallbackSuffix.length);
+    const vnpDetailMatch = /^(.*?)(\s+\(VNPay: [^\)]+\))$/.exec(core);
+    const baseText = vnpDetailMatch ? vnpDetailMatch[1] : core;
+    const detailText = vnpDetailMatch ? vnpDetailMatch[2] : '';
+    const rejectWithMsg = /^VNPay từ chối hoàn tiền \(mã ([^:]+): (.+)\)\.$/.exec(baseText);
+    const rejectCodeOnly = /^VNPay từ chối lệnh hoàn tiền \(mã ([^)]+)\)\.$/.exec(baseText);
+    const translatedBase = apiMessages[baseText]
+      || (rejectWithMsg ? `VNPay rejected the refund (code ${rejectWithMsg[1]}: ${rejectWithMsg[2]}).` : null)
+      || (rejectCodeOnly ? `VNPay rejected the refund request (code ${rejectCodeOnly[1]}).` : null);
+    if (translatedBase) {
+      return `${translatedBase}${detailText} You can switch to bank transfer refund to reconcile immediately.`;
+    }
+  }
+  return null;
+}
+
 /** Translate only explicit UI messages; React owns all rendered text. */
 const originalApiMessages = new Map(Object.entries(apiMessages).map(([vi, en]) => [en, vi]));
 
@@ -407,7 +438,7 @@ export function adminTr(value, language = readLanguage(), english, params) {
   const source = originalApiMessages.get(value) ?? value;
   const result = value === 'Failed to fetch' || value === 'NetworkError when attempting to fetch resource.'
     ? language === 'en' ? 'Could not connect to the server.' : 'Không thể kết nối máy chủ.'
-    : language === 'en' ? english ?? apiMessages[source] ?? EN[source] ?? source : source;
+    : language === 'en' ? english ?? apiMessages[source] ?? EN[source] ?? translateDynamicApiMessage(source) ?? source : source;
   return params ? result.replace(/\{(\w+)\}/g, (match, key) =>
     Object.prototype.hasOwnProperty.call(params, key) ? String(params[key]) : match) : result;
 }

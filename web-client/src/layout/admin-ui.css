@@ -48,9 +48,10 @@
 .sh-admin :focus-visible { outline: 2px solid var(--sh-primary); outline-offset: 2px; }
 .sh-admin button, .sh-admin input, .sh-admin select, .sh-admin textarea { font: inherit; }
 .sh-admin button:disabled { cursor: not-allowed; }
-.sh-admin ::-webkit-scrollbar { width: 8px; height: 8px; }
+.sh-admin ::-webkit-scrollbar { width: 6px; height: 6px; }
 .sh-admin ::-webkit-scrollbar-track { background: transparent; }
-.sh-admin ::-webkit-scrollbar-thumb { background: var(--sh-scroll); border-radius: 20px; border: 2px solid transparent; background-clip: padding-box; }
+.sh-admin ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.sh-admin ::-webkit-scrollbar-thumb { background: var(--sh-scroll); border-radius: 999px; }
 
 .sh-admin .sh-admin-canvas { background: var(--sh-bg) !important; }
 .sh-admin[data-sh-theme='light'] :is(main, .sh-admin-bar, .sh-search-dialog) :is([class~='text-slate-400'], [class~='text-gray-400']) { color: var(--sh-muted); }

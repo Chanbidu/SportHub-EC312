@@ -5,12 +5,17 @@ import DOMPurify from 'dompurify';
 
 import Header from '../components/header.jsx';
 import Footer from '../components/footer.jsx';
+import ChatBox from '../components/ChatBox.jsx';
 import CommunityInteractions from './CommunityInteractions.jsx';
+import { useLanguage } from '../../i18n';
 
 import {
   communityRequest,
   formatCommunityDate,
   safeImageUrl,
+  translateCommunityAuthor,
+  translateCommunityCategory,
+  translateCommunityError,
 } from './community-api';
 
 import './community.css';
@@ -24,19 +29,26 @@ function estimateReadMinutes(post) {
 }
 
 function PostContent({ id }) {
+  const { language, tr } = useLanguage();
   const [post, setPost] = useState(null);
   const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    document.title = post?.title
+      ? `${post.title} - SportHub Journal`
+      : tr('Bài viết - SportHub Journal', 'Article - SportHub Journal');
+  }, [post?.title, language]);
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadPost() {
       setLoading(true);
-      setError('');
+      setError(null);
       setImageFailed(false);
 
       try {
@@ -57,13 +69,10 @@ function PostContent({ id }) {
             .filter((item) => String(item.id) !== String(id))
             .slice(0, 3);
           setRelated(others);
-          if (postRes.data?.title) {
-            document.title = `${postRes.data.title} - SportHub Journal`;
-          }
         }
       } catch (err) {
         if (!controller.signal.aborted) {
-          setError(err.message || 'Không thể tải bài viết.');
+          setError(err);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -84,7 +93,7 @@ function PostContent({ id }) {
         role="status"
       >
         <Loader2 size={22} className="animate-spin" />
-        Đang tải bài viết...
+        {tr('Đang tải bài viết...', 'Loading article...')}
       </div>
     );
   }
@@ -92,13 +101,20 @@ function PostContent({ id }) {
   if (error) {
     return (
       <div className="community-error" role="alert">
-        <p>{error}</p>
+        <p>
+          {translateCommunityError(
+            error,
+            language,
+            'Không thể tải bài viết.',
+            'Unable to load article.'
+          )}
+        </p>
         <button
           type="button"
           className="mt-3 font-semibold underline"
           onClick={() => setAttempt((value) => value + 1)}
         >
-          Thử lại
+          {tr('Thử lại', 'Try again')}
         </button>
       </div>
     );
@@ -108,6 +124,8 @@ function PostContent({ id }) {
 
   const cover = safeImageUrl(post.cover_image_url);
   const readMins = estimateReadMinutes(post);
+  const categoryLabel = translateCommunityCategory(post.category_name, post.category_slug, language);
+  const authorName = translateCommunityAuthor(post.author_name, language) || 'SportHub Editorial';
 
   const cleanContent = DOMPurify.sanitize(post.content || '', {
     ALLOWED_TAGS: [
@@ -125,18 +143,18 @@ function PostContent({ id }) {
       <article className="comm-article-shell">
         <div className="comm-article-head">
           <div className="comm-article-badges">
-            <span className="community-category">{post.category_name}</span>
+            <span className="community-category">{categoryLabel}</span>
             <span className="comm-read-mono">
-              <Clock3 size={12} /> {readMins} phút đọc
+              <Clock3 size={12} /> {tr('{mins} phút đọc', '{mins} min read', { mins: readMins })}
             </span>
           </div>
 
           <h1 className="comm-article-title">{post.title}</h1>
 
           <div className="comm-meta-mono">
-            <span>{post.author_name || 'SportHub Editorial'}</span>
+            <span>{authorName}</span>
             <span>·</span>
-            <span>{formatCommunityDate(post.published_at)}</span>
+            <span>{formatCommunityDate(post.published_at, language)}</span>
           </div>
 
           {post.excerpt && (
@@ -169,10 +187,12 @@ function PostContent({ id }) {
       </article>
 
       {related.length > 0 && (
-        <section className="comm-related-section" aria-label="Bài viết liên quan">
+        <section className="comm-related-section" aria-label={tr('Bài viết liên quan', 'Related articles')}>
           <div className="comm-subhead">
-            <span className="comm-index-tag">ĐỌC TIẾP TỪ SPORTHUB JOURNAL</span>
-            <h2 className="comm-section-title">BÀI VIẾT LIÊN QUAN</h2>
+            <span className="comm-index-tag">
+              {tr('ĐỌC TIẾP TỪ SPORTHUB JOURNAL', 'MORE FROM SPORTHUB JOURNAL')}
+            </span>
+            <h2 className="comm-section-title">{tr('BÀI VIẾT LIÊN QUAN', 'RELATED ARTICLES')}</h2>
           </div>
 
           <div className="comm-related-grid">
@@ -187,16 +207,16 @@ function PostContent({ id }) {
                   <div className="comm-related-media">
                     {rCover && <img src={rCover} alt={item.title} loading="lazy" />}
                     <span className="comm-pill-glass comm-grid-badge">
-                      {item.category_name}
+                      {translateCommunityCategory(item.category_name, item.category_slug, language)}
                     </span>
                   </div>
                   <div className="comm-related-body">
                     <span className="comm-num-mono">
-                      {formatCommunityDate(item.published_at)}
+                      {formatCommunityDate(item.published_at, language)}
                     </span>
                     <h3>{item.title}</h3>
                     <span className="comm-read-link">
-                      <span>Đọc ngay</span>
+                      <span>{tr('Đọc ngay', 'Read now')}</span>
                       <ArrowUpRight size={13} />
                     </span>
                   </div>
@@ -212,6 +232,7 @@ function PostContent({ id }) {
 
 export default function CommunityPostDetail() {
   const { id } = useParams();
+  const { tr } = useLanguage();
 
   return (
     <div className="community-route">
@@ -221,7 +242,7 @@ export default function CommunityPostDetail() {
         <div className="comm-detail-container">
           <Link to="/community" className="comm-ghost-pill is-sm mb-6">
             <ArrowLeft size={15} aria-hidden="true" />
-            <span>Về SportHub Journal</span>
+            <span>{tr('Về SportHub Journal', 'Back to SportHub Journal')}</span>
           </Link>
 
           <PostContent key={id} id={id} />
@@ -229,6 +250,7 @@ export default function CommunityPostDetail() {
       </main>
 
       <Footer />
+      <ChatBox />
     </div>
   );
 }

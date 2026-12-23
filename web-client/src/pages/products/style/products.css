@@ -116,10 +116,10 @@
   display: inline-flex;
   margin-bottom: 13px;
   color: var(--products-blue);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1;
   font-weight: 900;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
 }
 
@@ -188,7 +188,7 @@
 }
 
 .zosan-products-result-info span {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -305,7 +305,7 @@
   background: var(--products-surface);
   color: var(--products-text);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 
   cursor: pointer;
@@ -382,7 +382,7 @@
 
 .zosan-products-sort-label {
   color: var(--products-muted);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -395,7 +395,7 @@
 
   color: var(--products-text);
 
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1;
 
   font-weight: 800;
@@ -462,7 +462,7 @@
   background: transparent;
   color: var(--products-text-soft);
 
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 650;
 
   text-align: left;
@@ -509,7 +509,7 @@
 
   color: var(--products-text);
 
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
   white-space: nowrap;
 }
@@ -538,7 +538,7 @@
   background: var(--products-surface);
   color: var(--products-text-soft);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 
   cursor: pointer;
@@ -635,7 +635,7 @@
 
   color: var(--products-red);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
 
   cursor: pointer;
@@ -659,7 +659,7 @@
 
   color: var(--products-text);
 
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1;
 
   font-weight: 850;
@@ -694,7 +694,7 @@
   background: transparent;
   color: var(--products-text-soft);
 
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 650;
 
   text-align: left;
@@ -756,7 +756,7 @@
 
 .zosan-price-inputs label span {
   color: var(--products-muted);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1;
   font-weight: 700;
 }
@@ -776,7 +776,7 @@
   background: var(--products-surface);
   color: var(--products-text);
 
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 650;
 
   transition:
@@ -796,7 +796,7 @@
 
 .zosan-price-separator {
   color: var(--products-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 36px;
   font-weight: 800;
 }
@@ -804,7 +804,7 @@
 .zosan-filter-price-error {
   margin-top: 8px;
   color: var(--products-red);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.35;
   font-weight: 750;
 }
@@ -829,7 +829,7 @@
 
 .zosan-filter-help span {
   color: var(--products-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1;
   font-weight: 850;
   letter-spacing: 0.06em;
@@ -852,7 +852,7 @@
   background: var(--products-bg-soft);
   color: var(--products-text-soft);
 
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 750;
 
   cursor: pointer;
@@ -889,7 +889,7 @@
 
   color: var(--products-muted);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1027,7 +1027,7 @@
 
 .zosan-product-card-image-fallback span {
   color: var(--products-text-soft);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -1036,7 +1036,7 @@
 
   color: var(--products-muted);
 
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
   font-weight: 600;
 }
@@ -1061,7 +1061,7 @@
 
   border-radius: 6px;
 
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1;
   font-weight: 900;
 }
@@ -1103,7 +1103,7 @@
   background: var(--products-surface);
   color: var(--products-red);
 
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 850;
 }
 
@@ -1298,7 +1298,7 @@
   background: rgba(5, 16, 43, 0.88);
   color: #ffffff;
 
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -1321,7 +1321,7 @@
 
   color: var(--products-blue);
 
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1;
   font-weight: 900;
 
@@ -1357,7 +1357,7 @@
 
   color: var(--products-muted);
 
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.6;
   font-weight: 500;
 
@@ -1374,7 +1374,7 @@
 
   color: var(--products-muted);
 
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   font-weight: 650;
 }
@@ -1412,7 +1412,7 @@
 .zosan-product-compare-price {
   color: var(--products-muted);
 
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1;
   font-weight: 600;
 
@@ -1438,7 +1438,7 @@
 
   color: var(--products-muted);
 
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.2;
   font-weight: 600;
 
@@ -1451,7 +1451,7 @@
 
   color: var(--products-green);
 
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1;
   font-weight: 800;
 }
@@ -1602,7 +1602,7 @@
   background: var(--products-navy);
   color: #ffffff;
 
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
 
   cursor: pointer;
@@ -1646,7 +1646,7 @@
   background: var(--products-surface);
   color: var(--products-text-soft);
 
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 750;
 
   cursor: pointer;
@@ -1681,7 +1681,7 @@
 
   color: var(--products-muted);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   user-select: none;
 }
@@ -1822,7 +1822,7 @@
 
   border-radius: 9px;
 
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 850;
 
   cursor: pointer;
@@ -1864,7 +1864,7 @@
   background: transparent;
   color: var(--products-text-soft);
 
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 650;
 
   text-align: left;
@@ -2050,7 +2050,7 @@ html[data-theme="dark"] .zosan-products-sort-menu {
   }
 
   .zosan-product-description {
-    font-size: 10.5px;
+    font-size: 12.5px;
   }
 
   .zosan-product-price {
@@ -2073,7 +2073,7 @@ html[data-theme="dark"] .zosan-products-sort-menu {
     left: 9px;
     min-height: 22px;
     padding: 0 7px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .zosan-product-image-arrow {
@@ -2101,7 +2101,7 @@ html[data-theme="dark"] .zosan-products-sort-menu {
   }
 
   .zosan-products-eyebrow {
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .zosan-products-hero h1 {
@@ -2110,7 +2110,7 @@ html[data-theme="dark"] .zosan-products-sort-menu {
 
   .zosan-products-hero p {
     max-width: 100%;
-    font-size: 11px;
+    font-size: 13.5px;
   }
 
   .zosan-products-section {
@@ -2134,11 +2134,11 @@ html[data-theme="dark"] .zosan-products-sort-menu {
   }
 
   .zosan-product-brand {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .zosan-product-name {
-    font-size: 11px;
+    font-size: 13px;
     min-height: 29px;
   }
 
@@ -2148,7 +2148,7 @@ html[data-theme="dark"] .zosan-products-sort-menu {
 
   .zosan-product-rating {
     margin-top: 7px;
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .zosan-product-price-row {
@@ -2161,7 +2161,7 @@ html[data-theme="dark"] .zosan-products-sort-menu {
   }
 
   .zosan-product-compare-price {
-    font-size: 10.5px;
+    font-size: 12.5px;
   }
 
   .zosan-product-meta-row {
@@ -2171,7 +2171,7 @@ html[data-theme="dark"] .zosan-products-sort-menu {
 
   .zosan-product-category,
   .zosan-product-stock {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .zosan-products-pagination {
@@ -2234,11 +2234,11 @@ html[data-theme="dark"] .zosan-products-sort-menu {
   }
 
   .zosan-product-name {
-    font-size: 10px;
+    font-size: 13px;
   }
 
   .zosan-product-price {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .zosan-product-favorite {

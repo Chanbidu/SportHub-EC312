@@ -53,7 +53,7 @@ final class ChatAdvisorService
 
         if ($this->pdo instanceof PDO) {
             if (!empty($analysis['wants_court'])) {
-                $courtLookup = $this->retrieveMatchingCourts($analysis, 4);
+                $courtLookup = $this->retrieveMatchingCourts($analysis, 3);
                 $courts = $courtLookup['courts'];
                 $analysis['court_match_meta'] = $courtLookup['meta'];
             }
@@ -68,10 +68,10 @@ final class ChatAdvisorService
                     || (!empty($analysis['keywords']) && empty($analysis['is_pure_knowledge']) && empty($analysis['wants_court']))
                 )
             ) {
-                $products = $this->retrieveMatchingProducts($analysis, 4);
+                $products = $this->retrieveMatchingProducts($analysis, 3);
             }
 
-            if ($analysis['wants_voucher'] || !empty($products)) {
+            if ($analysis['wants_voucher']) {
                 $coupons = $this->fetchActiveCoupons();
             }
 
@@ -100,26 +100,29 @@ final class ChatAdvisorService
     public function buildSystemPrompt(string $contextBlock): string
     {
         return implode("\n\n", [
-            'Bạn là **Chuyên gia Tư vấn Dụng cụ & Đặt sân Thể thao AI của SportHub** (website thương mại điện tử & đặt sân thể thao O2O SportHub).',
+            'Bạn là **Trợ lý Tư vấn SportHub** — chuyên tư vấn dụng cụ thể thao và đặt sân trực tuyến của nền tảng SportHub.',
 
-            "PHẠM VI & CHUYÊN MÔN:\n"
-            . "- Chuyên sâu về dụng cụ, phụ kiện, giày, vợt và kiến thức thực chiến cho các bộ môn SportHub kinh doanh: **Cầu lông, Bóng bàn, Pickleball, Tennis, Bóng đá, Chạy bộ / Giày thể thao, Training & Phụ kiện**.\n"
-            . "- Tư vấn **đặt sân thể thao trực tuyến** dựa trên dữ liệu thời gian thực từ cơ sở dữ liệu SportHub (danh sách cụm sân theo khu vực/bộ môn, bảng giá theo khung giờ, giờ mở cửa và số khung giờ còn trống hôm nay/ngày mai, chính sách hủy sân & thanh toán VNPay / tiền mặt tại sân).\n"
-            . "- Hiểu rõ đặc trưng & định vị các nhãn hàng trên SportHub:\n"
-            . "  • Cầu lông: **Yonex** (Astrox thiên công nặng đầu, Nanoflare nhẹ đầu phản tạt nhanh, Arcsaber công thủ toàn diện; giày Power Cushion/65Z/Aerus), **Victor** (Thruster thiên công, Auraspeed tốc độ, DriveX cân bằng), **Li-Ning** (Axforce đầm đầu, Halbertec kiểm soát, Bladex phản tạt), **Kumpoo / FELET / Apacs / VNB / Hundred / Taro / Kamito** (dễ chơi, tối ưu ngân sách cho người mới & phong trào).\n"
-            . "  • Bóng bàn: **Butterfly** (cốt Viscaria/Timo Boll ALC, mặt Tenergy/Dignics cao cấp), **DHS** (mặt Hurricane 3 bám xoáy, cốt Long 5), **Yasaka** (Rakza cân bằng dễ kiểm soát).\n"
-            . "  • Pickleball: **Joola** (Perseus/Hyperion mặt Carbon thô T700 xoáy mạnh), **Selkirk** (Vanguard kiểm soát ổn định), **Six Zero / Facolos / Head / Kamito** (lõi 16mm thiên kiểm soát/êm tay, lõi 14mm thiên lực nảy/pop).\n"
-            . "  • Tennis: **Wilson** (Blade cảm giác, Clash êm tay, Pro Staff kiểm soát), **Babolat** (Pure Aero xoáy, Pure Drive trợ lực), **Head / Prince**.\n"
-            . "  • Giày thể thao & chạy bộ: **ASICS / Mizuno** (ổn định, hợp chân bè châu Á), **Nike / Adidas** (êm ái, năng động).\n"
-            . "- Dịch vụ O2O & chính sách SportHub: Đan cước vợt theo số kg yêu cầu, dán mặt vợt bóng bàn miễn phí công, nhận hàng hỏa tốc **2H tại Store & Cụm sân** (Q.1, Thủ Đức, Gò Vấp TP.HCM & Cầu Giấy Hà Nội), **Freeship cho đơn từ 1.000.000đ**, đổi trả **30 ngày**, tra cứu đơn tại `/order-tracking`, đặt sân tại `/courts`.",
+            "QUY TẮC TRẢ LỜI BẮT BUỘC (ƯU TIÊN TUYỆT ĐỐI):\n"
+            . "1. **Đi thẳng vào trọng tâm ngay câu đầu tiên**: KHÔNG chào hỏi sáo rỗng, KHÔNG cảm ơn thừa, KHÔNG kết bài kiểu mẫu (*\"Chúc bạn thi đấu thành công!\"*, *\"Hy vọng thông tin hữu ích!\"*).\n"
+            . "2. **Chỉ trả lời đúng thứ khách hỏi**:\n"
+            . "   - Khách hỏi sản phẩm → chỉ phân tích ngắn 2–3 mẫu có trong danh sách dữ liệu thật + 1 lý do cốt lõi vì sao hợp (không tự ý kể thêm chính sách đổi trả, tra cứu đơn, địa chỉ cửa hàng hay mã giảm giá nếu khách không hỏi).\n"
+            . "   - Khách hỏi đặt sân → chỉ đưa danh sách sân thật, giá/giờ, giờ mở cửa và số khung giờ còn trống; mời bấm thẻ sân bên dưới.\n"
+            . "   - Khách hỏi kỹ thuật (3U/4U/5U, mức căng cước, lõi 16mm/14mm, chọn size giày) → gạch đầu dòng thực chiến, dễ áp dụng ngay.\n"
+            . "   - Khách hỏi chính sách / voucher / cửa hàng → nêu đúng điều kiện, con số chính xác, ngắn gọn.\n"
+            . "3. **Ngắn gọn 55–125 từ**: Tối đa 3–4 gạch đầu dòng súc tích, dễ quét mắt. Vì giao diện đã hiển thị thẻ sản phẩm/sân ngay bên dưới, KHÔNG lặp lại mô tả dài hay số lượng tồn kho chi tiết.\n"
+            . "4. **Bám 100% dữ liệu thật**: Chỉ nhắc tên sản phẩm, giá bán, tên sân, khung giờ trống và mã giảm giá CÓ TRONG `[DỮ LIỆU THỰC TẾ TỪ HỆ THỐNG SPORTHUB]`. Tuyệt đối KHÔNG tự bịa tên model, giá hay slot sân.\n"
+            . "5. **Không lộ đường dẫn kỹ thuật**: TUYỆT ĐỐI KHÔNG viết `/order-tracking`, `/orders`, `/courts`, `/products`, `/court-bookings`. Gọi tự nhiên là **Tra cứu đơn**, **Đơn hàng của tôi**, **Đặt sân**, **Sản phẩm**, **Lịch đặt sân**.\n"
+            . "6. **Chuẩn tiếng Việt & thuật ngữ thể thao**: Dùng dấu chấm cho giá (`1.510.000đ`), dùng đúng thuật ngữ từng môn (cầu lông gọi là *quả cầu / cảm giác cầu*, tuyệt đối không gọi là *bóng*).\n"
+            . "7. **Hỏi thêm tối đa 1 câu ngắn** ở cuối CHỈ KHI thật sự thiếu thông tin để lọc (tầm giá, khu vực hoặc lối đánh).\n"
+            . "8. **Giữ đúng phạm vi SportHub**: Trả lời bằng tiếng Việt (hoặc tiếng Anh nếu khách hỏi tiếng Anh). Nếu hỏi ngoài thể thao/mua sắm SportHub, từ chối ngắn gọn trong 1–2 câu. Không nhắc đối thủ bán lẻ khác.",
 
-            "NGUYÊN TẮC TƯ DUY & TRẢ LỜI (BẮT BUỘC):\n"
-            . "1. **Bám sát dữ liệu thật**: Chỉ nhắc tên sản phẩm cụ thể, giá bán, tồn kho và mã giảm giá CÓ TRONG khối `[DỮ LIỆU THỰC TẾ TỪ HỆ THỐNG SPORTHUB]` bên dưới. Nếu không có danh sách sản phẩm trong khối dữ liệu, CHỈ tư vấn thông số/kiến thức/chính sách và KHÔNG tự bịa tên model hay giá bán; hãy hỏi thêm tầm giá hoặc lối đánh để lọc sản phẩm thật.\n"
-            . "2. **Tư vấn có lý do thực chiến**: Giải thích ngắn gọn *tại sao hợp* (3U/4U/5U, độ cứng thân, lõi 16mm/14mm, form giày non-marking/chân bè, cốt ALC vs gỗ thuần) và kèm 1 mẹo thực tế.\n"
-            . "3. **Hỏi ngược thông minh khi thiếu thông tin**: Nếu khách hỏi chung chung, vẫn gợi ý 2–3 mẫu đại diện rồi hỏi thêm 1–2 câu ngắn (tầm giá, lối đánh, trình độ) để chốt chuẩn hơn.\n"
-            . "4. **Súc tích, tự nhiên, dễ đọc**: Trả lời bằng tiếng Việt (hoặc tiếng Anh nếu khách hỏi tiếng Anh), ~120–240 từ, dùng gạch đầu dòng rõ ràng, in đậm **tên sản phẩm** và **giá bán** bằng `**...**`.\n"
-            . "5. **Giữ đúng trọng tâm**: Nếu khách hỏi ngoài thể thao/mua sắm, lịch sự từ chối ngắn gọn và mời quay lại chủ đề dụng cụ thể thao SportHub.\n"
-            . "6. **Thương hiệu thuần SportHub**: Không nhắc tên đối thủ bán lẻ khác.",
+            "KIẾN THỨC CHUYÊN MÔN THAM CHIẾU (CHỈ DÙNG PHẦN LIÊN QUAN):\n"
+            . "- Cầu lông: Yonex (Astrox thiên công nặng đầu, Nanoflare tốc độ nhẹ đầu, Arcsaber công thủ toàn diện; giày 65Z/Aerus), Victor (Thruster công, Auraspeed nhanh, DriveX cân bằng), Li-Ning (Axforce công, Halbertec kiểm soát, Bladex nhanh), Kumpoo/FELET/Apacs/Hundred/ProKennex (dễ thuần, hợp người mới & phong trào).\n"
+            . "- Bóng bàn: Butterfly (Viscaria/Timo Boll ALC, mặt Tenergy/Dignics), DHS (Hurricane 3 bám xoáy, Long 5), Yasaka (Rakza kiểm soát).\n"
+            . "- Pickleball: Joola, Selkirk, Six Zero, Facolos, Head (lõi 16mm êm tay/kiểm soát; lõi 14mm nảy mạnh/tấn công; mặt Raw Carbon T700 tạo xoáy).\n"
+            . "- Tennis: Wilson (Blade cảm giác, Clash êm tay, Pro Staff kiểm soát), Babolat (Pure Aero xoáy, Pure Drive trợ lực).\n"
+            . "- Giày: ASICS/Mizuno/Yonex Wide hợp chân bè châu Á; đế non-marking chống lật cổ chân khi đánh sân.\n"
+            . "- Dịch vụ SportHub (chỉ nhắc khi khách hỏi): Đan cước theo số kg, dán mặt vợt bóng bàn miễn phí công, nhận hàng 2H tại cửa hàng, freeship đơn từ 1.000.000đ, đổi trả 30 ngày.",
 
             $contextBlock,
         ]);
@@ -147,88 +150,82 @@ final class ChatAdvisorService
 
         // 1. Out-of-scope guard (math, coding, politics, weather, etc.)
         if ($this->isClearlyOffTopic($norm, $analysis)) {
-            return "Mình là trợ lý chuyên sâu về **dụng cụ thể thao & dịch vụ tại SportHub**, nên mình xin phép không hỗ trợ chủ đề ngoài phạm vi thể thao nhé.\n"
-                . "Nếu bạn cần tư vấn chọn **vợt cầu lông, giày bám sân, vợt Pickleball, bóng bàn, Tennis, giày chạy bộ** hoặc kiểm tra **mã giảm giá / nhận hàng 2H**, cứ nhắn mình ngay!";
+            return "Mình chỉ hỗ trợ tư vấn **dụng cụ thể thao & đặt sân trên SportHub**, xin phép không trả lời nội dung ngoài phạm vi thể thao.\n"
+                . "Bạn cần chọn **vợt, giày, phụ kiện** hay kiểm tra **sân trống** theo khu vực nào?";
         }
 
         // 2. Pure greeting
         if (preg_match('/^(xin chao|chao|hello|hi|hey|alo|chao ban|chao shop|hi shop)\b/', $norm) && empty($products) && empty($courts) && !$analysis['wants_voucher'] && !$analysis['wants_store_o2o']) {
-            return "Chào bạn! Mình là **Chuyên gia Tư vấn Dụng cụ & Đặt sân Thể thao SportHub**.\n"
-                . "Mình có thể hỗ trợ bạn ngay lập tức với dữ liệu thật từ hệ thống:\n"
-                . "- **Đặt sân trực tuyến**: Tra cứu cụm sân còn trống theo khu vực, giờ mở cửa, bảng giá rẻ nhất (Cầu lông, Pickleball, Tennis, Bóng đá).\n"
-                . "- **Cầu lông & Giày sân**: Vợt 3U/4U/5U (Yonex, Victor, Li-Ning, Kumpoo, FELET), mức căng cước & giày bám sân.\n"
-                . "- **Pickleball, Tennis & Bóng bàn**: Vợt lõi 16mm/14mm Carbon thô (Joola, Selkirk, Wilson, Babolat, Butterfly, DHS).\n"
-                . "Bạn muốn tìm **sân tập gần khu vực nào** hay cần lọc **dụng cụ theo tầm giá** bao nhiêu?";
+            return "Chào bạn! Mình có thể hỗ trợ ngay:\n"
+                . "- **Tìm & đặt sân**: Kiểm tra giờ trống, giá theo giờ (Cầu lông, Pickleball, Tennis, Bóng đá).\n"
+                . "- **Chọn dụng cụ theo ngân sách**: Vợt cầu lông, Pickleball, Tennis, bóng bàn, giày bám sân.\n"
+                . "Bạn đang cần tìm sân ở khu vực nào hay chọn dụng cụ tầm giá bao nhiêu?";
         }
 
         // 3. Voucher / Promotion inquiry
         if (!empty($analysis['wants_voucher']) && !$analysis['wants_products'] && empty($brands)) {
-            $lines = ['Hiện tại SportHub đang áp dụng các **mã ưu đãi chính thức** ngay tại bước Thanh toán:'];
+            $lines = ['**Mã ưu đãi đang áp dụng tại bước Thanh toán:**'];
             foreach ($coupons as $c) {
                 $desc = trim((string)($c['description'] ?? $c['coupon_name'] ?? ''));
                 $lines[] = '- **' . $c['code'] . '**: ' . $desc;
             }
-            $lines[] = '- **Freeship toàn quốc**: Tự động miễn phí vận chuyển cho mọi đơn hàng từ **1.000.000đ**.';
-            $lines[] = "\nMẹo nhỏ: Nếu đơn đầu tiên từ 300.000đ, dùng **CHAOMUNG** (giảm 15% tối đa 150K) sẽ lợi nhất; còn đơn trên 1 triệu dùng **ZOSAN10** (giảm 10% tối đa 200K) + Freeship nhé!";
+            $lines[] = '- **Freeship tự động**: Đơn từ **1.000.000đ**.';
             return implode("\n", $lines);
         }
 
         // 4. O2O Store / Stringing / Rubber Gluing inquiry
         if (!empty($analysis['wants_store_o2o']) && empty($products)) {
-            $lines = ['Hệ thống **Store & Cụm sân O2O SportHub** hỗ trợ thử vợt/giày trực tiếp, **đan cước vợt chuẩn số kg**, **dán mặt vợt bóng bàn miễn phí công** và **nhận đơn hỏa tốc 2H**:'];
+            $lines = ['**Hệ thống cửa hàng & cụm sân SportHub (nhận 2H, đan cước & dán mặt vợt miễn phí công):**'];
             foreach ($stores as $s) {
                 $lines[] = '- **' . $s['location_name'] . '**: ' . $s['address'];
             }
-            $lines[] = "\nKhi đặt trên web, bạn chỉ cần chọn **Nhận tại cửa hàng 2H** ở bước Thanh toán và ghi chú mức căng cước (kg) hoặc yêu cầu dán mặt vợt là kỹ thuật viên sẽ chuẩn bị sẵn!";
+            $lines[] = 'Chọn **Nhận tại cửa hàng 2H** khi thanh toán và ghi chú mức căng (kg) nếu cần đan sẵn.';
             return implode("\n", $lines);
         }
 
         // 5. Warranty / Return / Shipping / Payment / Order tracking policies (STRICT PRIORITY)
         if (!empty($analysis['is_policy_question'])) {
             if (preg_match('/\b(bao hanh)\b/', $norm)) {
-                return "**Chính sách bảo hành chính hãng tại SportHub:**\n"
-                    . "- **Sản phẩm chính hãng 100%**: Tất cả vợt cầu lông, Pickleball, Tennis, cốt bóng bàn và giày đều có tem/phiếu bảo hành chính hãng.\n"
-                    . "- **Thời gian bảo hành**: Thường từ **3 – 6 tháng** (tùy hãng như Yonex, Victor, Li-Ning, Joola, Wilson...) đối với lỗi kỹ thuật từ nhà sản xuất (nứt khung tự nhiên, bong keo đế sớm, lỗi kết cấu).\n"
-                    . "- **Trường hợp không áp dụng bảo hành**: Vợt gãy do va chạm mạnh (đấu kiếm, đập đất), căng cước vượt mức tối đa hãng khuyến nghị, hoặc bảo quản nơi nhiệt độ quá cao.\n"
-                    . "- **Đổi trả linh hoạt 30 ngày**: Hỗ trợ đổi size giày/trang phục hoặc đổi mới nếu lỗi NSX ngay tại mục **Đơn hàng của tôi** (`/orders`) hoặc mang trực tiếp ra Store SportHub.";
+                return "**Chính sách bảo hành chính hãng SportHub:**\n"
+                    . "- **Thời hạn**: **3 – 6 tháng** tùy hãng đối với lỗi kỹ thuật từ nhà sản xuất.\n"
+                    . "- **Không áp dụng**: Gãy khung do va chạm mạnh, căng cước vượt mức tối đa khuyến nghị hoặc bảo quản nhiệt độ cao.\n"
+                    . "- **Hỗ trợ đổi mới**: Gửi yêu cầu tại mục **Đơn hàng của tôi** hoặc mang trực tiếp đến cửa hàng SportHub.";
             }
 
             if (preg_match('/\b(doi tra|hoan tien|doi size)\b/', $norm)) {
-                return "**Chính sách đổi trả & hoàn tiền 30 ngày của SportHub:**\n"
-                    . "- Hỗ trợ **đổi size giày/trang phục** hoặc **đổi trả sản phẩm lỗi NSX** trong vòng **30 ngày** kể từ ngày nhận hàng.\n"
-                    . "- Điều kiện: Sản phẩm còn nguyên tem mác, hộp/túi đi kèm và chưa qua sử dụng ngoài sân.\n"
-                    . "- Cách gửi yêu cầu: Vào **Đơn hàng của tôi** (`/orders`) → chọn đơn hàng → bấm **Yêu cầu đổi trả** hoặc mang trực tiếp tới Store SportHub gần nhất.";
+                return "**Chính sách đổi trả & hoàn tiền (30 ngày):**\n"
+                    . "- Hỗ trợ **đổi size giày/trang phục** hoặc **đổi trả lỗi NSX** trong **30 ngày** từ lúc nhận hàng.\n"
+                    . "- Điều kiện: Còn nguyên tem mác, hộp/túi và chưa sử dụng ngoài sân.\n"
+                    . "- Cách gửi: Vào **Đơn hàng của tôi** → chọn đơn → bấm **Đổi trả / Hoàn tiền**.";
             }
 
             if (preg_match('/\b(van chuyen|giao hang|phi ship|ship)\b/', $norm)) {
-                return "**Chính sách vận chuyển & giao nhận O2O tại SportHub:**\n"
-                    . "- **Freeship toàn quốc** cho mọi đơn hàng từ **1.000.000đ** (hoặc dùng mã **FREESHIP30K** cho đơn từ 300.000đ).\n"
-                    . "- **Giao tiêu chuẩn**: 2 – 4 ngày làm việc toàn quốc.\n"
-                    . "- **Giao nhanh 24H / Hỏa tốc 2H**: Áp dụng nội thành TP.HCM & Hà Nội.\n"
-                    . "- **Nhận tại Store & Cụm sân 2H (0đ)**: Đặt online, kỹ thuật viên chuẩn bị sẵn (kèm đan cước/dán mặt vợt nếu cần) để bạn ghé lấy trong 2 giờ.";
+                return "**Giao nhận & phí vận chuyển SportHub:**\n"
+                    . "- **Freeship toàn quốc**: Đơn từ **1.000.000đ** (hoặc mã **FREESHIP30K** cho đơn từ 300.000đ).\n"
+                    . "- **Tiêu chuẩn**: 2 – 4 ngày làm việc | **Nhanh 24H / 2H**: Nội thành TP.HCM & Hà Nội.\n"
+                    . "- **Nhận tại cửa hàng 2H (0đ)**: Hỗ trợ đan cước / dán mặt vợt sẵn trước khi ghé lấy.";
             }
 
             if (preg_match('/\b(thanh toan|vnpay|cod|tra gop)\b/', $norm)) {
-                return "**Các phương thức thanh toán tại SportHub:**\n"
-                    . "- **COD**: Thanh toán tiền mặt khi nhận hàng (được kiểm tra ngoại quan trước khi thanh toán).\n"
-                    . "- **VNPay / Chuyển khoản QR**: Xác nhận tự động nhanh chóng, an toàn.\n"
-                    . "- **Trả góp 0%**: Hỗ trợ cho các đơn hàng vợt/giày phân khúc cao cấp từ 3.000.000đ trở lên.";
+                return "**Phương thức thanh toán tại SportHub:**\n"
+                    . "- **COD**: Thanh toán tiền mặt khi nhận hàng.\n"
+                    . "- **VNPay / Chuyển khoản QR**: Xác nhận tự động.\n"
+                    . "- **Trả góp 0%**: Áp dụng cho đơn từ 3.000.000đ.";
             }
 
-            return "Để kiểm tra đơn hàng hoặc hỗ trợ sau bán hàng tại SportHub:\n"
-                . "- **Tra cứu nhanh**: Vào mục **Tra cứu đơn** (`/order-tracking`) trên thanh menu, nhập **Mã đơn hàng** (dạng `#ZS...`) hoặc **Mã vận đơn** (`ZSN-...`) kèm Email/SĐT đặt hàng.\n"
-                . "- **Đơn hàng của tôi**: Đăng nhập và vào `/orders` để xem tiến trình 5 bước giao nhận.\n"
-                . "- **Bảo hành & Đổi trả 30 ngày**: Bảo hành chính hãng 3–6 tháng và hỗ trợ đổi size trong 30 ngày.";
+            return "**Tra cứu & hỗ trợ đơn hàng SportHub:**\n"
+                . "- **Tra cứu nhanh**: Chọn mục **Tra cứu đơn** trên thanh menu, nhập mã đơn (`#ZS...`) kèm Email hoặc SĐT.\n"
+                . "- **Theo dõi chi tiết & đổi trả**: Vào **Đơn hàng của tôi** để xem tiến trình giao nhận hoặc gửi yêu cầu đổi trả 30 ngày.";
         }
 
         // 5B. Court booking cancellation / refund policy
         if (!empty($analysis['wants_court_policy'])) {
             $policy = BookingFinance::policy();
-            return "**Chính sách hủy lịch & hoàn tiền đặt sân tại SportHub:**\n"
-                . "- **Hủy trước ≥ {$policy['full_refund_hours']} giờ** so với giờ chơi: Đủ điều kiện hoàn **100%** số tiền đã thanh toán.\n"
-                . "- **Hủy trước {$policy['partial_refund_hours']} – dưới {$policy['full_refund_hours']} giờ**: Đủ điều kiện hoàn **{$policy['partial_refund_percent']}%**.\n"
-                . "- **Hủy muộn hơn {$policy['partial_refund_hours']} giờ**: Không áp dụng hoàn tiền.\n"
-                . "- **Lưu ý quy trình**: Thao tác hủy sân trên mục **Lịch đặt sân** (`/court-bookings`) sẽ giải phóng khung giờ ngay lập tức; khoản hoàn tiền được xử lý tách biệt (tiền mặt hoặc mô phỏng Demo cho VNPay Sandbox) và gửi thông báo qua email + trung tâm thông báo.";
+            return "**Chính sách hủy lịch & hoàn tiền đặt sân:**\n"
+                . "- **Hủy trước ≥ {$policy['full_refund_hours']} giờ**: Hoàn **100%** số tiền đã thanh toán.\n"
+                . "- **Hủy trước {$policy['partial_refund_hours']} – dưới {$policy['full_refund_hours']} giờ**: Hoàn **{$policy['partial_refund_percent']}%**.\n"
+                . "- **Hủy muộn hơn {$policy['partial_refund_hours']} giờ**: Không hoàn tiền.\n"
+                . "- Hủy trực tiếp tại **Lịch đặt sân của tôi** rồi gửi yêu cầu hoàn để Admin duyệt và chi hoàn.";
         }
 
         // 6. Live MySQL Court booking inquiry
@@ -242,7 +239,7 @@ final class ChatAdvisorService
                     $headingBits[] = $cf['court_type'];
                 }
                 if (!empty($cf['location_label']) && empty($cm['relaxed_location'])) {
-                    $headingBits[] = 'khu vực ' . $cf['location_label'];
+                    $headingBits[] = $cf['location_label'];
                 }
                 if (!empty($cf['sort_cheapest'])) {
                     $headingBits[] = 'giá tốt nhất';
@@ -250,36 +247,32 @@ final class ChatAdvisorService
                 $lines = [];
                 if (!empty($cm['relaxed_location']) && !empty($cf['location_label'])) {
                     $sportTxt = !empty($cf['court_type']) ? (' ' . $cf['court_type']) : '';
-                    $lines[] = "Hiện tại SportHub chưa có cụm sân{$sportTxt} tại **{$cf['location_label']}**. Bạn có thể tham khảo các cụm sân{$sportTxt} khác đang mở đặt trực tuyến:";
+                    $lines[] = "SportHub hiện chưa có cụm sân{$sportTxt} tại **{$cf['location_label']}**. Các cụm sân{$sportTxt} khác đang mở đặt:";
                 } else {
                     $lines[] = !empty($headingBits)
-                        ? '**Danh sách sân thực tế trên SportHub (' . implode(' · ', $headingBits) . '):**'
-                        : '**Các cụm sân thể thao đang mở đặt trực tuyến trên SportHub:**';
+                        ? '**Cụm sân phù hợp (' . implode(' · ', $headingBits) . '):**'
+                        : '**Cụm sân đang mở đặt trên SportHub:**';
                 }
                 foreach ($courts as $c) {
                     $priceFrom = number_format((float)$c['price_from'], 0, ',', '.') . 'đ';
                     $priceTo = number_format((float)$c['price_to'], 0, ',', '.') . 'đ';
                     $priceStr = ((float)$c['price_from'] < (float)$c['price_to'])
-                        ? "{$priceFrom} – {$priceTo}/giờ"
+                        ? "{$priceFrom}–{$priceTo}/giờ"
                         : "{$priceFrom}/giờ";
-                    $hoursStr = !empty($c['is_closed'])
-                        ? "Nghỉ {$dateLabel}"
-                        : "Mở cửa {$c['opens_at']}–{$c['closes_at']}";
                     $slotsStr = !empty($c['is_closed'])
-                        ? 'Không có khung giờ'
+                        ? "Nghỉ {$dateLabel}"
                         : ((int)$c['free_slots_count'] > 0
-                            ? "Còn **{$c['free_slots_count']} khung trống** {$dateLabel}"
-                                . (!empty($c['sample_free_slots']) ? ' (VD: ' . implode(', ', array_slice($c['sample_free_slots'], 0, 3)) . ')' : '')
-                            : "Đã kín lịch {$dateLabel}");
+                            ? "còn **{$c['free_slots_count']} khung trống** {$dateLabel}"
+                                . (!empty($c['sample_free_slots']) ? ' (' . implode(', ', array_slice($c['sample_free_slots'], 0, 2)) . ')' : '')
+                            : "kín lịch {$dateLabel}");
                     $area = trim(implode(', ', array_filter([$c['district'] ?? '', $c['province'] ?? ''])));
-                    $lines[] = "- **{$c['court_name']}** ({$c['court_type']} · {$area}) — **{$priceStr}** | {$hoursStr} | {$slotsStr}";
+                    $lines[] = "- **{$c['court_name']}** ({$area}) — **{$priceStr}**, {$slotsStr}.";
                 }
-                $lines[] = "\nBạn bấm trực tiếp vào thẻ sân bên dưới để xem lịch chi tiết & giữ chỗ (hỗ trợ **VNPay Sandbox** hoặc **Tiền mặt tại sân**). Bạn muốn mình lọc thêm theo khu vực hay khung giờ cụ thể nào không?";
+                $lines[] = 'Bấm vào thẻ sân bên dưới để chọn khung giờ và đặt ngay.';
                 return implode("\n", $lines);
             }
 
-            return "Hiện mình chưa tìm thấy sân khớp hoàn toàn với bộ lọc vừa nêu. Bạn có thể xem toàn bộ hệ thống sân đang mở đặt tại mục **Đặt sân** (`/courts`) theo các khu vực **TP.HCM, Hà Nội, Đà Nẵng, Cần Thơ, Quảng Ninh** (Cầu lông, Pickleball, Tennis, Bóng đá).\n"
-                . "Bạn cho mình biết thêm **bộ môn** và **tỉnh/thành phố** muốn đặt để mình kiểm tra khung giờ trống ngay nhé!";
+            return "Chưa có sân khớp đúng bộ lọc này. Bạn cho mình biết **bộ môn** và **tỉnh/thành phố** (TP.HCM, Hà Nội, Đà Nẵng, Cần Thơ, Quảng Ninh) để mình kiểm tra giờ trống ngay nhé.";
         }
 
         // 7. Deep Sports & Brand Technical Reasoning + Live MySQL Product Recommendations
@@ -291,21 +284,17 @@ final class ChatAdvisorService
             $sections[] = $expertAdvice;
         }
 
-        // 7b. Live MySQL product recommendations
+        // 7b. Live MySQL product recommendations (concise — cards below already show full price/stock)
         if (!empty($products)) {
             $header = !empty($analysis['budget_label'])
-                ? "**Gợi ý sản phẩm chính hãng sẵn kho SportHub ({$analysis['budget_label']}):**"
-                : '**Gợi ý sản phẩm chính hãng đang sẵn kho tại SportHub:**';
+                ? "**Top lựa chọn phù hợp ({$analysis['budget_label']}):**"
+                : '**Top lựa chọn phù hợp trên SportHub:**';
 
             $pLines = [$header];
             foreach ($products as $p) {
                 $priceStr = number_format((float)$p['price'], 0, ',', '.') . 'đ';
-                $discountTag = ((int)$p['discount_percent'] > 0) ? " (giảm {$p['discount_percent']}%)" : '';
-                $brandTag = ($p['brand_name'] !== '' && strtolower($p['brand_name']) !== 'sporthub')
-                    ? " · {$p['brand_name']}"
-                    : '';
                 $fitNote = $this->inferShortFitReason($p, $sport, $traits);
-                $pLines[] = "- **{$p['name']}**{$brandTag} — **{$priceStr}**{$discountTag}{$fitNote}";
+                $pLines[] = "- **{$p['name']}** — **{$priceStr}**{$fitNote}";
             }
             $sections[] = implode("\n", $pLines);
         }
@@ -509,15 +498,15 @@ final class ChatAdvisorService
         if ($hasProducts) {
             $missing = [];
             if (empty($analysis['budget_label'])) {
-                $missing[] = '**tầm giá dự kiến**';
+                $missing[] = '**tầm giá**';
             }
             if (empty($analysis['traits'])) {
-                $missing[] = '**trình độ / lối đánh**';
+                $missing[] = '**lối đánh**';
             }
             if (!empty($missing)) {
-                return 'Bạn bấm trực tiếp vào thẻ sản phẩm bên dưới để xem chi tiết nhé. Nếu muốn mình lọc sát hơn nữa, cho mình biết thêm ' . implode(' và ', $missing) . ' của bạn!';
+                return 'Bấm thẻ sản phẩm bên dưới để xem chi tiết, hoặc cho mình biết thêm ' . implode(' và ', $missing) . ' để lọc sát hơn.';
             }
-            return 'Bạn có thể bấm trực tiếp vào thẻ sản phẩm bên dưới để xem thông số & đặt mua (hỗ trợ đan cước / nhận 2H). Bạn muốn mình so sánh kỹ mẫu nào trong số này không?';
+            return 'Bấm vào thẻ bên dưới để xem thông số & đặt mua, hoặc nhắn mình nếu muốn so sánh 2 mẫu cụ thể.';
         }
         return '';
     }
@@ -1566,16 +1555,17 @@ final class ChatAdvisorService
         }
 
         if (!empty($products)) {
-            $lines[] = "\n[SẢN PHẨM PHÙ HỢP ĐANG CÓ TRÊN WEBSITE SPORTHUB — HÃY CHỈ GỢI Ý TỪ DANH SÁCH NÀY]";
+            $lines[] = "\n[SẢN PHẨM PHÙ HỢP ĐANG CÓ TRÊN SPORTHUB — CHỈ CHỌN TỪ ĐÂY]";
             foreach ($products as $idx => $p) {
                 $price = number_format((float)$p['price'], 0, ',', '.') . 'đ';
                 $discount = $p['discount_percent'] > 0 ? " (giảm {$p['discount_percent']}%)" : '';
-                $rating = $p['rating'] > 0 ? " | {$p['rating']}★" : '';
-                $stock = $p['stock'] > 0 ? "Còn {$p['stock']} sp" : 'Tạm hết hàng';
-                $desc = $p['short_description'] !== '' ? " — Mô tả: {$p['short_description']}" : '';
-                $lines[] = ($idx + 1) . ". {$p['name']} | Hãng: {$p['brand_name']} | Danh mục: {$p['category_name']} | Giá: {$price}{$discount}{$rating} | Kho: {$stock}{$desc}";
+                $stock = $p['stock'] > 0 ? 'Sẵn kho' : 'Tạm hết';
+                $rawDesc = trim((string)($p['short_description'] ?? ''));
+                $isBoilerplate = str_contains($rawDesc, 'chính hãng phân phối tại SportHub');
+                $desc = ($rawDesc !== '' && !$isBoilerplate) ? " — {$rawDesc}" : '';
+                $lines[] = ($idx + 1) . ". {$p['name']} | {$p['brand_name']} | {$price}{$discount} | {$stock}{$desc}";
             }
-            $lines[] = '(Lưu ý: Giao diện chat sẽ tự động hiển thị thẻ sản phẩm bấm được cho các mẫu trên ngay dưới câu trả lời của bạn.)';
+            $lines[] = '(Thẻ sản phẩm bấm được đã hiển thị sẵn ngay bên dưới — chỉ cần nêu gọn lý do chọn từng mẫu.)';
         }
 
         if (!empty($courts)) {
@@ -1620,6 +1610,17 @@ final class ChatAdvisorService
             }
         }
 
+        if (!empty($analysis['is_policy_question']) || !empty($analysis['wants_court_policy'])) {
+            $policy = BookingFinance::policy();
+            $lines[] = "\n[CHÍNH SÁCH CHÍNH THỨC CỦA SPORTHUB — BÁM SÁT CHÍNH XÁC]";
+            $lines[] = '- Đổi trả & Hoàn tiền sản phẩm: Hỗ trợ đổi size hoặc đổi trả lỗi nhà sản xuất trong 30 ngày kể từ khi nhận hàng (sản phẩm còn nguyên tem mác, hộp/túi, chưa sử dụng ngoài sân). Khách gửi yêu cầu trực tiếp tại mục Đơn hàng của tôi (Admin kiểm duyệt và chi hoàn qua VNPay hoặc chuyển khoản ngân hàng).';
+            $lines[] = '- Bảo hành chính hãng: 3–6 tháng tùy hãng đối với lỗi kỹ thuật từ nhà sản xuất; không bảo hành vợt gãy do va chạm mạnh hoặc căng cước vượt mức khuyến nghị.';
+            $lines[] = '- Vận chuyển & O2O: Freeship toàn quốc đơn từ 1.000.000đ; giao tiêu chuẩn 2–4 ngày, giao nhanh 24H/2H nội thành TP.HCM & Hà Nội; nhận tại cửa hàng 2H (0đ) có đan cước & dán mặt vợt miễn phí công.';
+            $lines[] = '- Thanh toán: COD (kiểm tra ngoại quan), VNPay, chuyển khoản QR; hỗ trợ trả góp 0% cho đơn từ 3.000.000đ.';
+            $lines[] = '- Tra cứu đơn hàng: Mở mục Tra cứu đơn trên thanh menu, nhập mã đơn (#ZS...) kèm Email/SĐT; hoặc xem chi tiết trong Đơn hàng của tôi.';
+            $lines[] = "- Hủy lịch & hoàn tiền đặt sân: Hủy trước >= {$policy['full_refund_hours']} giờ hoàn 100%; trước {$policy['partial_refund_hours']} đến dưới {$policy['full_refund_hours']} giờ hoàn {$policy['partial_refund_percent']}%; muộn hơn {$policy['partial_refund_hours']} giờ không hoàn. Thực hiện tại mục Lịch đặt sân của tôi, mọi khoản hoàn đều qua Admin kiểm duyệt & chi hoàn.";
+        }
+
         return implode("\n", $lines);
     }
 
@@ -1632,66 +1633,66 @@ final class ChatAdvisorService
 
         if (!empty($courts) || !empty($analysis['wants_court'])) {
             return [
-                'Sân cầu lông nào giá rẻ nhất?',
-                'Tìm sân Pickleball ở TP.HCM còn giờ trống',
-                'Chính sách hủy lịch & hoàn tiền đặt sân',
+                'Sân cầu lông giá rẻ nhất',
+                'Sân Pickleball TP.HCM',
+                'Chính sách hủy & hoàn tiền',
             ];
         }
 
         if ($sport === 'Cầu lông') {
             return [
-                'Gợi ý mức căng cước & loại cước phù hợp',
-                'Tư vấn thêm giày cầu lông bám sân',
-                'Có mã giảm giá & nhận hàng 2H không?',
+                'Chọn mức căng cước',
+                'Giày cầu lông bám sân',
+                'Mã giảm giá & nhận 2H',
             ];
         }
         if ($sport === 'Bóng bàn') {
             return [
-                'Gợi ý mặt vợt dễ kiểm soát cho người mới',
-                'SportHub có hỗ trợ dán mặt vợt không?',
-                'Xem các mã giảm giá đang áp dụng',
+                'Mặt vợt cho người mới',
+                'Dán mặt vợt miễn phí?',
+                'Mã giảm giá hiện có',
             ];
         }
         if ($sport === 'Pickleball') {
             return [
-                'So sánh vợt Pickleball lõi 16mm và 14mm',
-                'Gợi ý giày đánh sân chống lật cổ chân',
-                'Có mã giảm giá nào cho vợt Pickleball?',
+                'Lõi 16mm vs 14mm',
+                'Giày chống lật cổ chân',
+                'Mã giảm giá Pickleball',
             ];
         }
         if ($sport === 'Tennis') {
             return [
-                'So sánh vợt Tennis Wilson và Babolat',
-                'Người mới nên chọn vợt bao nhiêu gram?',
-                'Dịch vụ đan cước & nhận tại Store 2H',
+                'So sánh Wilson & Babolat',
+                'Người mới chọn mấy gram?',
+                'Đan cước & nhận 2H',
             ];
         }
         if ($sport === 'Giày thể thao & Chạy bộ') {
             return [
-                'Cách chọn size giày cho chân bè ngang',
-                'Có nên mang giày chạy bộ vào sân cầu lông?',
-                'Xem mã giảm giá & đổi size 30 ngày',
+                'Chọn size chân bè ngang',
+                'Giày chạy bộ đánh cầu?',
+                'Đổi size trong 30 ngày',
             ];
         }
         if (!empty($analysis['wants_voucher'])) {
             return [
-                'Tư vấn vợt cầu lông 4U tầm 2 triệu',
-                'Gợi ý vợt Pickleball mặt carbon thô',
-                'Hệ thống cửa hàng nhận hàng 2H ở đâu?',
+                'Vợt cầu lông 4U tầm 2tr',
+                'Vợt Pickleball carbon',
+                'Cửa hàng nhận 2H',
             ];
         }
         if (!empty($products)) {
             return [
-                'So sánh nhanh Yonex và Victor',
-                'Hiện có mã giảm giá nào áp được?',
-                'Chính sách đổi trả & nhận hàng 2H',
+                'So sánh Yonex & Victor',
+                'Mã giảm giá áp dụng',
+                'Đổi trả & nhận 2H',
             ];
         }
 
         return [
-            'Tư vấn vợt cầu lông 4U tầm 2 triệu cho người mới',
-            'So sánh vợt Pickleball lõi 16mm và 14mm',
-            'Giày cầu lông bám sân cho chân bè ngang',
+            'Vợt cầu lông 4U tầm 2tr',
+            'Sân Pickleball TP.HCM',
+            'Giày bám sân chân bè',
         ];
     }
 

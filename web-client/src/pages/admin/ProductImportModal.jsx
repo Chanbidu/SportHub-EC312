@@ -39,7 +39,7 @@ async function importRequest(path, options = {}) {
   if (!response.ok || payload?.success !== true) {
     const error = new Error(payload?.message || 'Không đọc được kết quả từ máy chủ.');
     error.status = response.status;
-    error.message_en = payload?.message_en;
+    error.message_en = payload?.message_en || (payload?.message ? undefined : 'Unable to read the server response.');
     error.data = payload?.data;
     if (path === '/commit' && (response.status >= 500 || response.ok)) error.uncertain = true;
     throw error;
@@ -145,10 +145,16 @@ export default function ProductImportModal({ onClose, onImported }) {
       if (!response.ok || !/text\/csv|spreadsheetml\.sheet/i.test(contentType)) {
         const payload = await response.json().catch(() => null);
         const failure = new Error(payload?.message || 'Không tải được file mẫu.');
-        failure.status = response.status; failure.message_en = payload?.message_en; throw failure;
+        failure.status = response.status;
+        failure.message_en = payload?.message_en || (payload?.message ? undefined : 'Could not download the template file.');
+        throw failure;
       }
       const blob = await response.blob();
-      if (!blob.size) throw new Error('File mẫu chưa có dữ liệu.');
+      if (!blob.size) {
+        const emptyErr = new Error('File mẫu chưa có dữ liệu.');
+        emptyErr.message_en = 'The template file is empty.';
+        throw emptyErr;
+      }
       if (!mounted.current) return;
       downloadUrl = URL.createObjectURL(blob);
       const anchor = document.createElement('a'); anchor.href = downloadUrl;
@@ -169,7 +175,11 @@ export default function ProductImportModal({ onClose, onImported }) {
       const form = new FormData(); form.append('file', file);
       const data = await importRequest('/preview', { method: 'POST', headers: { 'X-CSRF-Token': token.csrf_token }, body: form, signal: request.controller.signal });
       const normalized = normalizeProductImportPreview(data);
-      if (!normalized) throw new Error('Chưa nhận được báo cáo xem trước hợp lệ. Vui lòng thử lại.');
+      if (!normalized) {
+        const invalidPreview = new Error('Chưa nhận được báo cáo xem trước hợp lệ. Vui lòng thử lại.');
+        invalidPreview.message_en = 'Did not receive a valid preview report. Please try again.';
+        throw invalidPreview;
+      }
       if (mounted.current) { pendingPreviewRef.current = normalized.preview_token; setPreview(normalized); setNow(Date.now()); }
       else discardPreview(normalized.preview_token, csrfRef.current);
     } catch (failure) { if (mounted.current) setError(failure); }

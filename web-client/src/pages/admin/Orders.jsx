@@ -328,9 +328,9 @@ function OrderDetail({ orderId, onClose, onChanged }) {
                     <div className="space-y-3">
                       {transactions.map((tx) => (
                         <div key={tx.transaction_id} className="border-b border-slate-100 pb-2 text-sm last:border-0">
-                          <div className="flex justify-between gap-3 font-medium text-slate-800"><span>{tx.payment_method?.toUpperCase() || t("Giao dịch", "Transactions")}</span><span>{formatMoney(tx.amount, locale)}</span></div>
+                          <div className="flex justify-between gap-3 font-medium text-slate-800"><span>{tx.payment_method?.toUpperCase() || t("Giao dịch", "Transaction")}</span><span>{formatMoney(tx.amount, locale)}</span></div>
                           <div className="mt-1 flex justify-between gap-2 text-xs text-slate-500"><span>{transactionStatuses[tx.status]?.label || tx.status}</span><span>{formatDate(tx.paid_at || tx.created_at, locale)}</span></div>
-                          {tx.transaction_code && <p className="mt-1 truncate text-[11px] font-mono text-slate-400" title={tx.transaction_code}>{tx.transaction_code}</p>}
+                          {tx.transaction_code && <p className="mt-1 truncate text-xs font-mono text-slate-400" title={tx.transaction_code}>{tx.transaction_code}</p>}
                         </div>
                       ))}
                     </div>
@@ -361,7 +361,7 @@ function OrderDetail({ orderId, onClose, onChanged }) {
                         <div key={rr.return_request_id} className="rounded-lg border border-amber-200/80 bg-white px-3 py-2 text-xs">
                           <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-slate-800">
                             <span>#{rr.return_request_id} · {rr.request_type === "exchange" ? t("Đổi hàng", "Exchange") : rr.request_type === "refund" ? t("Hoàn tiền", "Refund") : t("Trả hàng", "Return")}</span>
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">{rrStatusLabel}</span>
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{rrStatusLabel}</span>
                           </div>
                           <p className="mt-1 text-slate-600">{rr.reason_description}</p>
                         </div>
@@ -558,8 +558,8 @@ export default function AdminOrders() {
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-5 py-4 font-semibold">{t("Đơn hàng", "Orders")}</th>
-                <th className="px-5 py-4 font-semibold">{t("Khách hàng", "Customers")}</th>
+                <th className="px-5 py-4 font-semibold">{t("Đơn hàng", "Order")}</th>
+                <th className="px-5 py-4 font-semibold">{t("Khách hàng", "Customer")}</th>
                 <th className="px-5 py-4 font-semibold">{t("Tổng tiền", "Total")}</th>
                 <th className="px-5 py-4 font-semibold">{t("Trạng thái", "Status")}</th>
                 <th className="px-5 py-4 font-semibold">{t("Thanh toán", "Payment")}</th>
@@ -584,11 +584,11 @@ export default function AdminOrders() {
                     <p className="font-medium text-slate-800">{[order.first_name, order.last_name].filter(Boolean).join(" ") || order.shipping_recipient_name || t("Khách hàng", "Customer")}</p>
                     <p className="mt-1 max-w-56 truncate text-xs text-slate-500" title={order.email}>{order.email}</p>
                   </td>
-                  <td className="px-5 py-4 font-bold text-slate-900">{formatMoney(order.total_amount, locale)}</td>
-                  <td className="px-5 py-4"><StatusBadge value={order.status} /></td>
-                  <td className="px-5 py-4"><StatusBadge value={order.payment_status} type="payment" /></td>
-                  <td className="px-5 py-4 text-right">
-                    <button type="button" onClick={() => setDetailId(order.order_id)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-blue-700 hover:bg-blue-50">{t("Xem", "View")} <ArrowRight size={15} /></button>
+                  <td className="px-5 py-4 whitespace-nowrap font-bold text-slate-900 tabular-nums">{formatMoney(order.total_amount, locale)}</td>
+                  <td className="px-5 py-4 whitespace-nowrap"><StatusBadge value={order.status} /></td>
+                  <td className="px-5 py-4 whitespace-nowrap"><StatusBadge value={order.payment_status} type="payment" /></td>
+                  <td className="px-5 py-4 text-right whitespace-nowrap">
+                    <button type="button" onClick={() => setDetailId(order.order_id)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 font-semibold text-blue-700 hover:bg-blue-50"><span>{t("Xem", "View")}</span><ArrowRight size={15} className="shrink-0" /></button>
                   </td>
                 </tr>
               ))}

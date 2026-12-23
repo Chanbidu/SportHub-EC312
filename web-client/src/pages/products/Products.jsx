@@ -38,9 +38,11 @@ import {
   RecentlyViewedStrip,
 } from "./components/ProductsTopBrandsAndRecent.jsx";
 import {
+  formatStoreNameForLocale,
   getSelectedStore,
   STORE_EVENT,
 } from "../components/HeaderCommerceTools.jsx";
+import { formatCategoryForLocale } from "../../i18n";
 
 import "./style/products.css";
 
@@ -227,12 +229,56 @@ const BRAND_OPTIONS = [
   { value: "mizuno", vi: "Mizuno", en: "Mizuno" },
 ];
 
+const CATEGORY_EN_MAP = {
+  "vot-cau-long": "Badminton Rackets",
+  "giay-cau-long": "Badminton Shoes",
+  "cau-long": "Badminton",
+  "bong-ban": "Table Tennis",
+  "cot-vot-bong-ban": "Table Tennis Blades",
+  "mat-vot-bong-ban": "Table Tennis Rubbers",
+  pickleball: "Pickleball",
+  "vot-pickleball": "Pickleball Paddles",
+  "giay-the-thao": "Sports Shoes",
+  "giay-chay-bo": "Running Shoes",
+  "chay-bo": "Running",
+  "phu-kien-the-thao": "Sports Accessories",
+  "phu-kien": "Accessories",
+  "quan-ao-the-thao": "Sportswear",
+  "ao-the-thao": "Sports Shirts",
+  "quan-the-thao": "Sports Shorts",
+  "tui-vot": "Racket Bags",
+  "balo-the-thao": "Sports Backpacks",
+  "bong-da": "Football",
+  tennis: "Tennis",
+  training: "Training & Fitness",
+};
+
+function translateCategoryName(slug, fallbackVi) {
+  const key = String(slug || "").trim().toLowerCase();
+  if (CATEGORY_EN_MAP[key]) return CATEGORY_EN_MAP[key];
+  const vi = String(fallbackVi || "").trim();
+  const byName = {
+    "giày thể thao": "Sports Shoes",
+    "vợt cầu lông": "Badminton Rackets",
+    "giày cầu lông": "Badminton Shoes",
+    "bóng bàn": "Table Tennis",
+    "cốt vợt bóng bàn": "Table Tennis Blades",
+    "mặt vợt bóng bàn": "Table Tennis Rubbers",
+    "phụ kiện thể thao": "Sports Accessories",
+    "quần áo thể thao": "Sportswear",
+    "cầu lông": "Badminton",
+    "chạy bộ": "Running",
+    "bóng đá": "Football",
+  };
+  return byName[vi.toLowerCase()] || vi;
+}
+
 const QUICK_PRICE_RANGES = [
-  { label: "Dưới 500k", min: "", max: "500000" },
-  { label: "500k – 1tr", min: "500000", max: "1000000" },
-  { label: "1tr – 2tr", min: "1000000", max: "2000000" },
-  { label: "2tr – 4tr", min: "2000000", max: "4000000" },
-  { label: "Trên 4tr", min: "4000000", max: "" },
+  { labelVi: "Dưới 500k", labelEn: "Under 500k", min: "", max: "500000" },
+  { labelVi: "500k – 1tr", labelEn: "500k – 1M", min: "500000", max: "1000000" },
+  { labelVi: "1tr – 2tr", labelEn: "1M – 2M", min: "1000000", max: "2000000" },
+  { labelVi: "2tr – 4tr", labelEn: "2M – 4M", min: "2000000", max: "4000000" },
+  { labelVi: "Trên 4tr", labelEn: "Over 4M", min: "4000000", max: "" },
 ];
 
 const PARENT_CHILD_CATEGORIES = {
@@ -618,7 +664,7 @@ function ProductCard({
   const name = getProductName(product, language);
   const description = getProductDescription(product, language);
   const brand = getBrandName(product);
-  const category = getCategoryName(product);
+  const category = formatCategoryForLocale(getCategoryName(product), language === "en");
   const price = getPrice(product);
   const comparePrice = getComparePrice(product);
   const rating = getRating(product);
@@ -744,7 +790,15 @@ function ProductCard({
               aria-pressed={compared}
             >
               {compared ? <Check size={12} /> : <Scale size={12} />}
-              <span>{compared ? "Đang so sánh" : "So sánh"}</span>
+              <span>
+                {compared
+                  ? language === "en"
+                    ? "Comparing"
+                    : "Đang so sánh"
+                  : language === "en"
+                    ? "Compare"
+                    : "So sánh"}
+              </span>
             </button>
           )}
           {typeof onQuickView === "function" && (
@@ -757,7 +811,7 @@ function ProductCard({
               }}
             >
               <Eye size={12} />
-              <span>Xem nhanh</span>
+              <span>{language === "en" ? "Quick view" : "Xem nhanh"}</span>
             </button>
           )}
         </div>
@@ -806,7 +860,9 @@ function ProductCard({
         {available && selectedStoreName && (
           <div className="zosan-card-store-pill">
             <Store size={11} />
-            <span>Có sẵn 2H • {selectedStoreName}</span>
+            <span>
+              {language === "en" ? "2H Pickup" : "Có sẵn 2H"} • {selectedStoreName}
+            </span>
           </div>
         )}
 
@@ -935,9 +991,10 @@ export default function Products() {
     return () => window.removeEventListener(STORE_EVENT, onStoreChange);
   }, []);
 
-  const shortStoreName = String(selectedStore?.location_name || "Cụm sân Q.1")
-    .replace("ZoSan Flagship & ", "")
-    .replace("ZoSan Store & ", "");
+  const shortStoreName = formatStoreNameForLocale(
+    selectedStore?.location_name || "Cụm sân Q.1",
+    language === "en",
+  );
 
   useEffect(() => {
     let active = true;
@@ -950,11 +1007,14 @@ export default function Products() {
         if (cats.length > 0) {
           setDynamicCategories([
             { value: "", vi: "Tất cả sản phẩm", en: "All products" },
-            ...cats.map((c) => ({
-              value: c.category_slug,
-              vi: `${c.category_name}${Number(c.product_count) > 0 ? ` (${c.product_count})` : ""}`,
-              en: `${c.category_name}${Number(c.product_count) > 0 ? ` (${c.product_count})` : ""}`,
-            })),
+            ...cats.map((c) => {
+              const countSuffix = Number(c.product_count) > 0 ? ` (${c.product_count})` : "";
+              return {
+                value: c.category_slug,
+                vi: `${c.category_name}${countSuffix}`,
+                en: `${translateCategoryName(c.category_slug, c.category_name)}${countSuffix}`,
+              };
+            }),
           ]);
         }
         if (brs.length > 0) {
@@ -2217,15 +2277,20 @@ export default function Products() {
                   onSelectBrand={handleBrand}
                 />
 
-                {/* QUICK PRICE & ATTRIBUTE FILTERS (ShopVNB / FPT Shop style) */}
-                <div className="zosan-quick-filters-strip" aria-label="Lọc nhanh">
-                  <span className="zosan-quick-filter-label">Mức giá:</span>
+                {/* QUICK PRICE & ATTRIBUTE FILTERS */}
+                <div
+                  className="zosan-quick-filters-strip"
+                  aria-label={language === "en" ? "Quick filters" : "Lọc nhanh"}
+                >
+                  <span className="zosan-quick-filter-label">
+                    {language === "en" ? "Price:" : "Mức giá:"}
+                  </span>
                   {QUICK_PRICE_RANGES.map((range) => {
                     const isActive =
                       minPrice === range.min && maxPrice === range.max;
                     return (
                       <button
-                        key={range.label}
+                        key={range.labelVi}
                         type="button"
                         className={`zosan-quick-chip ${isActive ? "is-active" : ""}`}
                         onClick={() =>
@@ -2236,13 +2301,13 @@ export default function Products() {
                           })
                         }
                       >
-                        {range.label}
+                        {language === "en" ? range.labelEn : range.labelVi}
                       </button>
                     );
                   })}
 
                   <span className="zosan-quick-filter-label" style={{ marginLeft: 8 }}>
-                    Tiêu chí:
+                    {language === "en" ? "Filters:" : "Tiêu chí:"}
                   </span>
                   <button
                     type="button"
@@ -2251,7 +2316,7 @@ export default function Products() {
                       updateFilters({ on_sale: onSale ? "" : "1", page: 1 })
                     }
                   >
-                    Đang giảm giá
+                    {language === "en" ? "On sale" : "Đang giảm giá"}
                   </button>
                   <button
                     type="button"
@@ -2263,7 +2328,7 @@ export default function Products() {
                       })
                     }
                   >
-                    Còn hàng
+                    {language === "en" ? "In stock" : "Còn hàng"}
                   </button>
                   <button
                     type="button"
@@ -2275,7 +2340,7 @@ export default function Products() {
                       })
                     }
                   >
-                    4★ trở lên
+                    {language === "en" ? "4★ & up" : "4★ trở lên"}
                   </button>
 
                   <button
@@ -2283,7 +2348,10 @@ export default function Products() {
                     className="zosan-quick-finder-pill"
                     onClick={() => setFinderOpen(true)}
                   >
-                    <Sparkles size={14} /> Gợi ý sản phẩm phù hợp trong 30s với trợ lý AI
+                    <Sparkles size={14} />{" "}
+                    {language === "en"
+                      ? "30s AI Gear Finder"
+                      : "Gợi ý sản phẩm phù hợp trong 30s với trợ lý AI"}
                   </button>
                 </div>
 
@@ -2633,10 +2701,14 @@ export default function Products() {
         price={quickViewProduct ? getPrice(quickViewProduct) : 0}
         compareAtPrice={Number(quickViewProduct?.compare_at_price || 0)}
         brand={quickViewProduct ? getBrandName(quickViewProduct) : ""}
-        category={quickViewProduct ? getCategoryName(quickViewProduct) : ""}
+        category={
+          quickViewProduct
+            ? formatCategoryForLocale(getCategoryName(quickViewProduct), language === "en")
+            : ""
+        }
         rating={quickViewProduct ? getRating(quickViewProduct) : 4.8}
         inStock={quickViewProduct ? isProductAvailable(quickViewProduct) : true}
-        selectedStoreName={selectedStore?.location_name}
+        selectedStoreName={shortStoreName}
         compared={
           quickViewProduct
             ? compareItems.some((it) => it.slug === getProductSlug(quickViewProduct))

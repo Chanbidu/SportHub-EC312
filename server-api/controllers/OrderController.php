@@ -25,6 +25,25 @@ function getAuthUserId(): ?int {
 }
 
 /**
+ * Xác thực user từ DB: từ chối tài khoản bị khóa hoặc phiên đã bị thu hồi (session_version).
+ */
+function verifyOrderSessionUser(PDO $pdo, int $userId): void {
+    $stmt = $pdo->prepare('SELECT is_banned, session_version FROM users WHERE user_id = ? LIMIT 1');
+    $stmt->execute([$userId]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$row) {
+        jsonResponse(false, 'Tài khoản không tồn tại. Vui lòng đăng nhập lại.', null, 401);
+    }
+    if ((int)($row['is_banned'] ?? 0) === 1) {
+        jsonResponse(false, 'Tài khoản của bạn đã bị khóa.', null, 403);
+    }
+    if (isset($_SESSION['session_version']) && (string)$_SESSION['session_version'] !== ''
+        && (string)$row['session_version'] !== (string)$_SESSION['session_version']) {
+        jsonResponse(false, 'Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.', null, 401);
+    }
+}
+
+/**
  * Helper trả về JSON response thống nhất
  */
 function jsonResponse(bool $success, string $message, $data = null, int $statusCode = 200): void {
@@ -200,10 +219,18 @@ function placeOrder(): void {
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->beginTransaction();
         // Serialize checkout and cart writes for this user, including other devices.
-        $actorLock = $pdo->prepare('SELECT user_id FROM users WHERE user_id = ? FOR UPDATE');
+        $actorLock = $pdo->prepare('SELECT user_id, is_banned, session_version FROM users WHERE user_id = ? FOR UPDATE');
         $actorLock->execute([$userId]);
-        if (!$actorLock->fetchColumn()) {
+        $actorRow = $actorLock->fetch(PDO::FETCH_ASSOC);
+        if (!$actorRow) {
             orderCheckoutResponse($pdo, false, 'Tài khoản không tồn tại.', null, 401);
+        }
+        if ((int)($actorRow['is_banned'] ?? 0) === 1) {
+            orderCheckoutResponse($pdo, false, 'Tài khoản của bạn đã bị khóa.', null, 403);
+        }
+        if (isset($_SESSION['session_version']) && (string)$_SESSION['session_version'] !== ''
+            && (string)$actorRow['session_version'] !== (string)$_SESSION['session_version']) {
+            orderCheckoutResponse($pdo, false, 'Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.', null, 401);
         }
         $requestKey = (string)($data['checkout_key'] ?? '');
         if (!preg_match('/^[A-Za-z0-9-]{16,80}$/D', $requestKey)) {
@@ -455,7 +482,7 @@ function placeOrder(): void {
                 $eligibleSubtotal = 0.0;
                 foreach ($cartItems as $item) {
                     if (in_array((int)$item['product_id'], $allowedProductIds, true)) {
-                        $itemPrice = (float)(($item['variant_price'] !== null && (float)$item['variant_price'] > 0) ? $item['variant_price'] : $item['base_price']);
+                        $itemPrice = (float)(($item['variant_price'] !== null && (float)$item['variant_price'] > 0) ? $item['variant_price'] : ($item['cart_price'] ?? 0));
                         $eligibleSubtotal += $itemPrice * (int)$item['quantity'];
                     }
                 }
@@ -1034,6 +1061,15 @@ function placeOrder(): void {
         $saveRequest->execute([$userId, $requestKey, $requestHash, $orderId, json_encode($responseData, JSON_THROW_ON_ERROR)]);
         $pdo->commit();
 
+        if (!empty($shippingPhone)) {
+            try {
+                $pdo->prepare("UPDATE users SET phone_number = ? WHERE user_id = ? AND (phone_number IS NULL OR phone_number = '')")
+                    ->execute([$shippingPhone, $userId]);
+            } catch (Throwable) {
+                // Non-blocking phone backfill.
+            }
+        }
+
         $totalFormatted = number_format((float)$totalAmount, 0, ',', '.') . ' ₫';
         NotificationService::notifyFromHook(
             $pdo,
@@ -1041,7 +1077,7 @@ function placeOrder(): void {
             'order',
             "Đặt hàng thành công #{$orderNumber}",
             "Đơn hàng #{$orderNumber} ({$totalFormatted}) đã được SportHub tiếp nhận và đang xử lý.",
-            '/orders',
+            "/orders?order_id={$orderId}",
             'order',
             $orderId
         );
@@ -1090,33 +1126,58 @@ function getOrders(): void {
     
     $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
     $limit = isset($_GET['limit']) ? min(50, max(1, (int)$_GET['limit'])) : 10;
-    $status = trim($_GET['status'] ?? '');
-    
-    $offset = ($page - 1) * $limit;
-    
+    $status = strtolower(trim((string)($_GET['status'] ?? '')));
+    $allowedStatuses = ['pending', 'confirmed', 'processing', 'packing', 'shipping', 'delivered', 'completed', 'cancelled', 'refunded', 'failed'];
+    if ($status !== '' && !in_array($status, $allowedStatuses, true)) {
+        jsonResponse(false, 'Bộ lọc trạng thái đơn hàng không hợp lệ.', null, 400);
+    }
+
     try {
         $db = new Database();
         $pdo = $db->getConnection();
-        
-        $where = "user_id = ?";
+        verifyOrderSessionUser($pdo, $userId);
+
+        $where = "o.user_id = ?";
         $params = [$userId];
-        
-        if (!empty($status)) {
-            $where .= " AND status = ?";
+
+        if ($status !== '') {
+            $where .= " AND o.status = ?";
             $params[] = $status;
         }
-        
+
         // Count total
-        $stmtCount = $pdo->prepare("SELECT COUNT(*) FROM orders WHERE $where");
+        $stmtCount = $pdo->prepare("SELECT COUNT(*) FROM orders o WHERE $where");
         $stmtCount->execute($params);
         $total = (int)$stmtCount->fetchColumn();
-        
-        // Get data
-        $query = "SELECT order_id, order_number, status, payment_status, payment_method, fulfillment_status, 
-                         currency, subtotal_amount, discount_amount, shipping_fee, total_amount, 
-                         created_at 
-                  FROM orders WHERE $where ORDER BY created_at DESC LIMIT ? OFFSET ?";
-        
+        $totalPages = max(1, (int)ceil($total / $limit));
+        $page = min($page, $totalPages);
+        $offset = ($page - 1) * $limit;
+
+        // Get data with latest return/refund request summary so customer sees status right on the collapsed card
+        $query = "SELECT o.order_id, o.order_number, o.order_type, o.status, o.payment_status, o.payment_method, o.fulfillment_status,
+                         o.currency, o.subtotal_amount, o.discount_amount, o.shipping_fee, o.total_amount, o.paid_amount, o.refund_amount,
+                         o.created_at,
+                         (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.order_id) AS item_count,
+                         rr.return_request_id AS latest_return_request_id,
+                         rr.request_type AS latest_return_type,
+                         rr.status AS latest_return_status,
+                         rr.refund_amount AS latest_return_refund_amount,
+                         rr.refund_reference AS latest_return_reference,
+                         rr.admin_note AS latest_return_admin_note,
+                         rr.customer_confirm_status AS latest_return_confirm_status,
+                         rr.processed_at AS latest_return_processed_at
+                  FROM orders o
+                  LEFT JOIN (
+                      SELECT r1.*
+                      FROM return_requests r1
+                      INNER JOIN (
+                          SELECT order_id, MAX(return_request_id) AS max_id
+                          FROM return_requests
+                          GROUP BY order_id
+                      ) r2 ON r2.max_id = r1.return_request_id
+                  ) rr ON rr.order_id = o.order_id AND rr.user_id = o.user_id
+                  WHERE $where ORDER BY o.created_at DESC, o.order_id DESC LIMIT ? OFFSET ?";
+
         $stmt = $pdo->prepare($query);
         foreach ($params as $k => $v) {
             $stmt->bindValue($k + 1, $v);
@@ -1124,21 +1185,22 @@ function getOrders(): void {
         $stmt->bindValue(count($params) + 1, $limit, PDO::PARAM_INT);
         $stmt->bindValue(count($params) + 2, $offset, PDO::PARAM_INT);
         $stmt->execute();
-        
+
         $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        
+
         jsonResponse(true, 'Lấy danh sách đơn hàng thành công', [
             'orders' => $orders,
             'pagination' => [
                 'page'        => $page,
                 'limit'       => $limit,
                 'total'       => $total,
-                'total_pages' => ceil($total / $limit)
+                'total_pages' => $totalPages
             ]
         ]);
-        
+
     } catch (PDOException $e) {
-        jsonResponse(false, 'Lỗi cơ sở dữ liệu: ' . $e->getMessage(), null, 500);
+        error_log('[ZoSan getOrders] ' . $e->getMessage());
+        jsonResponse(false, 'Không thể tải danh sách đơn hàng lúc này.', null, 500);
     }
 }
 
@@ -1160,6 +1222,7 @@ function getOrderDetail(?int $orderId = null): void {
     try {
         $db = new Database();
         $pdo = $db->getConnection();
+        verifyOrderSessionUser($pdo, $userId);
         
         // Lấy thông tin đơn hàng
         $stmtOrder = $pdo->prepare("SELECT * FROM orders WHERE order_id = ? AND user_id = ? LIMIT 1");
@@ -1208,10 +1271,13 @@ function getOrderDetail(?int $orderId = null): void {
             }
 
             $stmtRet = $pdo->prepare("
-                SELECT return_request_id, request_type, reason_code, reason_description, status, refund_amount, admin_note, processed_at, requested_at, requested_at AS created_at
+                SELECT return_request_id, request_type, reason_code, reason_description,
+                       status, refund_amount, refund_channel, bank_name, bank_account_number, bank_account_holder,
+                       refund_reference, gateway_response_code, customer_confirm_status, customer_confirm_note, customer_confirmed_at,
+                       admin_note, processed_at, requested_at, requested_at AS created_at
                 FROM return_requests
                 WHERE order_id = ? AND user_id = ?
-                ORDER BY requested_at DESC
+                ORDER BY requested_at DESC, return_request_id DESC
             ");
             $stmtRet->execute([$resolvedId, $userId]);
             $order['return_requests'] = $stmtRet->fetchAll(PDO::FETCH_ASSOC);
@@ -1222,7 +1288,8 @@ function getOrderDetail(?int $orderId = null): void {
         jsonResponse(true, 'Lấy chi tiết đơn hàng thành công', $order);
         
     } catch (PDOException $e) {
-        jsonResponse(false, 'Lỗi cơ sở dữ liệu: ' . $e->getMessage(), null, 500);
+        error_log('[ZoSan getOrderDetail] ' . $e->getMessage());
+        jsonResponse(false, 'Không thể tải chi tiết đơn hàng lúc này.', null, 500);
     }
 }
 
@@ -1244,6 +1311,7 @@ function cancelOrder(?int $orderId = null): void {
     try {
         $db = new Database();
         $pdo = $db->getConnection();
+        verifyOrderSessionUser($pdo, $userId);
         
         $pdo->beginTransaction();
         $userLock = $pdo->prepare('SELECT user_id FROM users WHERE user_id = ? FOR UPDATE');

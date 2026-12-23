@@ -54,7 +54,7 @@ function Pill({ value }) {
   const { t } = useAdminLocale();
   const statuses = createStatus(t);
   const item = statuses[value] || statuses.inactive;
-  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ${item.className}`}>
+  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ring-1 ring-inset ${item.className}`}>
     <span className="h-1.5 w-1.5 rounded-full bg-current" /> {item.label}
   </span>;
 }
@@ -101,7 +101,7 @@ function Field({ label, hint, required, children }) {
   return <label className="block min-w-0">
     <span className="mb-1.5 block text-xs font-bold text-slate-700">{label}{required && <span className="ml-1 text-red-500">*</span>}</span>
     {children}
-    {hint && <span className="mt-1 block text-[11px] leading-5 text-slate-500">{hint}</span>}
+    {hint && <span className="mt-1 block text-xs leading-5 text-slate-500">{hint}</span>}
   </label>;
 }
 
@@ -418,7 +418,7 @@ export default function AdminCoupons() {
       </div>
       <div className="w-full overflow-x-auto">
         <table className="w-full min-w-[910px] border-collapse text-left text-sm">
-          <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500"><tr>
+          <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-500"><tr>
             <th className="px-5 py-4">{t("Mã & chương trình", "Code & campaign")}</th><th className="px-4 py-4">{t("Mức ưu đãi", "Discount value")}</th><th className="px-4 py-4">{t("Lượt dùng", "Uses")}</th><th className="px-4 py-4">{t("Thời gian", "Time")}</th><th className="px-4 py-4">{t("Trạng thái", "Status")}</th><th className="px-5 py-4 text-right">{t("Thao tác", "Actions")}</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100">
@@ -435,7 +435,7 @@ export default function AdminCoupons() {
                   </div>
                 </td>
                 <td className="px-4 py-4"><div className="whitespace-nowrap font-extrabold text-slate-900">{coupon.discount_type === "percentage" ? `${formatPercent(coupon.discount_value, locale)}%` : formatMoney(coupon.discount_value, locale)}</div>
-                  <p className="mt-0.5 text-[11px] text-slate-500">{coupon.discount_type === "percentage" && coupon.maximum_discount !== null ? t("Tối đa {amount}", "Up to {amount}", { amount: formatMoney(coupon.maximum_discount, locale) }) : coupon.minimum_order_amount !== null ? t("Từ {amount}", "From {amount}", { amount: formatMoney(coupon.minimum_order_amount, locale) }) : t("Không có mức tối thiểu", "No minimum amount")}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">{coupon.discount_type === "percentage" && coupon.maximum_discount !== null ? t("Tối đa {amount}", "Up to {amount}", { amount: formatMoney(coupon.maximum_discount, locale) }) : coupon.minimum_order_amount !== null ? t("Từ {amount}", "From {amount}", { amount: formatMoney(coupon.minimum_order_amount, locale) }) : t("Không có mức tối thiểu", "No minimum amount")}</p>
                 </td>
                 <td className="px-4 py-4"><span className="text-xs font-bold tabular-nums text-slate-700">{formatNumber(coupon.used_count, locale)} / {hasLimit ? formatNumber(coupon.usage_limit, locale) : "∞"}</span>
                   <div className="mt-2 h-1.5 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500" style={{ width: `${percent}%` }}/></div>

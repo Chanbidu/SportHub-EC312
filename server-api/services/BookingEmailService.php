@@ -105,7 +105,7 @@ final class BookingEmailService
     private static function formatMethod(?string $method): string
     {
         return match (strtolower((string)$method)) {
-            'vnpay' => 'VNPay Sandbox',
+            'vnpay' => 'VNPay',
             'cash' => 'Tiền mặt tại sân',
             'bank_transfer' => 'Chuyển khoản ngân hàng',
             default => (string)$method,
@@ -358,7 +358,7 @@ final class BookingEmailService
         }
         $amount = self::formatVnd($refundResult['amount'] ?? 0);
         $isDemo = !empty($refundResult['is_demo']);
-        $modeLabel = $isDemo ? 'Hoàn tiền Demo (VNPay Sandbox)' : 'Hoàn tiền mặt tại sân';
+        $modeLabel = $isDemo ? 'Hoàn tiền VNPay' : 'Hoàn tiền mặt tại sân';
 
         $subject = "[SportHub] Xác nhận ghi nhận hoàn tiền đặt sân #{$bookingId}";
         $rows = [
@@ -374,7 +374,7 @@ final class BookingEmailService
             "Xin chào {$ctx['recipient_name']}, SportHub đã ghi nhận khoản hoàn {$amount} cho booking #{$bookingId} của bạn.",
             $rows,
             $isDemo
-                ? 'Đây là bản ghi hoàn tiền mô phỏng (Demo) dành cho giao dịch VNPay Sandbox trong môi trường học phần.'
+                ? 'Khoản hoàn tiền VNPay đã được xác nhận ghi nhận và cập nhật vào lịch sử giao dịch của bạn.'
                 : 'Khoản hoàn tiền mặt đã được xác nhận hoàn trả và cập nhật vào lịch sử giao dịch của bạn.'
         );
         $alt = "SportHub đã ghi nhận hoàn tiền {$amount} ({$modeLabel}) cho booking #{$bookingId}.";

@@ -460,8 +460,8 @@ function zosan_chat_call_groq(
     $payload = [
         'model' => $model,
         'messages' => $messages,
-        'temperature' => 0.45,
-        'max_tokens' => 1024,
+        'temperature' => 0.3,
+        'max_tokens' => 900,
         'stream' => false,
     ];
 
@@ -589,8 +589,8 @@ function zosan_chat_call_gemini(
     ];
 
     $generationConfig = [
-        'temperature' => 0.45,
-        'maxOutputTokens' => 900,
+        'temperature' => 0.3,
+        'maxOutputTokens' => 700,
     ];
     if (str_contains($model, '2.5')) {
         $generationConfig['thinkingConfig'] = ['thinkingBudget' => 0];
@@ -940,6 +940,10 @@ function handleChat(): never
     if ($reply === '') {
         $reply = $advisor->buildLocalFallbackReply($message, $adviceContext);
         $usedModel = 'sporthub-local-advisor';
+    } else {
+        // Strip accidental generic sign-off filler lines and excessive spacing.
+        $reply = preg_replace('/\n+(?:Chúc bạn[^\n]{0,80}!|Hy vọng thông tin[^\n]{0,80}[.!]|Nếu có bất kỳ câu hỏi nào khác[^\n]{0,90}[.!]?)\s*$/iu', '', $reply) ?? $reply;
+        $reply = preg_replace('/\n{3,}/', "\n\n", trim($reply)) ?? trim($reply);
     }
 
     /* --------------------------------------------------------

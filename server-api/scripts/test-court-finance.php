@@ -118,7 +118,7 @@ try {
     $review=BookingFinance::detail($pdo,13);
     financeSame(true,$review['eligibility']['eligible'],'Unusable late verified payment allows full refund review');
     financeSame(200000,$review['eligibility']['amount'],'Late verified payment is fully refundable');
-    financeSame('demo',$review['actions']['refund_mode'],'Late VNPay refund remains Demo');
+    financeSame('vnpay',$review['actions']['refund_mode'],'Late VNPay refund defaults to real VNPay channel');
 
     $controller=(new ReflectionClass(AdminBookingController::class))->newInstanceWithoutConstructor();
     (new ReflectionProperty(AdminBookingController::class,'tz'))->setValue($controller,new DateTimeZone('Asia/Ho_Chi_Minh'));

@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, MessageSquarePlus, RefreshCw, ShieldCheck, Star } from "lucide-react";
+import { useLanguage } from "../../../i18n";
 import "./product-phase3.css";
 
-function formatDate(val) {
+function formatDate(val, locale = "vi-VN") {
   if (!val) return "";
   const d = new Date(String(val).replace(" ", "T"));
   if (Number.isNaN(d.getTime())) return String(val);
-  return d.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return d.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 export default function ProductReviewsSection({ productSlug }) {
+  const { locale, tr } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [summary, setSummary] = useState({
     average_rating: 0,
@@ -23,7 +25,7 @@ export default function ProductReviewsSection({ productSlug }) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState({ type: "", text: "" });
+  const [feedback, setFeedback] = useState({ type: "", code: "", text: "" });
 
   const loadReviews = useCallback(async () => {
     if (!productSlug) return;
@@ -51,9 +53,9 @@ export default function ProductReviewsSection({ productSlug }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setFeedback({ type: "", text: "" });
+    setFeedback({ type: "", code: "", text: "" });
     if (content.trim().length < 5) {
-      setFeedback({ type: "error", text: "Vui lòng nhập nhận xét tối thiểu 5 ký tự." });
+      setFeedback({ type: "error", code: "min_length", text: "" });
       return;
     }
 
@@ -77,41 +79,53 @@ export default function ProductReviewsSection({ productSlug }) {
       );
       const payload = await res.json().catch(() => null);
       if (res.status === 401) {
-        setFeedback({
-          type: "error",
-          text: "Vui lòng đăng nhập tài khoản SportHub để gửi đánh giá sản phẩm.",
-        });
+        setFeedback({ type: "error", code: "auth_required", text: "" });
         return;
       }
       if (!res.ok || payload?.success === false) {
         setFeedback({
           type: "error",
-          text: payload?.message || "Không thể gửi đánh giá lúc này.",
+          code: payload?.message ? "" : "submit_failed",
+          text: payload?.message || "",
         });
         return;
       }
       setTitle("");
       setContent("");
       setRating(5);
-      setFeedback({ type: "success", text: "Cảm ơn bạn đã gửi đánh giá thực tế!" });
+      setFeedback({ type: "success", code: "success", text: "" });
       loadReviews();
     } catch {
-      setFeedback({ type: "error", text: "Lỗi kết nối máy chủ khi gửi đánh giá." });
+      setFeedback({ type: "error", code: "network_error", text: "" });
     } finally {
       setSubmitting(false);
     }
   };
 
+  const feedbackText =
+    feedback.text ||
+    (feedback.code === "min_length"
+      ? tr("Vui lòng nhập nhận xét tối thiểu 5 ký tự.", "Please enter a review of at least 5 characters.")
+      : feedback.code === "auth_required"
+        ? tr(
+            "Vui lòng đăng nhập tài khoản SportHub để gửi đánh giá sản phẩm.",
+            "Please sign in to your SportHub account to submit a product review.",
+          )
+        : feedback.code === "submit_failed"
+          ? tr("Không thể gửi đánh giá lúc này.", "Unable to submit your review right now.")
+          : feedback.code === "success"
+            ? tr("Cảm ơn bạn đã gửi đánh giá thực tế!", "Thank you for sharing your review!")
+            : feedback.code === "network_error"
+              ? tr("Lỗi kết nối máy chủ khi gửi đánh giá.", "Server connection error while submitting your review.")
+              : "");
+
   const total = Number(summary.total_reviews || 0);
   const avg = Number(summary.average_rating || 0);
 
   return (
-    <section className="zosan-reviews-section" aria-label="Đánh giá sản phẩm">
+    <section className="zosan-reviews-section" aria-label={tr("Đánh giá sản phẩm", "Product reviews")}>
       <div className="zosan-reviews-header">
-        <div>
-          <span className="zosan-p3-eyebrow">ĐÁNH GIÁ TỪ KHÁCH HÀNG</span>
-          <h2>Nhận xét &amp; Trải nghiệm thực tế ({total})</h2>
-        </div>
+        <h2>{tr("Đánh giá sản phẩm ({total})", "Product reviews ({total})", { total })}</h2>
       </div>
 
       <div className="zosan-reviews-grid">
@@ -130,7 +144,11 @@ export default function ProductReviewsSection({ productSlug }) {
               />
             ))}
           </div>
-          <p>{total > 0 ? `Dựa trên ${total} đánh giá đã duyệt` : "Hãy là người đầu tiên đánh giá sản phẩm này"}</p>
+          <p>
+            {total > 0
+              ? tr("Dựa trên {total} đánh giá đã duyệt", "Based on {total} verified reviews", { total })
+              : tr("Hãy là người đầu tiên đánh giá sản phẩm này", "Be the first to review this product")}
+          </p>
 
           <div className="zosan-reviews-bars">
             {[5, 4, 3, 2, 1].map((star) => {
@@ -152,11 +170,11 @@ export default function ProductReviewsSection({ productSlug }) {
         {/* Review Form */}
         <form className="zosan-review-form" onSubmit={handleSubmit}>
           <h3>
-            <MessageSquarePlus size={17} /> Viết đánh giá của bạn
+            <MessageSquarePlus size={17} /> {tr("Viết đánh giá của bạn", "Write your review")}
           </h3>
 
           <div className="zosan-review-star-picker">
-            <span>Chọn số sao:</span>
+            <span>{tr("Chọn số sao:", "Select rating:")}</span>
             <div className="zosan-review-star-btns">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
@@ -164,7 +182,7 @@ export default function ProductReviewsSection({ productSlug }) {
                   type="button"
                   className={n <= rating ? "is-filled" : ""}
                   onClick={() => setRating(n)}
-                  aria-label={`${n} sao`}
+                  aria-label={tr("{n} sao", n === 1 ? "{n} star" : "{n} stars", { n })}
                 >
                   <Star size={20} fill={n <= rating ? "currentColor" : "none"} />
                 </button>
@@ -174,28 +192,34 @@ export default function ProductReviewsSection({ productSlug }) {
 
           <input
             type="text"
-            placeholder="Tiêu đề ngắn gọn (VD: Vợt đánh rất đầm tay, đan cước chuẩn)"
+            placeholder={tr(
+              "Tiêu đề ngắn gọn (VD: Đúng mô tả, mang êm chân, giao hàng nhanh)",
+              "Short title (e.g., As described, comfortable fit, fast delivery)",
+            )}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={160}
           />
           <textarea
             rows={3}
-            placeholder="Chia sẻ cảm nhận thực tế về chất lượng, độ bền, dịch vụ giao hàng / đan vợt..."
+            placeholder={tr(
+              "Chia sẻ cảm nhận thực tế về chất lượng sản phẩm, kích cỡ và dịch vụ giao hàng...",
+              "Share your real experience with product quality, sizing, and delivery...",
+            )}
             value={content}
             onChange={(e) => setContent(e.target.value)}
           />
 
-          {feedback.text && (
+          {feedbackText && (
             <div className={`zosan-review-msg is-${feedback.type}`}>
               {feedback.type === "success" && <CheckCircle2 size={15} />}
-              <span>{feedback.text}</span>
+              <span>{feedbackText}</span>
             </div>
           )}
 
           <button type="submit" className="zosan-review-submit" disabled={submitting}>
             {submitting ? <RefreshCw size={15} className="zosan-p3-spin" /> : null}
-            {submitting ? "Đang gửi..." : "Gửi đánh giá"}
+            {submitting ? tr("Đang gửi...", "Submitting...") : tr("Gửi đánh giá", "Submit review")}
           </button>
         </form>
       </div>
@@ -203,24 +227,27 @@ export default function ProductReviewsSection({ productSlug }) {
       {/* Reviews List */}
       <div className="zosan-reviews-list">
         {loading ? (
-          <div className="zosan-reviews-empty">Đang tải đánh giá...</div>
+          <div className="zosan-reviews-empty">{tr("Đang tải đánh giá...", "Loading reviews...")}</div>
         ) : reviews.length === 0 ? (
           <div className="zosan-reviews-empty">
-            Chưa có nhận xét nào. Hãy chia sẻ trải nghiệm sử dụng của bạn ở khung phía trên!
+            {tr(
+              "Chưa có nhận xét nào. Hãy chia sẻ trải nghiệm sử dụng của bạn ở khung phía trên!",
+              "No reviews yet. Share your experience using the form above!",
+            )}
           </div>
         ) : (
           reviews.map((rev) => (
             <article key={rev.review_id} className="zosan-review-card">
               <div className="zosan-review-card-top">
                 <div>
-                  <strong>{rev.author_name || "Khách hàng ZoSan"}</strong>
+                  <strong>{rev.author_name || tr("Khách hàng ZoSan", "ZoSan Customer")}</strong>
                   {Boolean(rev.is_verified_purchase) && (
                     <span className="zosan-verified-buyer">
-                      <ShieldCheck size={12} /> Đã mua hàng tại ZoSan
+                      <ShieldCheck size={12} /> {tr("Đã mua hàng tại ZoSan", "Verified ZoSan Purchase")}
                     </span>
                   )}
                 </div>
-                <time>{formatDate(rev.created_at)}</time>
+                <time>{formatDate(rev.created_at, locale)}</time>
               </div>
               <div className="zosan-review-card-stars">
                 {[1, 2, 3, 4, 5].map((n) => (

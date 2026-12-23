@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
+import { useLanguage } from "../../i18n";
 import { getAdminSelectPosition } from "../../layout/admin-select-position.js";
 import "./court-select.css";
 
@@ -25,8 +26,9 @@ const normalizedText = (text) => String(text).normalize("NFD").replace(/[\u0300-
 
 /** A court-themed single select: native form value, keyboard navigation and an unclipped popup. */
 export default function CourtSelect({ children, value, defaultValue, onChange, name, id, disabled = false,
-  required = false, searchable = false, placeholder = "Chọn một mục", className = "", "aria-label": ariaLabel,
+  required = false, searchable = false, placeholder, className = "", "aria-label": ariaLabel,
   "aria-labelledby": labelledBy, ...rest }) {
+  const { tr } = useLanguage();
   const options = useMemo(() => optionsOf(children), [children]);
   const [internalValue, setInternalValue] = useState(() => String(defaultValue ?? options[0]?.value ?? ""));
   const [open, setOpen] = useState(false);
@@ -46,7 +48,8 @@ export default function CourtSelect({ children, value, defaultValue, onChange, n
   const selected = options.find((option) => option.value === selectedValue);
   const visible = useMemo(() => options.filter((option) => !search
     || normalizedText(`${option.label} ${option.group}`).includes(normalizedText(search))), [options, search]);
-  const label = ariaLabel || "Lựa chọn";
+  const label = ariaLabel || tr("Lựa chọn", "Options");
+  const resolvedPlaceholder = placeholder ?? tr("Chọn một mục", "Select an option");
 
   const position = useCallback(() => {
     if (!triggerRef.current || !menuRef.current) return;
@@ -177,7 +180,7 @@ export default function CourtSelect({ children, value, defaultValue, onChange, n
       aria-activedescendant={open && !searchable && active >= 0 ? `${listId}-${active}` : undefined}
       aria-required={!searchable && required || undefined} aria-invalid={invalid || undefined}
       className={`court-select-trigger ${className}`} onClick={() => open ? close() : openMenu()} onKeyDown={keyboard}>
-      <span className={!selected || selected.value === "" ? "court-select-placeholder" : undefined}>{selected?.label || placeholder}</span>
+      <span className={!selected || selected.value === "" ? "court-select-placeholder" : undefined}>{selected?.label || resolvedPlaceholder}</span>
       <ChevronDown size={16} aria-hidden="true" className={open ? "is-open" : ""} />
     </button>
     <select ref={nativeRef} className="court-select-native" tabIndex={-1} aria-hidden="true" name={name}
@@ -190,8 +193,8 @@ export default function CourtSelect({ children, value, defaultValue, onChange, n
     {open && createPortal(<div ref={menuRef} id={searchable ? `${listId}-dialog` : undefined} className="court-select-popup" style={coords}
       role={searchable ? "dialog" : undefined} aria-label={searchable ? label : undefined}>
       {searchable && <div className="court-select-search"><Search size={15} aria-hidden="true" /><input ref={inputRef}
-        role="combobox" aria-label={`Tìm trong ${label.toLocaleLowerCase()}`} aria-required={required || undefined} aria-autocomplete="list" aria-expanded="true" aria-controls={listId}
-        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined} placeholder="Tìm nhanh..." value={search}
+        role="combobox" aria-label={tr("Tìm trong {label}", "Search in {label}", { label: label.toLocaleLowerCase() })} aria-required={required || undefined} aria-autocomplete="list" aria-expanded="true" aria-controls={listId}
+        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined} placeholder={tr("Tìm nhanh...", "Quick search...")} value={search}
         onChange={(event) => {
           const query = event.target.value;
           const matches = options.filter((option) => !query || normalizedText(`${option.label} ${option.group}`).includes(normalizedText(query)));
@@ -207,7 +210,7 @@ export default function CourtSelect({ children, value, defaultValue, onChange, n
             onMouseEnter={() => { if (!option.disabled) setActive(index); }} onClick={() => choose(option)}>
             <span>{option.label}</span>{option.value === selectedValue && <Check size={15} aria-hidden="true" />}
           </button>
-        </React.Fragment>) : <p className="court-select-empty">Không có lựa chọn phù hợp.</p>}
+        </React.Fragment>) : <p className="court-select-empty">{tr("Không có lựa chọn phù hợp.", "No matching options.")}</p>}
       </div>
     </div>, document.body)}
   </>;

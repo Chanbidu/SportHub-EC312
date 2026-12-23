@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p,
+  figcaption,
+  blockquote {
+    text-wrap: pretty;
+  }
+}
+
 html,
 body {
   background-color: var(--theme-bg, #ffffff);

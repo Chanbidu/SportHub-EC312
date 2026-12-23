@@ -10,10 +10,12 @@ import {
   Sparkles,
   Store,
 } from "lucide-react";
+import { useLanguage } from "../../../i18n";
 import "./conversion-suite.css";
 
-function formatMoney(v) {
-  return `${new Intl.NumberFormat("vi-VN").format(Math.round(Number(v || 0)))}đ`;
+function formatMoney(v, locale = "vi-VN", isEn = false) {
+  const formatted = new Intl.NumberFormat(locale).format(Math.round(Number(v || 0)));
+  return isEn ? `${formatted} VND` : `${formatted}đ`;
 }
 
 function getThumb(p) {
@@ -26,6 +28,7 @@ function getThumb(p) {
 }
 
 export default function ProductConversionSuite({ product, currentPrice = 0, inStock = true }) {
+  const { isEn, locale, tr } = useLanguage();
   const [bundleItems, setBundleItems] = useState([]);
   const [selectedSlugs, setSelectedSlugs] = useState([]);
   const [partnerStores, setPartnerStores] = useState([]);
@@ -98,24 +101,31 @@ export default function ProductConversionSuite({ product, currentPrice = 0, inSt
 
   return (
     <div className="zosan-conv-suite">
-      {/* 1. PHỤ KIỆN ĐỀ XUẤT MUA KÈM */}
+      {/* 1. Recommended Add-on Accessories */}
       {bundleItems.length > 0 && (
         <section className="zosan-cs-card">
           <div className="zosan-cs-section-head">
             <div>
               <span className="zosan-p3-eyebrow">
                 <Gift size={12} style={{ verticalAlign: "middle", marginRight: 4 }} />
-                PHỤ KIỆN ĐỀ XUẤT CÙNG BỘ MÔN
+                {tr("PHỤ KIỆN ĐỀ XUẤT CÙNG BỘ MÔN", "RECOMMENDED SPORT ACCESSORIES")}
               </span>
-              <h3>Phụ kiện thường mua kèm sản phẩm này</h3>
+              <h3>{tr("Phụ kiện thường mua kèm sản phẩm này", "Frequently bought together")}</h3>
             </div>
             {bundleSummary.count > 0 && (
               <div className="zosan-cs-bundle-total">
                 <span>
-                  Ước tính ({bundleSummary.count + 1} món):{" "}
-                  <strong>{formatMoney(bundleSummary.total)}</strong>
+                  {tr("Ước tính ({count} món):", "Estimated ({count} items):", {
+                    count: bundleSummary.count + 1,
+                  })}{" "}
+                  <strong>{formatMoney(bundleSummary.total, locale, isEn)}</strong>
                 </span>
-                <small>Áp dụng mã giảm giá thêm tại bước thanh toán</small>
+                <small>
+                  {tr(
+                    "Áp dụng mã giảm giá thêm tại bước thanh toán",
+                    "Apply extra promo codes at checkout",
+                  )}
+                </small>
               </div>
             )}
           </div>
@@ -145,7 +155,7 @@ export default function ProductConversionSuite({ product, currentPrice = 0, inSt
                   <div className="zosan-cs-bundle-info">
                     <Link to={`/products/${slug}`}>{item.product_name}</Link>
                     <div className="zosan-cs-bundle-prices">
-                      <strong>{formatMoney(orig)}</strong>
+                      <strong>{formatMoney(orig, locale, isEn)}</strong>
                     </div>
                   </div>
                 </div>
@@ -155,21 +165,25 @@ export default function ProductConversionSuite({ product, currentPrice = 0, inSt
         </section>
       )}
 
-      {/* 2. BẢNG TÍNH TRẢ GÓP 0% (Cho sản phẩm >= 3.000.000đ) + TỔNG HỢP ĐIỂM BÁN O2O */}
+      {/* 2. 0% Installment Calculator (>= 3,000,000 VND) + O2O Partner Stores */}
       <div className={`zosan-cs-two-col ${price >= 3000000 ? "has-two" : ""}`}>
         {price >= 3000000 && (
           <section className="zosan-cs-card">
             <div className="zosan-cs-head-inline" style={{ marginBottom: 14 }}>
               <Calculator size={18} />
               <div>
-                <span className="zosan-p3-eyebrow">HỖ TRỢ TÀI CHÍNH LINH HOẠT</span>
-                <h3 style={{ margin: 0, fontSize: 17 }}>Bảng tính Trả góp 0% Lãi suất</h3>
+                <span className="zosan-p3-eyebrow">
+                  {tr("HỖ TRỢ TÀI CHÍNH LINH HOẠT", "FLEXIBLE FINANCING")}
+                </span>
+                <h3 style={{ margin: 0, fontSize: 17 }}>
+                  {tr("Bảng tính Trả góp 0% Lãi suất", "0% Interest Installment Calculator")}
+                </h3>
               </div>
             </div>
 
             <div className="zosan-cs-inst-controls">
               <div>
-                <label>Trả trước:</label>
+                <label>{tr("Trả trước:", "Down payment:")}</label>
                 <div className="zosan-cs-pill-group">
                   {[0, 20, 30].map((p) => (
                     <button
@@ -184,7 +198,7 @@ export default function ProductConversionSuite({ product, currentPrice = 0, inSt
                 </div>
               </div>
               <div>
-                <label>Kỳ hạn:</label>
+                <label>{tr("Kỳ hạn:", "Term:")}</label>
                 <div className="zosan-cs-pill-group">
                   {[3, 6, 9, 12].map((m) => (
                     <button
@@ -193,7 +207,7 @@ export default function ProductConversionSuite({ product, currentPrice = 0, inSt
                       className={months === m ? "is-active" : ""}
                       onClick={() => setMonths(m)}
                     >
-                      {m} tháng
+                      {tr("{m} tháng", "{m} mos", { m })}
                     </button>
                   ))}
                 </div>
@@ -202,28 +216,39 @@ export default function ProductConversionSuite({ product, currentPrice = 0, inSt
 
             <div className="zosan-cs-inst-result">
               <div>
-                <span>Trả trước ({downPct}%)</span>
-                <strong>{formatMoney(installment.downAmount)}</strong>
+                <span>{tr("Trả trước ({pct}%)", "Down payment ({pct}%)", { pct: downPct })}</span>
+                <strong>{formatMoney(installment.downAmount, locale, isEn)}</strong>
               </div>
               <div>
-                <span>Góp mỗi tháng ({months} kỳ)</span>
-                <strong className="is-highlight">{formatMoney(installment.perMonth)}/tháng</strong>
+                <span>
+                  {tr("Góp mỗi tháng ({m} kỳ)", "Monthly payment ({m} mos)", { m: months })}
+                </span>
+                <strong className="is-highlight">
+                  {formatMoney(installment.perMonth, locale, isEn)}
+                  {tr("/tháng", "/mo")}
+                </strong>
               </div>
               <div>
-                <span>Lãi suất áp dụng</span>
-                <strong className="is-free">0% (Thẻ tín dụng / VNPAY)</strong>
+                <span>{tr("Lãi suất áp dụng", "Interest rate")}</span>
+                <strong className="is-free">
+                  {tr("0% (Thẻ tín dụng / VNPAY)", "0% (Credit Card / VNPAY)")}
+                </strong>
               </div>
             </div>
           </section>
         )}
 
-        {/* 3. TỔNG HỢP ĐIỂM BÁN & ĐỐI TÁC THỂ THAO O2O */}
+        {/* 3. O2O Court Hubs & Partner Stores */}
         <section className="zosan-cs-card">
           <div className="zosan-cs-head-inline" style={{ marginBottom: 14 }}>
             <Building2 size={18} />
             <div>
-              <span className="zosan-p3-eyebrow">TỔNG HỢP NGUỒN HÀNG &amp; ĐIỂM BÁN O2O</span>
-              <h3 style={{ margin: 0, fontSize: 17 }}>Hệ thống Cụm sân &amp; Đối tác đang có hàng</h3>
+              <span className="zosan-p3-eyebrow">
+                {tr("TỔNG HỢP NGUỒN HÀNG & ĐIỂM BÁN O2O", "O2O STOCK & PICKUP LOCATIONS")}
+              </span>
+              <h3 style={{ margin: 0, fontSize: 17 }}>
+                {tr("Hệ thống Cụm sân & Đối tác đang có hàng", "Available at Court Hubs & Partner Stores")}
+              </h3>
             </div>
           </div>
 
@@ -231,9 +256,30 @@ export default function ProductConversionSuite({ product, currentPrice = 0, inSt
             {(partnerStores.length > 0
               ? partnerStores
               : [
-                  { location_id: 1, location_name: "SportHub Flagship & Cụm sân Quận 1", address: "128 Nguyễn Trãi, Q.1, TP.HCM" },
-                  { location_id: 2, location_name: "SportHub Store & Cụm sân Thủ Đức", address: "45 Võ Văn Ngân, TP. Thủ Đức" },
-                  { location_id: 3, location_name: "SportHub Store & Cụm sân Cầu Giấy", address: "88 Xuân Thủy, Cầu Giấy, Hà Nội" },
+                  {
+                    location_id: 1,
+                    location_name: tr(
+                      "SportHub Flagship & Cụm sân Quận 1",
+                      "SportHub Flagship & District 1 Court Hub",
+                    ),
+                    address: tr("128 Nguyễn Trãi, Q.1, TP.HCM", "128 Nguyen Trai, Dist. 1, HCMC"),
+                  },
+                  {
+                    location_id: 2,
+                    location_name: tr(
+                      "SportHub Store & Cụm sân Thủ Đức",
+                      "SportHub Store & Thu Duc Court Hub",
+                    ),
+                    address: tr("45 Võ Văn Ngân, TP. Thủ Đức", "45 Vo Van Ngan, Thu Duc City"),
+                  },
+                  {
+                    location_id: 3,
+                    location_name: tr(
+                      "SportHub Store & Cụm sân Cầu Giấy",
+                      "SportHub Store & Cau Giay Court Hub",
+                    ),
+                    address: tr("88 Xuân Thủy, Cầu Giấy, Hà Nội", "88 Xuan Thuy, Cau Giay, Hanoi"),
+                  },
                 ]
             ).map((st, idx) => (
               <div key={st.location_id || idx} className="zosan-cs-store-row">
@@ -247,10 +293,12 @@ export default function ProductConversionSuite({ product, currentPrice = 0, inSt
                   </div>
                 </div>
                 <div className="zosan-cs-store-right">
-                  <strong>{formatMoney(price)}</strong>
+                  <strong>{formatMoney(price, locale, isEn)}</strong>
                   <span style={!inStock ? { color: "#f59e0b" } : undefined}>
                     <Sparkles size={11} />{" "}
-                    {inStock ? "Sẵn hàng • Nhận 2H" : "Tạm hết hàng • Liên hệ giữ hàng"}
+                    {inStock
+                      ? tr("Sẵn hàng • Nhận 2H", "In stock • 2H Pickup")
+                      : tr("Tạm hết hàng • Liên hệ giữ hàng", "Temporarily out of stock • Contact to reserve")}
                   </span>
                 </div>
               </div>

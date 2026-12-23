@@ -272,6 +272,7 @@ export default function Home() {
       ctx.revert();
       if (rafCb) gsap.ticker.remove(rafCb);
       if (lenis) {
+        lenis.stop();
         lenis.destroy();
         lenisRef.current = null;
       }

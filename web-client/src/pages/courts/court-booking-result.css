@@ -3,7 +3,7 @@
 .court-result-back:hover { color: #087b56; }
 .court-result-card { width: min(100%,650px); margin: 0 auto 20px; padding: 36px; text-align: center; border-top-width: 4px; }
 .court-result-icon { display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 20px; border: 1px solid #c7e9d8; border-radius: 24px; color: #087b56; background: #eefaf4; }
-.court-result-eyebrow { display: inline-block; color: var(--theme-muted,#65788c); font-size: 10px; font-weight: 750; letter-spacing: .12em; }
+.court-result-eyebrow { display: inline-block; color: var(--theme-muted,#65788c); font-size: 12px; font-weight: 750; letter-spacing: .12em; }
 .court-result-card h1 { max-width: 500px; margin: 13px auto 12px; color: var(--theme-text,#14243a); font-size: clamp(23px,3.2vw,32px); line-height: 1.25; letter-spacing: -.035em; }
 .court-result-description { max-width: 500px; margin: 0 auto; color: var(--theme-muted,#65788c); font-size: 13px; line-height: 1.8; }
 .court-result-details { margin: 25px 0 0; padding: 7px 17px; border: 1px solid var(--theme-border,#e2e9ef); border-radius: 12px; background: var(--theme-surface-soft,#f7fafb); text-align: left; }
@@ -17,7 +17,7 @@
 .court-result-secondary { background: var(--theme-surface,#fff); color: var(--theme-text,#14243a); }
 .court-result-actions > *:hover { filter: brightness(.95); }
 .court-result-actions > *:focus-visible { outline: 3px solid rgba(16,166,115,.3); outline-offset: 3px; }
-.court-result-assurance { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 22px 0 0; color: var(--theme-muted,#65788c); font-size: 10px; line-height: 1.6; }
+.court-result-assurance { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 22px 0 0; color: var(--theme-muted,#65788c); font-size: 12.5px; line-height: 1.6; }
 .court-result-card:is(.is-loading,.is-pending,.is-review) .court-result-icon { color: #966515; border-color: #edddbb; background: #fff8e9; }
 .court-result-card:is(.is-error,.is-failed) .court-result-icon { color: #bc4754; border-color: #ebcad0; background: #fff1f3; }
 .court-result-card:is(.is-error,.is-failed) { border-top-color: #bc4754; }

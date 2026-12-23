@@ -162,7 +162,7 @@ function ProductForm({ product, metadata, onCancel, onSaved }) {
       </div>
       {editing && (product.variants || []).length > 1 && <p className="rounded-lg bg-blue-50 p-3 text-xs text-blue-800">{t("Sản phẩm có nhiều biến thể. Giá từng biến thể được quản lý tại nút “Biến thể”; đổi giá niêm yết không tự ghi đè giá các biến thể.", "This product has multiple variants. Manage variant prices using the “Variants” button. Changing the list price does not overwrite variant prices.")}</p>}
       <label className="block text-sm font-medium text-slate-700">{t("URL ảnh đại diện (https://... hoặc /uploads/...)", "Cover image URL (https://... or /uploads/...)")}
-        <input className={`${inputClass} mt-1`} value={form.image_url} onChange={(e) => change('image_url', e.target.value)} maxLength={500} placeholder="/uploads/products/ten-san-pham/1.webp" />
+        <input className={`${inputClass} mt-1`} value={form.image_url} onChange={(e) => change('image_url', e.target.value)} maxLength={500} placeholder={t("/uploads/products/ten-san-pham/1.webp", "/uploads/products/product-name/1.webp")} />
       </label>
       <label className="block text-sm font-medium text-slate-700">{t("Mô tả ngắn", "Short description")}
         <input className={`${inputClass} mt-1`} maxLength={500} value={form.short_description} onChange={(e) => change('short_description', e.target.value)} />
@@ -187,7 +187,9 @@ function StockForm({ product, metadata, onCancel, onSaved }) {
   const [variant, setVariant] = useState(String(variants[0]?.variant_id || ''));
   const [location, setLocation] = useState(String(locations[0]?.location_id || ''));
   const [quantity, setQuantity] = useState('');
-  const [reason, setReason] = useState('Kiểm kê/điều chỉnh thủ công');
+  const defaultReason = t('Kiểm kê/điều chỉnh thủ công', 'Inventory count / manual adjustment');
+  const [reason, setReason] = useState(null);
+  const reasonValue = reason ?? defaultReason;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const row = (product.inventories || []).find((i) => String(i.variant_id) === variant && String(i.location_id) === location);
@@ -198,7 +200,7 @@ function StockForm({ product, metadata, onCancel, onSaved }) {
     setBusy(true); setError('');
     try {
       await api(`/admin/products/${product.product.product_id}/stock`, {
-        method: 'POST', body: JSON.stringify({ variant_id: Number(variant), location_id: Number(location), quantity: Number(quantity), expected_quantity: Number(row?.quantity ?? 0), expected_reserved_quantity: Number(row?.reserved_quantity ?? 0), reason }),
+        method: 'POST', body: JSON.stringify({ variant_id: Number(variant), location_id: Number(location), quantity: Number(quantity), expected_quantity: Number(row?.quantity ?? 0), expected_reserved_quantity: Number(row?.reserved_quantity ?? 0), reason: reasonValue }),
       });
       onSaved(uiMessage("Đã điều chỉnh tồn kho và ghi nhật ký.", "Inventory adjusted and logged."));
     } catch (err) { setError(err.uiMessage || err.message); } finally { setBusy(false); }
@@ -207,7 +209,7 @@ function StockForm({ product, metadata, onCancel, onSaved }) {
     <form className="space-y-4" onSubmit={save}>
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">{t(error)}</p>}
       <p className="text-sm text-slate-500">{t("Nhập tổng tồn vật lý mới tại đúng kho. Không được giảm dưới số lượng đã giữ.", "Enter the new physical stock total for the selected warehouse. It cannot be lower than the reserved quantity.")}</p>
-      <label className="block text-sm font-medium">{t("Biến thể", "Variants")}
+      <label className="block text-sm font-medium">{t("Biến thể", "Variant")}
         <AdminSelect aria-label={t('Biến thể', 'Variant')} className={`${inputClass} mt-1`} value={variant} onChange={(e) => setVariant(e.target.value)}>
           {variants.map((v) => <option data-admin-translate="off" key={v.variant_id} value={v.variant_id}>{v.sku} — {v.variant_name || t("Mặc định", "Default")}</option>)}
         </AdminSelect>
@@ -222,7 +224,7 @@ function StockForm({ product, metadata, onCancel, onSaved }) {
         <input className={`${inputClass} mt-1`} type="number" min={Number(row?.reserved_quantity || 0)} step="1" required value={quantity} onChange={(e) => setQuantity(e.target.value)} />
       </label>
       <label className="block text-sm font-medium">{t("Lý do điều chỉnh", "Adjustment reason")}
-        <input className={`${inputClass} mt-1`} maxLength={450} value={reason === 'Kiểm kê/điều chỉnh thủ công' ? t('Kiểm kê/điều chỉnh thủ công', 'Inventory count / manual adjustment') : reason} onChange={(e) => setReason(e.target.value)} />
+        <input className={`${inputClass} mt-1`} maxLength={450} value={reasonValue} onChange={(e) => setReason(e.target.value)} />
       </label>
       <div className="flex justify-end gap-2 border-t pt-4">
         <button type="button" onClick={onCancel} className={`${buttonClass} border border-slate-300`}>{t("Hủy", "Cancel")}</button>

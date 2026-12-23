@@ -23,15 +23,13 @@ import Header from "./components/header.jsx";
 import Footer from "./components/footer.jsx";
 import ChatBox from "./components/ChatBox.jsx";
 
-import { getLanguage, t } from "../i18n";
+import { useLanguage } from "../i18n";
 
 import "./style/about.css";
 
 /* =========================================================
    CONSTANTS
    ========================================================= */
-
-const LANGUAGE_EVENT = "zosan:language-change";
 
 const MOBILE_BREAKPOINT = 800;
 
@@ -98,62 +96,6 @@ const TABS = [
 ];
 
 /* =========================================================
-   HELPERS
-   ========================================================= */
-
-function normalizeLanguage(value) {
-  return value === "en" || value === "vi" ? value : null;
-}
-
-function readCurrentLanguage() {
-  try {
-    const current = normalizeLanguage(getLanguage());
-
-    if (current) {
-      return current;
-    }
-  } catch {
-    // Continue to localStorage.
-  }
-
-  try {
-    const stored = normalizeLanguage(localStorage.getItem("zosan_language"));
-
-    if (stored) {
-      return stored;
-    }
-  } catch {
-    // Ignore storage errors.
-  }
-
-  return "vi";
-}
-
-function safeTranslate(key, fallback = "") {
-  try {
-    const result = t(key);
-
-    if (result !== undefined && result !== null && result !== key) {
-      return result;
-    }
-  } catch {
-    // Use fallback.
-  }
-
-  return fallback;
-}
-
-function getTabLabel(tab) {
-  return safeTranslate(`about.tabs.${tab.key}`, tab.id);
-}
-
-function getToc(tabKey) {
-  const value = safeTranslate(`about.toc.${tabKey}`, []);
-
-  return Array.isArray(value) ? value : [];
-}
-
-/* =========================================================
    MAIN COMPONENT
    ========================================================= */
 
@@ -166,7 +108,29 @@ export default function AboutPage() {
      LANGUAGE
      ======================================================= */
 
-  const [language, setLanguage] = useState(readCurrentLanguage());
+  const { language, isEn, t, tr } = useLanguage();
+
+  const safeTranslate = (key, fallback = "") => {
+    try {
+      const result = t(key, fallback);
+
+      if (result !== undefined && result !== null && result !== key) {
+        return result;
+      }
+    } catch {
+      // Use fallback.
+    }
+
+    return fallback;
+  };
+
+  const getTabLabel = (tab) => safeTranslate(`about.tabs.${tab.key}`, tab.id);
+
+  const getToc = (tabKey) => {
+    const value = safeTranslate(`about.toc.${tabKey}`, []);
+
+    return Array.isArray(value) ? value : [];
+  };
 
   /* =======================================================
      ACTIVE TAB
@@ -199,70 +163,6 @@ export default function AboutPage() {
   const activeTabKey = activeTabMeta?.key || "gioi_thieu";
 
   const currentToc = getToc(activeTabKey);
-
-  /* =======================================================
-     LANGUAGE EVENT
-     ======================================================= */
-
-  useEffect(() => {
-    const handleLanguageChange = (event) => {
-      const next = normalizeLanguage(event?.detail) || readCurrentLanguage();
-
-      setLanguage(next);
-    };
-
-    window.addEventListener(LANGUAGE_EVENT, handleLanguageChange);
-
-    return () => {
-      window.removeEventListener(LANGUAGE_EVENT, handleLanguageChange);
-    };
-  }, []);
-
-  /* =======================================================
-     STORAGE EVENT
-     ======================================================= */
-
-  useEffect(() => {
-    const handleStorage = (event) => {
-      if (event.key !== "zosan_language") {
-        return;
-      }
-
-      const next = normalizeLanguage(event.newValue);
-
-      if (next) {
-        setLanguage(next);
-      }
-    };
-
-    window.addEventListener("storage", handleStorage);
-
-    return () => {
-      window.removeEventListener("storage", handleStorage);
-    };
-  }, []);
-
-  /* =======================================================
-     LANGUAGE POLLING FALLBACK
-     ======================================================= */
-
-  useEffect(() => {
-    /*
-     * Bổ sung polling nhẹ để About vẫn đồng bộ
-     * trong trường hợp Settings thay localStorage
-     * nhưng không dispatch custom event.
-     */
-
-    const interval = window.setInterval(() => {
-      const current = readCurrentLanguage();
-
-      setLanguage((previous) => (previous === current ? previous : current));
-    }, 700);
-
-    return () => {
-      window.clearInterval(interval);
-    };
-  }, []);
 
   /* =======================================================
      DOCUMENT TITLE
@@ -416,7 +316,10 @@ export default function AboutPage() {
           aria-expanded={isTocOpen}
         >
           <span className="about-toc-title">
-            {safeTranslate("common.tableOfContents", "Mục lục")}
+            {safeTranslate(
+              "common.tableOfContents",
+              tr("Mục lục", "Table of contents"),
+            )}
           </span>
 
           <ChevronDown
@@ -978,16 +881,24 @@ export default function AboutPage() {
       );
     }
 
-    return <p>Content is being updated...</p>;
+    return (
+      <p>{tr("Nội dung đang được cập nhật...", "Content is being updated...")}</p>
+    );
   };
 
   /* =======================================================
      PAGE
      ======================================================= */
 
-  const pageTitle = safeTranslate("about.page.title", "Thông tin & chính sách");
+  const pageTitle = safeTranslate(
+    "about.page.title",
+    tr("Thông tin & chính sách", "Information & Policies"),
+  );
 
-  const pageEyebrow = safeTranslate("about.page.eyebrow", "HỆ SINH THÁI SPORTHUB");
+  const pageEyebrow = safeTranslate(
+    "about.page.eyebrow",
+    tr("HỆ SINH THÁI SPORTHUB", "SPORTHUB ECOSYSTEM"),
+  );
 
   const pageSubtitle = safeTranslate("about.page.subtitle", "");
 
@@ -1028,7 +939,12 @@ export default function AboutPage() {
           aria-expanded={isMobileNavigationOpen}
         >
           <div className="about-mobile-selector-content">
-            <span>{safeTranslate("common.viewing", "Đang xem")}</span>
+            <span>
+              {safeTranslate(
+                "common.viewing",
+                tr("Đang xem", "Currently viewing"),
+              )}
+            </span>
 
             <strong>{activeLabel}</strong>
           </div>
@@ -1054,16 +970,14 @@ export default function AboutPage() {
               <div>
                 <span>SPORTHUB</span>
 
-                <strong>
-                  {language === "en" ? "Information" : "Thông tin"}
-                </strong>
+                <strong>{tr("Thông tin", "Information")}</strong>
               </div>
 
               <button
                 type="button"
                 className="about-sidebar-close"
                 onClick={() => setIsMobileNavigationOpen(false)}
-                aria-label={language === "en" ? "Close menu" : "Đóng menu"}
+                aria-label={tr("Đóng menu", "Close menu")}
               >
                 <ChevronLeft size={18} />
               </button>
@@ -1071,9 +985,7 @@ export default function AboutPage() {
 
             <nav
               className="about-tab-nav"
-              aria-label={
-                language === "en" ? "SportHub information" : "Thông tin SportHub"
-              }
+              aria-label={tr("Thông tin SportHub", "SportHub information")}
             >
               {TABS.map((tab) => {
                 const Icon = tab.icon;
@@ -1108,13 +1020,16 @@ export default function AboutPage() {
 
               <div>
                 <strong>
-                  {safeTranslate("common.officialInfo", "Thông tin chính thức")}
+                  {safeTranslate(
+                    "common.officialInfo",
+                    tr("Thông tin chính thức", "Official information"),
+                  )}
                 </strong>
 
                 <span>
                   {safeTranslate(
                     "common.systemUpdate",
-                    "Cập nhật ngày 27/07/2026",
+                    tr("Cập nhật ngày 27/07/2026", "Updated on July 27, 2026"),
                   )}
                 </span>
               </div>
@@ -1130,7 +1045,7 @@ export default function AboutPage() {
               type="button"
               className="about-mobile-backdrop"
               onClick={() => setIsMobileNavigationOpen(false)}
-              aria-label={language === "en" ? "Close menu" : "Đóng menu"}
+              aria-label={tr("Đóng menu", "Close menu")}
             />
           )}
 
@@ -1146,8 +1061,11 @@ export default function AboutPage() {
                 <h2>{activeLabel}</h2>
 
                 <p className="about-last-updated">
-                  {safeTranslate("common.updatedAt", "Cập nhật lần cuối")}:
-                  27/07/2026
+                  {safeTranslate(
+                    "common.updatedAt",
+                    tr("Cập nhật lần cuối", "Last updated"),
+                  )}
+                  : {isEn ? "July 27, 2026" : "27/07/2026"}
                 </p>
               </div>
             </div>
@@ -1175,7 +1093,9 @@ export default function AboutPage() {
               >
                 <ChevronLeft size={17} />
 
-                <span>{safeTranslate("common.previous", "Trước")}</span>
+                <span>
+                  {safeTranslate("common.previous", tr("Trước", "Previous"))}
+                </span>
               </button>
 
               <button
@@ -1190,7 +1110,9 @@ export default function AboutPage() {
                   }
                 }}
               >
-                <span>{safeTranslate("common.next", "Tiếp theo")}</span>
+                <span>
+                  {safeTranslate("common.next", tr("Tiếp theo", "Next"))}
+                </span>
 
                 <ChevronRight size={17} />
               </button>

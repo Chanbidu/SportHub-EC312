@@ -34,9 +34,15 @@ export function formatOrderMoney(value, locale = 'vi-VN') {
 
 export function formatOrderDate(value, locale = 'vi-VN') {
   if (!value) return '—';
-  const raw = String(value).replace(' ', 'T');
-  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00+07:00`
-    : /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw) ? raw : `${raw}+07:00`;
+  const raw = String(value).trim();
+  // MySQL TIMESTAMP values from /api/orders are serialized from a UTC session.
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+    ? `${raw}T00:00:00+07:00`
+    : /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$/.test(raw)
+      ? `${raw.replace(' ', 'T')}Z`
+      : /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)
+        ? raw.replace(' ', 'T')
+        : `${raw.replace(' ', 'T')}Z`;
   const date = new Date(normalized);
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString(locale, {
     timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: 'short', year: 'numeric',

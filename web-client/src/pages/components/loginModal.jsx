@@ -1,4 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
+import { useLanguage } from "../../i18n";
 import "../style/homepage/loginModal.css";
 import eyeOpen from "../../assets/eye_open.png";
 import eyeClose from "../../assets/eye_close.png";
@@ -8,7 +11,7 @@ const API_BASE = "/api/auth";
 const GOOGLE_SCRIPT_SRC = "https://accounts.google.com/gsi/client";
 // Google Identity Services -> ID token -> POST /api/auth/google -> PHP session.
 
-function loadGoogleIdentityScript() {
+function loadGoogleIdentityScript(isEn = false) {
   return new Promise((resolve, reject) => {
     if (window.google?.accounts?.id) {
       resolve();
@@ -31,12 +34,19 @@ function loadGoogleIdentityScript() {
     script.defer = true;
     script.onload = resolve;
     script.onerror = () =>
-      reject(new Error("Không thể tải Google Identity Services."));
+      reject(
+        new Error(
+          isEn
+            ? "Unable to load Google Identity Services."
+            : "Không thể tải Google Identity Services.",
+        ),
+      );
     document.head.appendChild(script);
   });
 }
 
 export default function AuthModal({ isOpen, onClose }) {
+  const { isEn, tr } = useLanguage();
   const [activeForm, setActiveForm] = useState("login");
   const [showLoginPwd, setShowLoginPwd] = useState(false);
   const [showSignupPwd, setShowSignupPwd] = useState(false);
@@ -101,7 +111,7 @@ export default function AuthModal({ isOpen, onClose }) {
       }
 
       try {
-        await loadGoogleIdentityScript();
+        await loadGoogleIdentityScript(isEn);
 
         if (cancelled || !window.google?.accounts?.id) {
           return;
@@ -145,7 +155,7 @@ export default function AuthModal({ isOpen, onClose }) {
           shape: "rectangular",
           logo_alignment: "left",
           width: renderedWidth,
-          locale: "vi",
+          locale: isEn ? "en" : "vi",
         });
 
         setGoogleButtonReady(true);
@@ -156,7 +166,10 @@ export default function AuthModal({ isOpen, onClose }) {
           setGoogleButtonReady(false);
           setMessage({
             type: "error",
-            text: "Không thể tải đăng nhập Google. Vui lòng tải lại trang.",
+            text: tr(
+              "Không thể tải đăng nhập Google. Vui lòng tải lại trang.",
+              "Unable to load Google Sign-In. Please reload the page.",
+            ),
           });
         }
       }
@@ -173,7 +186,7 @@ export default function AuthModal({ isOpen, onClose }) {
 
       setGoogleButtonReady(false);
     };
-  }, [isOpen, activeForm, googleClientId]);
+  }, [isOpen, activeForm, googleClientId, isEn]);
 
   if (!isOpen) return null;
 
@@ -186,7 +199,10 @@ export default function AuthModal({ isOpen, onClose }) {
     if (!response?.credential) {
       setMessage({
         type: "error",
-        text: "Google không trả về thông tin xác thực. Vui lòng thử lại.",
+        text: tr(
+          "Google không trả về thông tin xác thực. Vui lòng thử lại.",
+          "Google did not return credentials. Please try again.",
+        ),
       });
       return;
     }
@@ -208,13 +224,17 @@ export default function AuthModal({ isOpen, onClose }) {
 
       if (!res.ok || !data.success) {
         throw new Error(
-          data.message || "Đăng nhập bằng Google thất bại. Vui lòng thử lại.",
+          data.message ||
+            tr(
+              "Đăng nhập bằng Google thất bại. Vui lòng thử lại.",
+              "Google sign-in failed. Please try again.",
+            ),
         );
       }
 
       setMessage({
         type: "success",
-        text: data.message || "Đăng nhập Google thành công!",
+        text: data.message || tr("Đăng nhập Google thành công!", "Signed in with Google!"),
       });
 
       setTimeout(() => {
@@ -225,7 +245,9 @@ export default function AuthModal({ isOpen, onClose }) {
       console.error("Google login error:", error);
       setMessage({
         type: "error",
-        text: error.message || "Không thể kết nối đến máy chủ.",
+        text:
+          error.message ||
+          tr("Không thể kết nối đến máy chủ.", "Unable to connect to the server."),
       });
     } finally {
       setIsLoading(false);
@@ -251,12 +273,12 @@ export default function AuthModal({ isOpen, onClose }) {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Đăng nhập thất bại.");
+        throw new Error(data.message || tr("Đăng nhập thất bại.", "Sign in failed."));
       }
 
       setMessage({
         type: "success",
-        text: data.message || "Đăng nhập thành công!",
+        text: data.message || tr("Đăng nhập thành công!", "Signed in successfully!"),
       });
 
       setTimeout(() => {
@@ -267,7 +289,9 @@ export default function AuthModal({ isOpen, onClose }) {
       console.error("Login error:", error);
       setMessage({
         type: "error",
-        text: error.message || "Lỗi kết nối tới máy chủ.",
+        text:
+          error.message ||
+          tr("Lỗi kết nối tới máy chủ.", "Server connection error."),
       });
     } finally {
       setIsLoading(false);
@@ -279,7 +303,7 @@ export default function AuthModal({ isOpen, onClose }) {
     if (!googleClientId) {
       setMessage({
         type: "error",
-        text: "Chưa cấu hình Google Client ID.",
+        text: tr("Chưa cấu hình Google Client ID.", "Google Client ID is not configured."),
       });
       return;
     }
@@ -287,7 +311,10 @@ export default function AuthModal({ isOpen, onClose }) {
     if (!window.google?.accounts?.id || !googleButtonReady) {
       setMessage({
         type: "error",
-        text: "Google Login chưa sẵn sàng. Vui lòng chờ một chút rồi thử lại.",
+        text: tr(
+          "Google Login chưa sẵn sàng. Vui lòng chờ một chút rồi thử lại.",
+          "Google Sign-In is not ready yet. Please wait a moment and try again.",
+        ),
       });
       return;
     }
@@ -299,14 +326,20 @@ export default function AuthModal({ isOpen, onClose }) {
     setMessage({ type: "", text: "" });
 
     if (regPwd !== regRePwd) {
-      setMessage({ type: "error", text: "Mật khẩu xác nhận không khớp!" });
+      setMessage({
+        type: "error",
+        text: tr("Mật khẩu xác nhận không khớp!", "Passwords do not match!"),
+      });
       return;
     }
 
     if (regPwd.length < 8) {
       setMessage({
         type: "error",
-        text: "Mật khẩu phải có ít nhất 8 ký tự.",
+        text: tr(
+          "Mật khẩu phải có ít nhất 8 ký tự.",
+          "Password must be at least 8 characters.",
+        ),
       });
       return;
     }
@@ -329,12 +362,12 @@ export default function AuthModal({ isOpen, onClose }) {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Đăng ký thất bại.");
+        throw new Error(data.message || tr("Đăng ký thất bại.", "Registration failed."));
       }
 
       setMessage({
         type: "success",
-        text: data.message || "Đăng ký thành công!",
+        text: data.message || tr("Đăng ký thành công!", "Account created successfully!"),
       });
 
       setRegEmail("");
@@ -346,7 +379,9 @@ export default function AuthModal({ isOpen, onClose }) {
       console.error("Register error:", error);
       setMessage({
         type: "error",
-        text: error.message || "Lỗi kết nối tới máy chủ.",
+        text:
+          error.message ||
+          tr("Lỗi kết nối tới máy chủ.", "Server connection error."),
       });
     } finally {
       setIsLoading(false);
@@ -369,20 +404,29 @@ export default function AuthModal({ isOpen, onClose }) {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Không thể gửi yêu cầu khôi phục.");
+        throw new Error(
+          data.message ||
+            tr("Không thể gửi yêu cầu khôi phục.", "Unable to send reset request."),
+        );
       }
 
       setMessage({
         type: "success",
         text:
-          data.message || "Đã gửi email khôi phục! Kiểm tra hộp thư của bạn.",
+          data.message ||
+          tr(
+            "Đã gửi email khôi phục! Kiểm tra hộp thư của bạn.",
+            "Reset email sent! Please check your inbox.",
+          ),
       });
       setResetEmailInput("");
     } catch (error) {
       console.error("Reset password error:", error);
       setMessage({
         type: "error",
-        text: error.message || "Lỗi kết nối tới máy chủ.",
+        text:
+          error.message ||
+          tr("Lỗi kết nối tới máy chủ.", "Server connection error."),
       });
     } finally {
       setIsLoading(false);
@@ -400,107 +444,57 @@ export default function AuthModal({ isOpen, onClose }) {
     return (
       <div
         role="alert"
-        style={{
-          padding: "10px",
-          marginBottom: "15px",
-          borderRadius: "8px",
-          fontSize: "14px",
-          backgroundColor: message.type === "error" ? "#fee2e2" : "#dcfce3",
-          color: message.type === "error" ? "#b91c1c" : "#166534",
-        }}
+        className={`auth-alert-banner ${message.type === "error" ? "is-error" : "is-success"}`}
       >
         {message.text}
       </div>
     );
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <>
       <div
-        className="modal-backdrop fade show"
+        className="auth-modal-backdrop"
         onClick={onClose}
-        style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          width: "100vw",
-          height: "100vh",
-          backgroundColor: "rgba(0,0,0,0.6)",
-          zIndex: 99998,
-        }}
+        aria-hidden="true"
       />
 
       <div
-        className="modal fade show"
+        className="modal fade show auth-modal-root"
         id="loginModal"
         tabIndex="-1"
         aria-hidden="false"
         role="dialog"
         aria-modal="true"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          position: "fixed",
-          top: 0,
-          left: 0,
-          width: "100vw",
-          height: "100vh",
-          zIndex: 99999,
-          padding: "20px",
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose?.();
         }}
       >
-        <div
-          className="modal-dialog modal-dialog-centered"
-          style={{ width: "100%", maxWidth: "1000px", margin: 0 }}
-        >
-          <div
-            className="modal-content auth-modal-content"
-            style={{
-              position: "relative",
-              borderRadius: "24px",
-              border: "none",
-              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.4)",
-              background: "transparent",
-            }}
-          >
+        <div className="modal-dialog modal-dialog-centered auth-modal-dialog">
+          <div className="modal-content auth-modal-content">
             <button
               type="button"
+              className={`auth-modal-close ${activeForm === "login" ? "on-dark" : "on-light"}`}
               onClick={onClose}
-              aria-label="Đóng cửa sổ đăng nhập"
-              style={{
-                position: "absolute",
-                top: "16px",
-                right: "20px",
-                zIndex: 9999,
-                background: "transparent",
-                border: "none",
-                fontSize: "24px",
-                cursor: "pointer",
-                color: "#64748b",
-                transition: "color 0.2s",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "#0f172a")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "#64748b")}
+              aria-label={tr("Đóng cửa sổ đăng nhập", "Close sign-in window")}
             >
-              ✖
+              <X size={18} strokeWidth={2.2} />
             </button>
 
-            <div className="modal-body p-0">
-              <div
-                className={wrapperClass}
-                id="authWrapper"
-                style={{
-                  minHeight: "550px",
-                  borderRadius: "24px",
-                  overflow: "hidden",
-                }}
-              >
+            <div className="modal-body auth-modal-body">
+              <div className={wrapperClass} id="authWrapper">
                 <div className="auth-side auth-form-side sign-in-side">
                   <div className="auth-container">
                     <div className="auth-header">
-                      <h1>Chào mừng</h1>
-                      <p>Đăng nhập để tiếp tục trải nghiệm hệ thống</p>
+                      <h1>{tr("Chào mừng", "Welcome back")}</h1>
+                      <p>
+                        {tr(
+                          "Đăng nhập để tiếp tục trải nghiệm hệ thống",
+                          "Sign in to continue with SportHub",
+                        )}
+                      </p>
                     </div>
 
                     <AlertMessage />
@@ -522,7 +516,9 @@ export default function AuthModal({ isOpen, onClose }) {
                       </div>
 
                       <div className="input-group-glass">
-                        <label htmlFor="login-password">Mật khẩu</label>
+                        <label htmlFor="login-password">
+                          {tr("Mật khẩu", "Password")}
+                        </label>
                         <div className="input-wrapper relative">
                           <input
                             id="login-password"
@@ -538,7 +534,9 @@ export default function AuthModal({ isOpen, onClose }) {
                             className="eye-toggle"
                             onClick={() => setShowLoginPwd((value) => !value)}
                             aria-label={
-                              showLoginPwd ? "Ẩn mật khẩu" : "Hiển thị mật khẩu"
+                              showLoginPwd
+                                ? tr("Ẩn mật khẩu", "Hide password")
+                                : tr("Hiển thị mật khẩu", "Show password")
                             }
                           >
                             <img
@@ -559,7 +557,7 @@ export default function AuthModal({ isOpen, onClose }) {
                             switchForm("forgot");
                           }}
                         >
-                          Quên mật khẩu?
+                          {tr("Quên mật khẩu?", "Forgot password?")}
                         </a>
                       </div>
 
@@ -568,12 +566,14 @@ export default function AuthModal({ isOpen, onClose }) {
                         className="btn-auth-submit"
                         disabled={isLoading}
                       >
-                        {isLoading ? "Đang xử lý..." : "Đăng nhập"}
+                        {isLoading
+                          ? tr("Đang xử lý...", "Processing...")
+                          : tr("Đăng nhập", "Sign in")}
                       </button>
                     </form>
 
                     <div className="auth-divider">
-                      <span>Hoặc tiếp tục với</span>
+                      <span>{tr("Hoặc tiếp tục với", "Or continue with")}</span>
                     </div>
                     <div
                       className="zosan-google-button-wrapper"
@@ -588,7 +588,7 @@ export default function AuthModal({ isOpen, onClose }) {
                         className="zosan-google-button"
                         onClick={handleGoogleButtonClick}
                         disabled={isLoading}
-                        aria-label="Đăng nhập với Google"
+                        aria-label={tr("Đăng nhập với Google", "Sign in with Google")}
                         style={{
                           width: "100%",
                           minHeight: "48px",
@@ -619,7 +619,7 @@ export default function AuthModal({ isOpen, onClose }) {
                           />
                         </svg>
 
-                        <span>Tiếp tục với Google</span>
+                        <span>{tr("Tiếp tục với Google", "Continue with Google")}</span>
                       </button>
 
                       {googleClientId && (
@@ -648,12 +648,15 @@ export default function AuthModal({ isOpen, onClose }) {
                           textAlign: "center",
                         }}
                       >
-                        Chưa cấu hình VITE_GOOGLE_CLIENT_ID.
+                        {tr(
+                          "Chưa cấu hình VITE_GOOGLE_CLIENT_ID.",
+                          "VITE_GOOGLE_CLIENT_ID is not configured.",
+                        )}
                       </p>
                     )}
 
                     <p className="auth-switch-text">
-                      Chưa có tài khoản?{" "}
+                      {tr("Chưa có tài khoản?", "Don't have an account?")}{" "}
                       <a
                         href="#signup"
                         onClick={(e) => {
@@ -661,7 +664,7 @@ export default function AuthModal({ isOpen, onClose }) {
                           switchForm("signup");
                         }}
                       >
-                        Đăng ký ngay
+                        {tr("Đăng ký ngay", "Sign up now")}
                       </a>
                     </p>
                   </div>
@@ -670,8 +673,13 @@ export default function AuthModal({ isOpen, onClose }) {
                 <div className="auth-side auth-form-side sign-up-side">
                   <div className="auth-container">
                     <div className="auth-header">
-                      <h1>Tạo tài khoản mới</h1>
-                      <p>Bắt đầu hành trình cùng hệ sinh thái SportHub</p>
+                      <h1>{tr("Tạo tài khoản mới", "Create an account")}</h1>
+                      <p>
+                        {tr(
+                          "Bắt đầu hành trình cùng hệ sinh thái SportHub",
+                          "Start your journey with the SportHub ecosystem",
+                        )}
+                      </p>
                     </div>
 
                     <AlertMessage />
@@ -680,12 +688,14 @@ export default function AuthModal({ isOpen, onClose }) {
                       <div className="row g-3">
                         <div className="col-6">
                           <div className="input-group-glass">
-                            <label htmlFor="register-first-name">Tên</label>
+                            <label htmlFor="register-first-name">
+                              {tr("Tên", "First name")}
+                            </label>
                             <div className="input-wrapper">
                               <input
                                 id="register-first-name"
                                 type="text"
-                                placeholder="Tên"
+                                placeholder={tr("Tên", "First name")}
                                 value={regFirstName}
                                 onChange={(e) =>
                                   setRegFirstName(e.target.value)
@@ -698,12 +708,14 @@ export default function AuthModal({ isOpen, onClose }) {
                         </div>
                         <div className="col-6">
                           <div className="input-group-glass">
-                            <label htmlFor="register-last-name">Họ</label>
+                            <label htmlFor="register-last-name">
+                              {tr("Họ", "Last name")}
+                            </label>
                             <div className="input-wrapper">
                               <input
                                 id="register-last-name"
                                 type="text"
-                                placeholder="Họ"
+                                placeholder={tr("Họ", "Last name")}
                                 value={regLastName}
                                 onChange={(e) => setRegLastName(e.target.value)}
                                 autoComplete="family-name"
@@ -730,7 +742,9 @@ export default function AuthModal({ isOpen, onClose }) {
                       </div>
 
                       <div className="input-group-glass">
-                        <label htmlFor="register-password">Mật khẩu</label>
+                        <label htmlFor="register-password">
+                          {tr("Mật khẩu", "Password")}
+                        </label>
                         <div className="input-wrapper relative">
                           <input
                             id="register-password"
@@ -748,8 +762,8 @@ export default function AuthModal({ isOpen, onClose }) {
                             onClick={() => setShowSignupPwd((value) => !value)}
                             aria-label={
                               showSignupPwd
-                                ? "Ẩn mật khẩu"
-                                : "Hiển thị mật khẩu"
+                                ? tr("Ẩn mật khẩu", "Hide password")
+                                : tr("Hiển thị mật khẩu", "Show password")
                             }
                           >
                             <img
@@ -763,7 +777,7 @@ export default function AuthModal({ isOpen, onClose }) {
 
                       <div className="input-group-glass">
                         <label htmlFor="register-confirm-password">
-                          Nhập lại mật khẩu
+                          {tr("Nhập lại mật khẩu", "Confirm password")}
                         </label>
                         <div className="input-wrapper relative">
                           <input
@@ -784,8 +798,8 @@ export default function AuthModal({ isOpen, onClose }) {
                             }
                             aria-label={
                               showSignupRePwd
-                                ? "Ẩn mật khẩu"
-                                : "Hiển thị mật khẩu"
+                                ? tr("Ẩn mật khẩu", "Hide password")
+                                : tr("Hiển thị mật khẩu", "Show password")
                             }
                           >
                             <img
@@ -802,12 +816,14 @@ export default function AuthModal({ isOpen, onClose }) {
                         className="btn-auth-submit"
                         disabled={isLoading}
                       >
-                        {isLoading ? "Đang đăng ký..." : "Đăng ký tài khoản"}
+                        {isLoading
+                          ? tr("Đang đăng ký...", "Creating account...")
+                          : tr("Đăng ký tài khoản", "Create account")}
                       </button>
                     </form>
 
                     <p className="auth-switch-text">
-                      Đã có tài khoản?{" "}
+                      {tr("Đã có tài khoản?", "Already have an account?")}{" "}
                       <a
                         href="#login"
                         onClick={(e) => {
@@ -815,7 +831,7 @@ export default function AuthModal({ isOpen, onClose }) {
                           switchForm("login");
                         }}
                       >
-                        Đăng nhập
+                        {tr("Đăng nhập", "Sign in")}
                       </a>
                     </p>
                   </div>
@@ -824,9 +840,12 @@ export default function AuthModal({ isOpen, onClose }) {
                 <div className="auth-side auth-form-side forgot-side">
                   <div className="auth-container">
                     <div className="auth-header">
-                      <h1>Quên mật khẩu</h1>
+                      <h1>{tr("Quên mật khẩu", "Forgot password")}</h1>
                       <p>
-                        Nhập email đăng ký để nhận hướng dẫn đặt lại mật khẩu
+                        {tr(
+                          "Nhập email đăng ký để nhận hướng dẫn đặt lại mật khẩu",
+                          "Enter your registered email to receive password reset instructions",
+                        )}
                       </p>
                     </div>
 
@@ -853,12 +872,14 @@ export default function AuthModal({ isOpen, onClose }) {
                         className="btn-auth-submit"
                         disabled={isLoading}
                       >
-                        {isLoading ? "Đang gửi..." : "Gửi liên kết"}
+                        {isLoading
+                          ? tr("Đang gửi...", "Sending...")
+                          : tr("Gửi liên kết", "Send reset link")}
                       </button>
                     </form>
 
                     <p className="auth-switch-text">
-                      Nhớ mật khẩu?{" "}
+                      {tr("Nhớ mật khẩu?", "Remember your password?")}{" "}
                       <a
                         href="#login"
                         onClick={(e) => {
@@ -866,7 +887,7 @@ export default function AuthModal({ isOpen, onClose }) {
                           switchForm("login");
                         }}
                       >
-                        Đăng nhập
+                        {tr("Đăng nhập", "Sign in")}
                       </a>
                     </p>
                   </div>
@@ -882,13 +903,15 @@ export default function AuthModal({ isOpen, onClose }) {
                       <div className="testimonial-card animate-1">
                         <img
                           src="https://api.dicebear.com/7.x/avataaars/svg?seed=Tran+Hai+Yen"
-                          alt="Ảnh đại diện Trần Hải Yến"
+                          alt={tr("Ảnh đại diện Trần Hải Yến", "Tran Hai Yen avatar")}
                         />
                         <div className="testi-info">
                           <p className="testi-name">Trần Hải Yến</p>
                           <p className="testi-text">
-                            Nền tảng tuyệt vời! Trải nghiệm người dùng mượt mà
-                            và các tính năng rất hữu ích.
+                            {tr(
+                              "Nền tảng tuyệt vời! Trải nghiệm người dùng mượt mà và các tính năng rất hữu ích.",
+                              "Great platform! Smooth user experience and genuinely helpful features for every match.",
+                            )}
                           </p>
                         </div>
                       </div>
@@ -900,6 +923,7 @@ export default function AuthModal({ isOpen, onClose }) {
           </div>
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }

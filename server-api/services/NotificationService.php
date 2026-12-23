@@ -194,6 +194,42 @@ final class NotificationService
         return self::notify($pdo, $userId, $category, $title, $message, $linkUrl, $referenceType, $referenceId);
     }
 
+    /**
+     * Broadcast an operational notification to all active admin accounts.
+     * Safe post-commit helper; never throws to callers.
+     */
+    public static function notifyAdmins(
+        PDO $pdo,
+        string $category,
+        string $title,
+        string $message,
+        ?string $linkUrl = null,
+        ?string $referenceType = null,
+        ?int $referenceId = null
+    ): int {
+        if (PHP_SAPI === 'cli' && getenv('ALLOW_CLI_NOTIFICATIONS') !== '1') {
+            return 0;
+        }
+        if ($pdo->inTransaction()) {
+            return 0;
+        }
+        try {
+            $stmt = $pdo->query("SELECT user_id FROM users WHERE role = 'admin' AND is_banned = 0");
+            $adminIds = $stmt ? $stmt->fetchAll(PDO::FETCH_COLUMN) : [];
+            $sent = 0;
+            foreach ($adminIds as $aid) {
+                $id = (int)$aid;
+                if ($id > 0 && self::notify($pdo, $id, $category, $title, $message, $linkUrl, $referenceType, $referenceId) !== null) {
+                    $sent++;
+                }
+            }
+            return $sent;
+        } catch (Throwable $e) {
+            error_log('[SportHub NotificationService::notifyAdmins] ' . $e->getMessage());
+            return 0;
+        }
+    }
+
     public static function unreadCount(PDO $pdo, int $userId): int
     {
         if ($userId < 1) {

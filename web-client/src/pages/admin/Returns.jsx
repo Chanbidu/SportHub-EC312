@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAdminLocale, adminMessage } from "../../layout/admin-locale.js";
 import AdminSelect from "../../layout/AdminSelect.jsx";
+import VnpaySandboxRefundModal from "./VnpaySandboxRefundModal.jsx";
 import {
   AlertCircle,
   ArrowRight,
@@ -36,6 +38,7 @@ const TONES = {
 
 const createReturnStatuses = (t) => ({
   pending: { label: t("Chờ duyệt", "Pending review"), tone: "amber" },
+  needs_info: { label: t("Cần khách bổ sung", "More info needed"), tone: "amber" },
   approved: { label: t("Đã duyệt", "Approved"), tone: "sky" },
   shipping_back: { label: t("Đang gửi trả hàng", "Shipping back"), tone: "violet" },
   received: { label: t("Đã nhận hàng hoàn", "Returned item received"), tone: "indigo" },
@@ -100,6 +103,7 @@ async function request(path, options = {}) {
     const error = new Error(adminMessage(displayMessage));
     error.uiMessage = displayMessage;
     error.status = response.status;
+    error.fallbackRecommended = Boolean(payload?.data?.fallback_recommended);
     throw error;
   }
   return payload.data || {};
@@ -135,11 +139,18 @@ function StatCard({ title, value, icon: Icon, iconStyle, isLoading }) {
   );
 }
 
-function DetailRow({ title, children }) {
+function DetailRow({ title, children, nowrap = false, fullTitle }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-slate-100 py-2.5 last:border-0">
-      <dt className="shrink-0 text-sm text-slate-500">{title}</dt>
-      <dd className="max-w-[65%] break-words text-right text-sm font-medium text-slate-800">{children ?? "—"}</dd>
+    <div className="flex items-baseline justify-between gap-3 border-b border-slate-100 py-2.5 last:border-0">
+      <dt className="shrink-0 whitespace-nowrap text-[13px] text-slate-500">{title}</dt>
+      <dd
+        title={fullTitle}
+        className={`min-w-0 flex-1 text-right text-[13px] font-semibold text-slate-800 ${
+          nowrap ? "truncate whitespace-nowrap tabular-nums" : "break-words"
+        }`}
+      >
+        {children ?? "—"}
+      </dd>
     </div>
   );
 }
@@ -159,19 +170,32 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
 
   const [targetStatus, setTargetStatus] = useState("");
   const [refundAmount, setRefundAmount] = useState("0");
+  const [refundChannel, setRefundChannel] = useState("bank_transfer");
+  const [refundRef, setRefundRef] = useState("");
+  const [fallbackSuggested, setFallbackSuggested] = useState(false);
   const [adminNote, setAdminNote] = useState("");
+  const [disputeNote, setDisputeNote] = useState("");
+  const [disputeRef, setDisputeRef] = useState("");
+  const [sandboxSession, setSandboxSession] = useState(null);
+  const [sandboxError, setSandboxError] = useState("");
+  const [pendingSubmitPayload, setPendingSubmitPayload] = useState(null);
 
   useEffect(() => {
     if (!returnId) return undefined;
     const controller = new AbortController();
     setLoading(true);
     setError("");
+    setFallbackSuggested(false);
     request(`/admin/returns/${encodeURIComponent(returnId)}`, { signal: controller.signal })
       .then((data) => {
         setDetail(data);
         const rr = data.return_request;
         const allowed = Array.isArray(data.allowed_transitions) ? data.allowed_transitions : [];
-        setTargetStatus(allowed[0] || "");
+        const preferredStatus =
+          rr?.status === "approved" && rr?.request_type === "refund" && allowed.includes("completed")
+            ? "completed"
+            : (allowed[0] || "");
+        setTargetStatus(preferredStatus);
         const maxRef = safeNumber(data.max_refundable);
         const currentRef = safeNumber(rr?.refund_amount);
         if (currentRef > 0) {
@@ -181,6 +205,10 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
         } else {
           setRefundAmount("0");
         }
+        const defaultChannel = rr?.refund_channel || (rr?.payment_method === "vnpay" ? "vnpay" : "bank_transfer");
+        setRefundChannel(defaultChannel);
+        setRefundRef(rr?.refund_reference || "");
+        setDisputeRef(rr?.refund_reference || "");
         setAdminNote(rr?.admin_note || "");
       })
       .catch((err) => {
@@ -195,11 +223,11 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
   useEffect(() => {
     if (!returnId) return undefined;
     const onKeyDown = (event) => {
-      if (event.key === "Escape" && !saving) onClose();
+      if (event.key === "Escape" && !saving && !sandboxSession) onClose();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose, returnId, saving]);
+  }, [onClose, returnId, saving, sandboxSession]);
 
   const rr = detail?.return_request;
   const orderItems = Array.isArray(detail?.order_items) ? detail.order_items : [];
@@ -207,14 +235,28 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
   const allowedTransitions = Array.isArray(detail?.allowed_transitions) ? detail.allowed_transitions : [];
   const maxRefundable = safeNumber(detail?.max_refundable);
   const isNegativeTarget = targetStatus === "rejected" || targetStatus === "cancelled";
+  const submitButtonLabel = {
+    approved: t("Duyệt", "Approve"),
+    needs_info: t("Yêu cầu bổ sung", "Request info"),
+    rejected: t("Từ chối", "Reject"),
+    shipping_back: t("Đang gửi trả", "Shipping back"),
+    received: t("Đã nhận hàng hoàn", "Mark received"),
+    processing: t("Đang xử lý", "Mark processing"),
+    completed: safeNumber(refundAmount) > 0 ? t("Xác nhận chi hoàn", "Confirm payout") : t("Hoàn tất", "Complete"),
+    cancelled: t("Hủy yêu cầu", "Cancel request"),
+  }[targetStatus] || (RETURN_STATUSES[targetStatus]?.label || targetStatus);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!rr || !targetStatus || saving) return;
 
     const trimmedNote = adminNote.trim();
-    if (targetStatus === "rejected" && trimmedNote.length < 3) {
-      setError(uiMessage("Vui lòng nhập lý do từ chối yêu cầu (tối thiểu 3 ký tự).", "Please enter a rejection reason (at least 3 characters)."));
+    if ((targetStatus === "rejected" || targetStatus === "needs_info") && trimmedNote.length < 3) {
+      setError(
+        targetStatus === "needs_info"
+          ? uiMessage("Vui lòng nhập nội dung cần khách bổ sung (tối thiểu 3 ký tự).", "Please specify what info the customer needs to update (min 3 characters).")
+          : uiMessage("Vui lòng nhập lý do từ chối yêu cầu (tối thiểu 3 ký tự).", "Please enter a rejection reason (at least 3 characters)."),
+      );
       return;
     }
     const rawRefund = String(refundAmount ?? "").trim();
@@ -234,9 +276,15 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
         return;
       }
     }
+    if (targetStatus === "completed" && parsedRefund > 0 && refundChannel === "bank_transfer" && refundRef.trim().length < 3) {
+      setError(uiMessage("Vui lòng nhập mã giao dịch chuyển khoản hoàn tiền (tối thiểu 3 ký tự).", "Please enter the bank transfer reference code (min 3 characters)."));
+      return;
+    }
 
+    const isVnpayPayout = targetStatus === "completed" && parsedRefund > 0 && refundChannel === "vnpay";
     const statusLabel = RETURN_STATUSES[targetStatus]?.label || targetStatus;
     if (
+      !isVnpayPayout &&
       !window.confirm(
         t(
           "Cập nhật yêu cầu #{id} (đơn #{order}) sang “{status}”?",
@@ -248,27 +296,105 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
       return;
     }
 
+    const requestBody = {
+      expected_status: rr.status,
+      status: targetStatus,
+      refund_amount: parsedRefund,
+      ...(targetStatus === "completed" && parsedRefund > 0
+        ? { refund_channel: refundChannel, refund_reference: refundRef.trim() }
+        : {}),
+      admin_note: trimmedNote,
+    };
+
+    setSaving(true);
+    setError("");
+    setNotice("");
+    setFallbackSuggested(false);
+    try {
+      const csrf = await request("/admin/returns/csrf");
+      const result = await request(`/admin/returns/${encodeURIComponent(returnId)}/status`, {
+        method: "PATCH",
+        headers: { "X-CSRF-Token": csrf.csrf_token },
+        body: JSON.stringify(requestBody),
+      });
+      if (result?.sandbox_verification_required && result?.sandbox_session) {
+        setPendingSubmitPayload(requestBody);
+        setSandboxError("");
+        setSandboxSession(result.sandbox_session);
+        return;
+      }
+      window.dispatchEvent(new CustomEvent("zosan:finance-change"));
+      setNotice(uiMessage("Đã cập nhật yêu cầu thành công. Số liệu Tổng quan & Biểu đồ doanh thu đã được đồng bộ.", "Request updated. Dashboard & revenue charts synced."));
+      setReloadKey((k) => k + 1);
+      onChanged();
+    } catch (err) {
+      setError(err.uiMessage || err.message || uiMessage("Không thể cập nhật yêu cầu đổi trả.", "Unable to update the return request."));
+      if (err.fallbackRecommended) setFallbackSuggested(true);
+      if (err.status === 409) setReloadKey((k) => k + 1);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmSandboxOtp = async (challengeId, otpCode) => {
+    if (!pendingSubmitPayload || saving) return;
+    setSaving(true);
+    setSandboxError("");
+    try {
+      const csrf = await request("/admin/returns/csrf");
+      const result = await request(`/admin/returns/${encodeURIComponent(returnId)}/status`, {
+        method: "PATCH",
+        headers: { "X-CSRF-Token": csrf.csrf_token },
+        body: JSON.stringify({
+          ...pendingSubmitPayload,
+          sandbox_challenge_id: challengeId,
+          sandbox_otp: otpCode,
+        }),
+      });
+      setSandboxSession(null);
+      setPendingSubmitPayload(null);
+      setSandboxError("");
+      window.dispatchEvent(new CustomEvent("zosan:finance-change"));
+      const refVi = result?.refund_reference ? ` (Mã GD: ${result.refund_reference})` : "";
+      const refEn = result?.refund_reference ? ` (Ref: ${result.refund_reference})` : "";
+      setNotice(
+        uiMessage(
+          `VNPay Sandbox đã xác nhận hoàn tiền thành công${refVi}. Tổng quan, Biểu đồ doanh thu & trang Đơn hàng của khách đã được đồng bộ.`,
+          `VNPay Sandbox refund confirmed${refEn}. Dashboard, revenue chart & customer orders synced.`,
+        ),
+      );
+      setReloadKey((k) => k + 1);
+      onChanged();
+    } catch (err) {
+      setSandboxError(err.uiMessage || err.message || uiMessage("Xác thực OTP VNPay Sandbox thất bại.", "VNPay Sandbox OTP verification failed."));
+      if (err.status === 409 || err.status === 410) {
+        setReloadKey((k) => k + 1);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleResolveDispute = async (e) => {
+    e.preventDefault();
+    if (!rr || saving || disputeNote.trim().length < 3) return;
     setSaving(true);
     setError("");
     setNotice("");
     try {
       const csrf = await request("/admin/returns/csrf");
-      await request(`/admin/returns/${encodeURIComponent(returnId)}/status`, {
-        method: "PATCH",
+      await request(`/admin/returns/${encodeURIComponent(returnId)}/resolve-dispute`, {
+        method: "POST",
         headers: { "X-CSRF-Token": csrf.csrf_token },
-        body: JSON.stringify({
-          expected_status: rr.status,
-          status: targetStatus,
-          refund_amount: parsedRefund,
-          admin_note: trimmedNote,
-        }),
+        body: JSON.stringify({ admin_note: disputeNote.trim(), refund_reference: disputeRef.trim() }),
       });
-      setNotice(uiMessage("Đã cập nhật yêu cầu đổi trả thành công.", "Return request updated successfully."));
+      window.dispatchEvent(new CustomEvent("zosan:finance-change"));
+      setDisputeNote("");
+      setNotice(uiMessage("Đã gửi thông tin đối soát lại cho khách hàng.", "Re-verification details sent to customer."));
       setReloadKey((k) => k + 1);
       onChanged();
     } catch (err) {
-      setError(err.uiMessage || err.message || uiMessage("Không thể cập nhật yêu cầu đổi trả.", "Unable to update the return request."));
-      if (err.status === 409) setReloadKey((k) => k + 1);
+      setError(err.uiMessage || err.message || uiMessage("Không thể cập nhật đối soát.", "Unable to update dispute."));
     } finally {
       setSaving(false);
     }
@@ -282,7 +408,7 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
         if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
-      <section role="dialog" aria-modal="true" aria-labelledby="admin-return-dialog-title" className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <section role="dialog" aria-modal="true" aria-labelledby="admin-return-dialog-title" className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.18em] text-blue-600">{t("Xử lý yêu cầu đổi trả / hoàn tiền", "Return & refund processing")}</p>
@@ -307,9 +433,31 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
           ) : (
             <div className="space-y-4">
               {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{t(notice)}</div>}
-              {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{t(error)}</div>}
+              {error && (
+                <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+                  <p className="m-0">{t(error)}</p>
+                  {fallbackSuggested && refundChannel === "vnpay" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRefundChannel("bank_transfer");
+                        setFallbackSuggested(false);
+                        setError("");
+                        window.setTimeout(() => {
+                          const input = document.getElementById("admin-return-ref-input");
+                          input?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+                          input?.focus?.();
+                        }, 60);
+                      }}
+                      className="mt-2 inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                    >
+                      {t("Chuyển sang Hoàn chuyển khoản ngân hàng ngay", "Switch to Bank Transfer fallback now")}
+                    </button>
+                  )}
+                </div>
+              )}
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 bg-white p-4">
                   <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
                     <RotateCcw size={16} /> {t("Thông tin yêu cầu", "Request details")}
@@ -322,8 +470,8 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
                       <Badge item={RETURN_STATUSES[rr.status]} fallback={rr.status} />
                     </DetailRow>
                     <DetailRow title={t("Lý do chính", "Primary reason")}>{REASON_CODES[rr.reason_code] || rr.reason_code || "—"}</DetailRow>
-                    <DetailRow title={t("Ngày gửi", "Requested at")}>{formatDate(rr.requested_at, locale)}</DetailRow>
-                    <DetailRow title={t("Số tiền hoàn", "Refund amount")}>{formatMoney(rr.refund_amount, locale)}</DetailRow>
+                    <DetailRow title={t("Ngày gửi", "Requested at")} nowrap>{formatDate(rr.requested_at, locale)}</DetailRow>
+                    <DetailRow title={t("Số tiền hoàn", "Refund amount")} nowrap>{formatMoney(rr.refund_amount, locale)}</DetailRow>
                   </dl>
                 </div>
 
@@ -332,11 +480,11 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
                     <UserRound size={16} /> {t("Đơn hàng & khách hàng", "Order & customer")}
                   </h3>
                   <dl>
-                    <DetailRow title={t("Mã đơn", "Order")}>#{rr.order_number}</DetailRow>
-                    <DetailRow title={t("Khách hàng", "Customer")}>{[rr.first_name, rr.last_name].filter(Boolean).join(" ") || rr.shipping_recipient_name}</DetailRow>
-                    <DetailRow title="Email">{rr.email}</DetailRow>
-                    <DetailRow title={t("Tổng đơn", "Order total")}>{formatMoney(rr.order_total_amount, locale)}</DetailRow>
-                    <DetailRow title={t("Đã thu / Có thể hoàn", "Paid / Refundable")}>
+                    <DetailRow title={t("Mã đơn", "Order")} nowrap fullTitle={`#${rr.order_number}`}>#{rr.order_number}</DetailRow>
+                    <DetailRow title={t("Khách hàng", "Customer")} nowrap>{[rr.first_name, rr.last_name].filter(Boolean).join(" ") || rr.shipping_recipient_name}</DetailRow>
+                    <DetailRow title="Email" nowrap fullTitle={rr.email}>{rr.email}</DetailRow>
+                    <DetailRow title={t("Tổng đơn", "Order total")} nowrap>{formatMoney(rr.order_total_amount, locale)}</DetailRow>
+                    <DetailRow title={t("Đã thu / Có thể hoàn", "Paid / Refundable")} nowrap>
                       {formatMoney(rr.order_paid_amount, locale)} / <strong className="text-emerald-700">{formatMoney(maxRefundable, locale)}</strong>
                     </DetailRow>
                   </dl>
@@ -344,8 +492,47 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
               </div>
 
               <section className="rounded-xl border border-slate-200 bg-white p-4">
-                <h3 className="text-sm font-bold text-slate-900">{t("Mô tả của khách hàng", "Customer description")}</h3>
+                <h3 className="text-sm font-bold text-slate-900">{t("Mô tả & thông tin nhận hoàn của khách hàng", "Customer description & refund details")}</h3>
                 <p className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{rr.reason_description || "—"}</p>
+                {(rr.refund_channel || rr.bank_name || rr.refund_reference) && (
+                  <div className="mt-3 grid gap-1.5 rounded-lg border border-slate-200 bg-slate-50/80 p-3 text-xs text-slate-700">
+                    {rr.refund_channel && <p className="m-0"><strong>{t("Kênh nhận hoàn:", "Refund channel:")}</strong> {rr.refund_channel === "vnpay" ? "VNPay" : rr.refund_channel === "bank_transfer" ? t("Chuyển khoản ngân hàng", "Bank transfer") : t("Tiền mặt", "Cash")}</p>}
+                    {rr.bank_name && <p className="m-0"><strong>{t("Tài khoản ngân hàng:", "Bank account:")}</strong> {rr.bank_name} · <code>{rr.bank_account_number}</code> · {rr.bank_account_holder}</p>}
+                    {rr.refund_reference && <p className="m-0"><strong>{t("Mã GD hoàn tiền:", "Refund reference:")}</strong> <code>{rr.refund_reference}</code></p>}
+                  </div>
+                )}
+                {rr.status === "completed" && rr.customer_confirm_status === "confirmed" && (
+                  <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                    <CheckCircle2 size={15} /> {t("Khách hàng đã xác nhận nhận đủ tiền hoàn.", "Customer confirmed receipt of refund.")}
+                  </p>
+                )}
+                {rr.status === "completed" && rr.customer_confirm_status === "disputed" && (
+                  <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                    <p className="m-0 font-bold">{t("Khách báo chưa nhận được tiền hoàn:", "Customer reported missing refund:")}</p>
+                    <p className="mt-1 m-0">“{rr.customer_confirm_note}”</p>
+                    <form onSubmit={handleResolveDispute} className="mt-3 space-y-2">
+                      <input
+                        type="text"
+                        value={disputeRef}
+                        onChange={(e) => setDisputeRef(e.target.value)}
+                        placeholder={t("Cập nhật mã giao dịch đối soát (nếu có)...", "Updated reference code (optional)...")}
+                        className="w-full rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs text-slate-800"
+                      />
+                      <textarea
+                        rows={2}
+                        required
+                        minLength={3}
+                        value={disputeNote}
+                        onChange={(e) => setDisputeNote(e.target.value)}
+                        placeholder={t("Nhập phản hồi đối soát gửi lại cho khách (VD: Đã kiểm tra lệnh FT..., tiền đang xử lý liên ngân hàng)...", "Enter verification reply for customer...")}
+                        className="w-full rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs text-slate-800"
+                      />
+                      <button type="submit" disabled={saving || disputeNote.trim().length < 3} className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50">
+                        {t("Gửi thông tin đối soát lại cho khách", "Send verification reply to customer")}
+                      </button>
+                    </form>
+                  </div>
+                )}
                 {rr.admin_note && (
                   <p className="mt-3 text-xs text-slate-500">
                     <strong>{t("Ghi chú xử lý hiện tại:", "Current admin note:")}</strong> {rr.admin_note}
@@ -434,11 +621,54 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
                       />
                     </div>
                   </div>
+                  {targetStatus === "completed" && Number(refundAmount) > 0 && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="admin-return-channel-select" className="mb-1 block text-xs font-semibold text-slate-700">
+                          {t("Kênh chi hoàn thực tế", "Payout channel")}
+                        </label>
+                        <AdminSelect
+                          id="admin-return-channel-select"
+                          value={refundChannel}
+                          onChange={(e) => {
+                            setRefundChannel(e.target.value);
+                            setFallbackSuggested(false);
+                          }}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500"
+                        >
+                          {rr?.payment_method === "vnpay" && (
+                            <option value="vnpay">{t("Hoàn qua Cổng VNPay Sandbox (xác thực OTP)", "VNPay Sandbox Refund Gateway (OTP)")}</option>
+                          )}
+                          <option value="bank_transfer">{t("Chuyển khoản ngân hàng (kèm mã GD)", "Bank transfer (with ref)")}</option>
+                          <option value="cash">{t("Tiền mặt", "Cash")}</option>
+                        </AdminSelect>
+                      </div>
+                      <div>
+                        <label htmlFor="admin-return-ref-input" className="mb-1 block text-xs font-semibold text-slate-700">
+                          {refundChannel === "bank_transfer"
+                            ? t("Mã giao dịch chuyển khoản *", "Transfer reference code *")
+                            : t("Mã tham chiếu (nếu có)", "Reference code (optional)")}
+                        </label>
+                        <input
+                          id="admin-return-ref-input"
+                          type="text"
+                          maxLength={120}
+                          disabled={saving || refundChannel === "vnpay"}
+                          value={refundChannel === "vnpay" ? "" : refundRef}
+                          onChange={(e) => setRefundRef(e.target.value)}
+                          placeholder={refundChannel === "vnpay" ? t("Tự động lấy từ cổng VNPay", "Returned automatically by VNPay") : t("VD: FT26122399881", "e.g. FT26122399881")}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 disabled:bg-slate-100"
+                        />
+                      </div>
+                    </div>
+                  )}
                   <div>
                     <label htmlFor="admin-return-note-input" className="mb-1 block text-xs font-semibold text-slate-700">
                       {targetStatus === "rejected"
                         ? t("Lý do từ chối (bắt buộc) *", "Rejection reason (required) *")
-                        : t("Ghi chú phản hồi cho khách hàng", "Response note for customer")}
+                        : targetStatus === "needs_info"
+                          ? t("Nội dung yêu cầu khách bổ sung (bắt buộc) *", "Info requested from customer (required) *")
+                          : t("Ghi chú phản hồi cho khách hàng", "Response note for customer")}
                     </label>
                     <textarea
                       id="admin-return-note-input"
@@ -455,10 +685,15 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
                     />
                   </div>
                   <p className="text-xs text-blue-800">
-                    {t(
-                      "Khi chuyển sang Hoàn tất với số tiền hoàn > 0, hệ thống tự động cập nhật số tiền hoàn trên đơn hàng và ghi nhận giao dịch hoàn tiền vào sổ dòng tiền.",
-                      "Moving to Completed with a positive refund amount automatically updates the order refund balance and logs a refund transaction.",
-                    )}
+                    {targetStatus === "approved"
+                      ? t(
+                          "Bước 1 — Duyệt yêu cầu sẽ thông báo ngay cho khách hàng trên trang Đơn hàng & chuông thông báo. Bước 2 — Sau khi duyệt, chọn Hoàn tất để chi hoàn (VNPay API hoặc mã GD chuyển khoản) và cập nhật doanh thu Tổng quan.",
+                          "Step 1 — Approving notifies the customer immediately on My Orders & notifications. Step 2 — Next, select Completed to issue the payout and update Dashboard revenue.",
+                        )
+                      : t(
+                          "Khi chuyển sang Hoàn tất với số tiền hoàn > 0, hệ thống tự động cập nhật số tiền hoàn trên đơn hàng, thông báo mã GD cho khách và ghi nhận giảm doanh thu ròng trên Tổng quan.",
+                          "Moving to Completed with a positive refund amount automatically updates the order refund balance, notifies the customer with the reference code, and updates Dashboard net revenue.",
+                        )}
                   </p>
                 </form>
               ) : (
@@ -479,22 +714,37 @@ function ReturnDetailModal({ returnId, onClose, onChanged }) {
               type="submit"
               form="admin-return-action-form"
               disabled={saving}
-              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${
+              className={`inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${
                 targetStatus === "rejected" ? "bg-rose-600 hover:bg-rose-700" : "bg-[#123a82] hover:bg-[#0b2b64]"
               }`}
             >
               {saving ? <LoaderCircle size={16} className="animate-spin" /> : targetStatus === "rejected" ? <XCircle size={17} /> : <CheckCircle2 size={17} />}
-              {t("Lưu quyết định ({status})", "Save decision ({status})", { status: RETURN_STATUSES[targetStatus]?.label || targetStatus })}
+              {submitButtonLabel}
             </button>
           )}
         </div>
       </section>
+      {sandboxSession && (
+        <VnpaySandboxRefundModal
+          session={sandboxSession}
+          submitting={saving}
+          error={sandboxError}
+          onConfirm={handleConfirmSandboxOtp}
+          onCancel={() => {
+            if (saving) return;
+            setSandboxSession(null);
+            setPendingSubmitPayload(null);
+            setSandboxError("");
+          }}
+        />
+      )}
     </div>
   );
 }
 
 export default function AdminReturns() {
   const { t, locale } = useAdminLocale();
+  const [searchParams, setSearchParams] = useSearchParams();
   const RETURN_STATUSES = createReturnStatuses(t);
   const REQUEST_TYPES = createRequestTypes(t);
   const REASON_CODES = createReasonCodes(t);
@@ -503,11 +753,12 @@ export default function AdminReturns() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [requestType, setRequestType] = useState("");
+  const [disputedOnly, setDisputedOnly] = useState(() => searchParams.get("disputed") === "1");
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
   const [rows, setRows] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, total_pages: 1, total: 0, limit: PAGE_SIZE });
-  const [summary, setSummary] = useState({ total: 0, pending: 0, in_progress: 0, completed: 0, rejected: 0 });
+  const [summary, setSummary] = useState({ total: 0, pending: 0, in_progress: 0, completed: 0, rejected: 0, disputed: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [detailId, setDetailId] = useState(null);
@@ -525,8 +776,21 @@ export default function AdminReturns() {
     if (search) params.set("q", search);
     if (status) params.set("status", status);
     if (requestType) params.set("request_type", requestType);
+    if (disputedOnly) params.set("disputed", "1");
     return params.toString();
-  }, [page, search, status, requestType]);
+  }, [page, search, status, requestType, disputedOnly]);
+
+  const toggleDisputedOnly = () => {
+    const next = !disputedOnly;
+    setDisputedOnly(next);
+    setPage(1);
+    setSearchParams((prev) => {
+      const updated = new URLSearchParams(prev);
+      if (next) updated.set("disputed", "1");
+      else updated.delete("disputed");
+      return updated;
+    }, { replace: true });
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -536,7 +800,7 @@ export default function AdminReturns() {
       .then((data) => {
         setRows(Array.isArray(data.returns) ? data.returns : []);
         setPagination(data.pagination || { page: 1, total_pages: 1, total: 0, limit: PAGE_SIZE });
-        setSummary(data.summary || { total: 0, pending: 0, in_progress: 0, completed: 0, rejected: 0 });
+        setSummary(data.summary || { total: 0, pending: 0, in_progress: 0, completed: 0, rejected: 0, disputed: 0 });
       })
       .catch((err) => {
         if (err.name !== "AbortError") setError(err.uiMessage || err.message);
@@ -552,7 +816,13 @@ export default function AdminReturns() {
     setSearch("");
     setStatus("");
     setRequestType("");
+    setDisputedOnly(false);
     setPage(1);
+    setSearchParams((prev) => {
+      const updated = new URLSearchParams(prev);
+      updated.delete("disputed");
+      return updated;
+    }, { replace: true });
   };
   const reload = useCallback(() => setReloadKey((x) => x + 1), []);
   const closeDetail = useCallback(() => setDetailId(null), []);
@@ -631,6 +901,20 @@ export default function AdminReturns() {
                 ))}
               </AdminSelect>
             </div>
+            {(disputedOnly || Number(summary.disputed) > 0) && (
+              <button
+                type="button"
+                onClick={toggleDisputedOnly}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
+                  disputedOnly
+                    ? "border-rose-600 bg-rose-600 text-white"
+                    : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                }`}
+              >
+                <AlertCircle size={16} />
+                {t("Khách báo đối soát", "Disputed")} ({safeNumber(summary.disputed)})
+              </button>
+            )}
             <button type="button" onClick={resetFilters} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">
               <FilterX size={17} /> {t("Xóa lọc", "Clear filters")}
             </button>
@@ -648,12 +932,12 @@ export default function AdminReturns() {
           <table className="w-full min-w-[960px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-5 py-4 font-semibold">{t("Yêu cầu / Đơn hàng", "Request / Order")}</th>
-                <th className="px-5 py-4 font-semibold">{t("Khách hàng", "Customer")}</th>
-                <th className="px-5 py-4 font-semibold">{t("Loại & Lý do", "Type & Reason")}</th>
-                <th className="px-5 py-4 font-semibold">{t("Hoàn tiền", "Refund")}</th>
-                <th className="px-5 py-4 font-semibold">{t("Trạng thái", "Status")}</th>
-                <th className="px-5 py-4 text-right font-semibold">{t("Thao tác", "Action")}</th>
+                <th className="px-4 py-4 font-semibold whitespace-nowrap">{t("Yêu cầu / Đơn hàng", "Request / Order")}</th>
+                <th className="px-4 py-4 font-semibold whitespace-nowrap">{t("Khách hàng", "Customer")}</th>
+                <th className="px-4 py-4 font-semibold whitespace-nowrap">{t("Loại & Lý do", "Type & Reason")}</th>
+                <th className="px-4 py-4 font-semibold whitespace-nowrap">{t("Hoàn tiền", "Refund")}</th>
+                <th className="px-4 py-4 font-semibold whitespace-nowrap">{t("Trạng thái", "Status")}</th>
+                <th className="px-4 py-4 text-right font-semibold whitespace-nowrap">{t("Thao tác", "Action")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -677,34 +961,47 @@ export default function AdminReturns() {
               ) : (
                 rows.map((row) => (
                   <tr key={row.return_request_id} className="transition-colors hover:bg-blue-50/40">
-                    <td className="px-5 py-4">
+                    <td className="px-4 py-4 whitespace-nowrap">
                       <p className="font-bold text-slate-900">#{row.return_request_id} · #{row.order_number}</p>
                       <p className="mt-1 text-xs text-slate-500">{formatDate(row.requested_at, locale)}</p>
                     </td>
-                    <td className="px-5 py-4">
-                      <p className="font-medium text-slate-800">{[row.first_name, row.last_name].filter(Boolean).join(" ") || row.shipping_recipient_name || t("Khách hàng", "Customer")}</p>
-                      <p className="mt-1 max-w-52 truncate text-xs text-slate-500" title={row.email}>{row.email}</p>
+                    <td className="px-4 py-4">
+                      <p className="font-medium text-slate-800 whitespace-nowrap">{[row.first_name, row.last_name].filter(Boolean).join(" ") || row.shipping_recipient_name || t("Khách hàng", "Customer")}</p>
+                      <p className="mt-1 max-w-48 truncate text-xs text-slate-500" title={row.email}>{row.email}</p>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-4 py-4">
                       <Badge item={REQUEST_TYPES[row.request_type]} fallback={row.request_type} />
-                      <p className="mt-1.5 max-w-64 truncate text-xs text-slate-600" title={row.reason_description}>
+                      <p className="mt-1.5 max-w-56 truncate text-xs text-slate-600" title={row.reason_description}>
                         {REASON_CODES[row.reason_code] || row.reason_code}: {row.reason_description}
                       </p>
                     </td>
-                    <td className="px-5 py-4">
-                      <p className="font-bold text-slate-900">{formatMoney(row.refund_amount, locale)}</p>
-                      <p className="mt-0.5 text-xs text-slate-400">{t("Đơn:", "Order:")} {formatMoney(row.order_total_amount, locale)}</p>
+                    <td className="px-4 py-4 whitespace-nowrap">
+                      <p className="font-bold text-slate-900 tabular-nums">{formatMoney(row.refund_amount, locale)}</p>
+                      <p className="mt-0.5 text-xs text-slate-400 tabular-nums">{t("Đơn:", "Order:")} {formatMoney(row.order_total_amount, locale)}</p>
                     </td>
-                    <td className="px-5 py-4">
-                      <Badge item={RETURN_STATUSES[row.status]} fallback={row.status} />
+                    <td className="px-4 py-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge item={RETURN_STATUSES[row.status]} fallback={row.status} />
+                        {row.customer_confirm_status === "disputed" && (
+                          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700">
+                            {t("Khách báo đối soát", "Disputed")}
+                          </span>
+                        )}
+                        {row.customer_confirm_status === "confirmed" && (
+                          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                            {t("Đã nhận hoàn", "Confirmed")}
+                          </span>
+                        )}
+                      </div>
                     </td>
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-4 py-4 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => setDetailId(row.return_request_id)}
-                        className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-blue-700 hover:bg-blue-50"
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 font-semibold text-blue-700 hover:bg-blue-50"
                       >
-                        {t("Xử lý", "Review")} <ArrowRight size={15} />
+                        <span>{t("Xử lý", "Review")}</span>
+                        <ArrowRight size={15} className="shrink-0" />
                       </button>
                     </td>
                   </tr>

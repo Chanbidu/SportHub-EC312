@@ -205,17 +205,27 @@ final class AdminBookingController
                 ->modify('+1 day')->format('Y-m-d 00:00:00');
         }
         if ($keyword !== '') {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $keyword);
             $where[] = '(CAST(b.booking_id AS CHAR) LIKE :search_id OR c.court_name LIKE :search_court '
                 . 'OR u.email LIKE :search_email OR p.transfer_code LIKE :search_transfer '
+                . 'OR p.vnp_txn_ref LIKE :search_vnp_ref OR p.vnp_transaction_no LIKE :search_vnp_no '
                 . "OR CONCAT_WS(' ', u.first_name, u.last_name) LIKE :search_name)";
-            foreach (['search_id','search_court','search_email','search_transfer','search_name'] as $name) {
-                $params[$name] = '%' . $keyword . '%';
+            foreach (['search_id','search_court','search_email','search_transfer','search_vnp_ref','search_vnp_no','search_name'] as $name) {
+                $params[$name] = '%' . $escaped . '%';
             }
         }
         $sqlWhere = $where ? ' WHERE ' . implode(' AND ', $where) : '';
         $joins = ' FROM bookings b JOIN courts c ON c.court_id = b.court_id '
             . 'JOIN users u ON u.user_id = b.user_id '
             . 'LEFT JOIN booking_payments p ON p.booking_id = b.booking_id ';
+        $financeJoins = ' LEFT JOIN ('
+            . 'SELECT r1.booking_id, r1.status AS refund_request_status, r1.customer_confirm_status '
+            . 'FROM booking_refund_requests r1 '
+            . 'INNER JOIN (SELECT booking_id, MAX(request_id) AS max_id FROM booking_refund_requests GROUP BY booking_id) r2 ON r2.max_id = r1.request_id'
+            . ') rr ON rr.booking_id = b.booking_id '
+            . 'LEFT JOIN ('
+            . "SELECT booking_id, SUM(amount) AS refunded_amount FROM booking_refunds WHERE status IN ('completed','demo_completed') GROUP BY booking_id"
+            . ') rf ON rf.booking_id = b.booking_id ';
         $offset = ($page - 1) * $limit;
         try {
             $count = $this->db->prepare('SELECT COUNT(*)' . $joins . $sqlWhere);
@@ -226,8 +236,9 @@ final class AdminBookingController
                 . 'b.status, b.expires_at, b.created_at, b.updated_at, '
                 . 'c.court_name, c.court_type, c.price_per_hour, c.address_line, c.district, c.province, '
                 . 'u.email, u.first_name, u.last_name, u.phone_number, '
-                . 'p.payment_id, p.status AS payment_status, p.payment_method, p.collected_by, p.amount, p.transfer_code, p.paid_at, '
-                . 'p.email_status' . $joins . $sqlWhere . ' ORDER BY ' . $sorts[$orderBy]
+                . 'p.payment_id, p.status AS payment_status, p.payment_method, p.collected_by, p.amount, p.transfer_code, p.vnp_txn_ref, p.vnp_transaction_no, p.paid_at, '
+                . 'p.email_status, rr.refund_request_status, rr.customer_confirm_status, COALESCE(rf.refunded_amount, 0) AS refunded_amount'
+                . $joins . $financeJoins . $sqlWhere . ' ORDER BY ' . $sorts[$orderBy]
                 . ' LIMIT :limit OFFSET :offset');
             foreach ($params as $key => $value) {
                 $stmt->bindValue(':' . $key, $value, PDO::PARAM_STR);
@@ -241,7 +252,9 @@ final class AdminBookingController
                 COALESCE(SUM(b.status = 'pending' AND (b.expires_at IS NULL OR b.expires_at > NOW())), 0) AS pending,
                 COALESCE(SUM(b.status IN ('confirmed', 'checked_in') AND b.end_time >= NOW()), 0) AS upcoming,
                 COALESCE(SUM(b.status = 'completed'), 0) AS completed,
-                COALESCE(SUM(b.start_time >= CURRENT_DATE() AND b.start_time < DATE_ADD(CURRENT_DATE(), INTERVAL 1 DAY)), 0) AS today,
+                COALESCE(SUM(b.start_time >= CURRENT_DATE() AND b.start_time < DATE_ADD(CURRENT_DATE(), INTERVAL 1 DAY)
+                    AND b.status NOT IN ('cancelled', 'expired')
+                    AND NOT (b.status = 'pending' AND b.expires_at IS NOT NULL AND b.expires_at <= NOW())), 0) AS today,
                 COALESCE(SUM(p.status = 'needs_review'), 0) AS needs_review
                 FROM bookings b LEFT JOIN booking_payments p ON p.booking_id = b.booking_id")
                 ->fetch(PDO::FETCH_ASSOC) ?: [];
@@ -254,7 +267,7 @@ final class AdminBookingController
                 'courts' => $courts,
                 'pagination' => [
                     'page' => $page, 'limit' => $limit, 'total' => $total,
-                    'total_pages' => (int)ceil($total / $limit),
+                    'total_pages' => max(1, (int)ceil($total / $limit)),
                 ],
                 'timezone' => 'Asia/Ho_Chi_Minh',
             ]);
@@ -272,6 +285,7 @@ final class AdminBookingController
                 . 'c.district, c.province, c.price_per_hour, c.status AS court_status, '
                 . 'u.email, u.first_name, u.last_name, u.phone_number, '
                 . 'p.payment_id, p.status AS payment_status, p.payment_method, p.collected_by, p.amount, p.transfer_code, '
+                . 'p.vnp_txn_ref, p.vnp_transaction_no, p.vnp_response_code, '
                 . 'p.sepay_transaction_id, p.transfer_reference, p.paid_at, p.email_status, p.created_at AS payment_created_at '
                 . 'FROM bookings b JOIN courts c ON c.court_id = b.court_id '
                 . 'JOIN users u ON u.user_id = b.user_id '

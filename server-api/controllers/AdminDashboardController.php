@@ -22,16 +22,77 @@ final class AdminDashboardController
             $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             $pdo->exec("SET time_zone = '+07:00'");
 
-            // Do not count unpaid, canceled, failed, returned/refunded or merely-created orders as revenue.
-            $revenueSql = "payment_status IN ('paid','partially_refunded') AND status IN ('delivered','completed')";
-            $revenue = (float)$pdo->query("SELECT COALESCE(SUM(GREATEST(0,total_amount - refund_amount)), 0) FROM orders WHERE {$revenueSql}")->fetchColumn();
+            // Align Dashboard KPI revenue 100% with AdminCashFlow (paid product orders + paid court bookings, less real refunds).
+            $prodTotals = $pdo->query(<<<'SQL'
+                SELECT
+                    COALESCE(SUM(t.received), 0) AS product_gross,
+                    COALESCE(SUM(t.refunded), 0) AS product_refunded
+                FROM (
+                    SELECT o.order_id,
+                        GREATEST(0, CASE WHEN o.paid_amount > 0 THEN o.paid_amount ELSE o.total_amount END) AS received,
+                        LEAST(
+                            GREATEST(0, CASE WHEN o.paid_amount > 0 THEN o.paid_amount ELSE o.total_amount END),
+                            GREATEST(
+                                0,
+                                COALESCE(o.refund_amount, 0),
+                                COALESCE(pt.refunded_amount, 0),
+                                CASE WHEN o.payment_status = 'refunded'
+                                    THEN GREATEST(0, CASE WHEN o.paid_amount > 0 THEN o.paid_amount ELSE o.total_amount END)
+                                    ELSE 0 END
+                            )
+                        ) AS refunded
+                    FROM orders o
+                    LEFT JOIN (
+                        SELECT order_id, SUM(amount) AS refunded_amount
+                        FROM payment_transactions
+                        WHERE status = 'refunded' AND currency = 'VND'
+                        GROUP BY order_id
+                    ) pt ON pt.order_id = o.order_id
+                    WHERE o.order_type = 'product'
+                      AND o.currency = 'VND'
+                      AND o.payment_status IN ('paid','partially_refunded','refunded')
+                ) t
+                SQL)->fetch(PDO::FETCH_ASSOC) ?: [];
+            $productGrossRevenue = (float)($prodTotals['product_gross'] ?? 0);
+            $productRefunded = (float)($prodTotals['product_refunded'] ?? 0);
+            $revenue = max(0.0, round($productGrossRevenue - $productRefunded, 2));
+
+            $courtGrossRevenue = 0.0;
+            $courtRefunded = 0.0;
+            $pendingBookingRefunds = 0;
+            $disputedReturns = 0;
+            $disputedBookingRefunds = 0;
+            $pendingPosts = 0;
+            try {
+                $courtGrossRevenue = (float)$pdo->query("SELECT COALESCE(SUM(amount), 0) FROM booking_payments WHERE status IN ('paid','needs_review')")->fetchColumn();
+                $courtRefunded = (float)$pdo->query("SELECT COALESCE(SUM(amount), 0) FROM booking_refunds WHERE status = 'completed' AND is_demo = 0")->fetchColumn();
+            } catch (Throwable $courtRevErr) {
+                error_log('AdminDashboardController::index court finance ' . $courtRevErr->getMessage());
+            }
+            $courtNetRevenue = max(0.0, round($courtGrossRevenue - $courtRefunded, 2));
+            $totalRefunded = round($productRefunded + $courtRefunded, 2);
+            $combinedNetRevenue = round($revenue + $courtNetRevenue, 2);
+
             $pending = (int)$pdo->query("SELECT COUNT(*) FROM orders WHERE status = 'pending'")->fetchColumn();
             $pendingReturns = 0;
             try {
                 $pendingReturns = (int)$pdo->query("SELECT COUNT(*) FROM return_requests WHERE status = 'pending'")->fetchColumn();
+                $disputedReturns = (int)$pdo->query("SELECT COUNT(*) FROM return_requests WHERE customer_confirm_status = 'disputed'")->fetchColumn();
             } catch (Throwable $retCountErr) {
                 error_log('AdminDashboardController::index return_requests ' . $retCountErr->getMessage());
             }
+            try {
+                $pendingBookingRefunds = (int)$pdo->query("SELECT COUNT(*) FROM booking_refund_requests WHERE status = 'pending'")->fetchColumn();
+                $disputedBookingRefunds = (int)$pdo->query("SELECT COUNT(*) FROM booking_refund_requests WHERE customer_confirm_status = 'disputed'")->fetchColumn();
+            } catch (Throwable $brrCountErr) {
+                error_log('AdminDashboardController::index booking_refund_requests ' . $brrCountErr->getMessage());
+            }
+            try {
+                $pendingPosts = (int)$pdo->query("SELECT COUNT(*) FROM posts WHERE status = 'pending'")->fetchColumn();
+            } catch (Throwable $postCountErr) {
+                error_log('AdminDashboardController::index posts ' . $postCountErr->getMessage());
+            }
+            $disputedRefunds = $disputedReturns + $disputedBookingRefunds;
             $customers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'member' AND is_banned = 0")->fetchColumn();
             $productCount = (int)$pdo->query("SELECT COUNT(*) FROM products WHERE deleted_at IS NULL AND status <> 'archived'")->fetchColumn();
 
@@ -80,13 +141,40 @@ final class AdminDashboardController
             $tz = new DateTimeZone('Asia/Ho_Chi_Minh');
             $now = new DateTimeImmutable('first day of this month 00:00:00', $tz);
             $from = $now->modify('-5 months');
-            $stmt = $pdo->prepare("SELECT DATE_FORMAT(COALESCE(delivered_at, completed_at, created_at),'%Y-%m') ym,
-                    COALESCE(SUM(GREATEST(0,total_amount - refund_amount)),0) revenue,
-                    COUNT(*) orders_count
-                FROM orders
-                WHERE {$revenueSql}
-                  AND COALESCE(delivered_at,completed_at,created_at) >= :from_date
-                GROUP BY ym ORDER BY ym");
+            $stmt = $pdo->prepare(<<<'SQL'
+                SELECT DATE_FORMAT(s.paid_on, '%Y-%m') AS ym,
+                       COALESCE(SUM(GREATEST(0, s.received - s.refunded)), 0) AS revenue,
+                       COUNT(*) AS orders_count
+                FROM (
+                    SELECT COALESCE(pt.first_paid_at, o.created_at) AS paid_on,
+                           GREATEST(0, CASE WHEN o.paid_amount > 0 THEN o.paid_amount ELSE o.total_amount END) AS received,
+                           LEAST(
+                               GREATEST(0, CASE WHEN o.paid_amount > 0 THEN o.paid_amount ELSE o.total_amount END),
+                               GREATEST(
+                                   0,
+                                   COALESCE(o.refund_amount, 0),
+                                   COALESCE(pt.refunded_amount, 0),
+                                   CASE WHEN o.payment_status = 'refunded'
+                                       THEN GREATEST(0, CASE WHEN o.paid_amount > 0 THEN o.paid_amount ELSE o.total_amount END)
+                                       ELSE 0 END
+                               )
+                           ) AS refunded
+                    FROM orders o
+                    LEFT JOIN (
+                        SELECT order_id,
+                               COALESCE(MIN(paid_at), MIN(created_at)) AS first_paid_at,
+                               SUM(CASE WHEN status = 'refunded' THEN amount ELSE 0 END) AS refunded_amount
+                        FROM payment_transactions
+                        WHERE status IN ('paid', 'success', 'refunded') AND currency = 'VND'
+                        GROUP BY order_id
+                    ) pt ON pt.order_id = o.order_id
+                    WHERE o.order_type = 'product'
+                      AND o.currency = 'VND'
+                      AND o.payment_status IN ('paid','partially_refunded','refunded')
+                ) s
+                WHERE s.paid_on >= :from_date
+                GROUP BY ym ORDER BY ym
+                SQL);
             $stmt->execute(['from_date' => $from->format('Y-m-d H:i:s')]);
             $revenueByMonth = [];
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
@@ -113,6 +201,11 @@ final class AdminDashboardController
                 'stats' => [
                     'totalRevenue' => number_format($revenue, 0, ',', '.') . ' ₫',
                     'totalRevenueValue' => $revenue,
+                    'courtRevenueValue' => $courtNetRevenue,
+                    'combinedNetRevenueValue' => $combinedNetRevenue,
+                    'totalRefundedValue' => $totalRefunded,
+                    'productRefundedValue' => $productRefunded,
+                    'courtRefundedValue' => $courtRefunded,
                     'newOrders' => $pending,
                     'totalCustomers' => $customers,
                     'totalStock' => (int)($stockRow['available'] ?? 0),
@@ -121,13 +214,18 @@ final class AdminDashboardController
                     'totalProducts' => $productCount,
                     'lowStockVariants' => $lowStock,
                     'pendingReturns' => $pendingReturns,
+                    'pendingBookingRefunds' => $pendingBookingRefunds,
+                    'disputedRefunds' => $disputedRefunds,
+                    'disputedReturns' => $disputedReturns,
+                    'disputedBookingRefunds' => $disputedBookingRefunds,
+                    'pendingPosts' => $pendingPosts,
                 ],
                 'orderStatusData' => $statusData,
                 'revenueData' => $revenueData,
                 'salesPerformance' => $salesPerformance,
                 'cashFlowPerformance' => $cashFlowPerformance,
-                'updatedAt' => (new DateTimeImmutable())->format(DATE_ATOM),
-                'revenueRule' => 'Đơn đã thanh toán và đã giao/hoàn thành, trừ số tiền hoàn.',
+                'updatedAt' => (new DateTimeImmutable('now', $tz))->format(DATE_ATOM),
+                'revenueRule' => 'Tổng thực thu sản phẩm và đặt sân đã xác nhận thanh toán, trừ các khoản đã chi hoàn thực tế (đồng bộ với Dòng tiền).',
             ]);
         } catch (Throwable $e) {
             error_log('AdminDashboardController::index ' . $e->getMessage());

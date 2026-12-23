@@ -1566,12 +1566,20 @@ function handleCurrentUser(): never
             );
         }
 
+        $userIdInt = (int)$user['user_id'];
+        require_once __DIR__ . '/../services/LoyaltyService.php';
+        $loyaltySummary = LoyaltyService::syncUser($conn, $userIdInt);
+        if ($loyaltySummary !== null) {
+            $user['membership_tier'] = $loyaltySummary['membership_tier'];
+            $user['loyalty_coin'] = $loyaltySummary['loyalty_coin'];
+        }
+
         /*
          * Refresh session từ database.
          * Rất hữu ích sau khi user đổi tên/avatar.
          */
         $_SESSION['user_id'] =
-            (int)$user['user_id'];
+            $userIdInt;
 
         $_SESSION['role'] =
             $user['role']
@@ -1598,7 +1606,9 @@ function handleCurrentUser(): never
             ?? '';
 
         $userPayload = formatUserResponse($user);
-        $userIdInt = (int)$user['user_id'];
+        if ($loyaltySummary !== null) {
+            $userPayload['loyalty_summary'] = $loyaltySummary;
+        }
         $userPayload['unread_notifications'] = NotificationService::unreadCount($conn, $userIdInt);
         try {
             $ownedStmt = $conn->prepare('SELECT COUNT(*) FROM courts WHERE owner_user_id = ?');

@@ -20,6 +20,11 @@ export default defineConfig({
         target: apiProxyTarget,
         changeOrigin: true,
         secure: false,
+      },
+      '/uploads': {
+        target: 'http://localhost', // Hỗ trợ hiển thị ảnh sản phẩm/sân ngay cả khi truy cập trực tiếp cổng 5173
+        changeOrigin: true,
+        secure: false,
       }
     }
   }

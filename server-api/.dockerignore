@@ -1,0 +1,9 @@
+# Exclude large runtime media, init dumps, and host vendor folders from Docker build context
+# (All runtime files are bind-mounted via docker-compose.yml)
+public/uploads/
+public/catalog/
+database/init/
+vendor/
+community-deps/vendor/
+.tmp/
+*.log

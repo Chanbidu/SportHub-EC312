@@ -1,0 +1,6 @@
+# Ensure Windows batch scripts always keep CRLF (required by cmd.exe with chcp 65001)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Keep shell scripts LF for Linux Docker containers
+*.sh text eol=lf

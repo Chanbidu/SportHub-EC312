@@ -20,6 +20,7 @@ services:
 
     volumes:
       - db_data:/var/lib/mysql
+      - ./server-api/database/init:/docker-entrypoint-initdb.d:ro
 
     command:
       [
@@ -70,9 +71,11 @@ services:
         condition: service_healthy
 
     env_file:
-      - .env
+      - path: .env
+        required: false
 
     environment:
+      APP_ENV: ${APP_ENV:-local}
       DB_HOST: db
       DB_PORT: 3306
       DB_NAME: zosan_community
@@ -146,8 +149,8 @@ services:
 
       interval: 5s
       timeout: 3s
-      retries: 20
-      start_period: 15s
+      retries: 40
+      start_period: 45s
 
 
   # ============================================================
@@ -184,6 +187,7 @@ services:
       # --------------------------------------------------------
 
       - ./server-api/public/uploads:/var/www/html/public/uploads:ro
+      - ./server-api/public/catalog:/var/www/html/public/catalog:ro
 
     depends_on:
 

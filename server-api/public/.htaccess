@@ -2,6 +2,11 @@
 
 RewriteEngine On
 
+# Fallback /uploads/<path> -> /catalog/<path> when runtime uploads folder is empty (fresh clone / ZIP)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{DOCUMENT_ROOT}/catalog/$1 -f
+RewriteRule ^uploads/(.+)$ catalog/$1 [L]
+
 # Nếu không phải là file hoặc thư mục có sẵn
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

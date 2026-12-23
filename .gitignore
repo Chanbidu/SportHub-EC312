@@ -43,8 +43,9 @@ __pycache__/
 .venv/
 venv/
 
-# SportHub product uploads - do not commit local images
-server-api/public/uploads/
+# SportHub runtime uploads - keep directory via .gitkeep, do not commit runtime/raw uploads
+server-api/public/uploads/*
+!server-api/public/uploads/.gitkeep
 
 # Data scraper generated files
 data-scraper/output/

@@ -78,6 +78,9 @@ services:
       DB_NAME: zosan_community
       DB_USER: root
       DB_PASSWORD: rootpassword
+      MAIL_FALLBACK_HOST: mailpit
+      MAIL_FALLBACK_PORT: 1025
+      MAIL_FALLBACK_WEB_URL: http://localhost:8025
 
     working_dir: /var/www/html
 
@@ -191,6 +194,24 @@ services:
       # API phải thực sự sẵn sàng trước khi Nginx khởi động
       server-api:
         condition: service_healthy
+
+
+  # ============================================================
+  # 5. MAILPIT - LOCAL EMAIL CATCHER (DEV/FALLBACK)
+  # ============================================================
+
+  mailpit:
+    image: axllent/mailpit:latest
+
+    container_name: zosan_mailpit
+
+    restart: unless-stopped
+
+    expose:
+      - "1025"
+
+    ports:
+      - "8025:8025"
 
 
 # ============================================================

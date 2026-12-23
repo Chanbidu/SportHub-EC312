@@ -9,6 +9,14 @@ import bgImage from "../../assets/bg-auth.png";
 
 const API_BASE = "/api/auth";
 const GOOGLE_SCRIPT_SRC = "https://accounts.google.com/gsi/client";
+const EMPTY_MESSAGE = {
+  type: "",
+  text: "",
+  actionUrl: "",
+  actionLabel: "",
+  inboxUrl: "",
+  resendEmail: "",
+};
 // Google Identity Services -> ID token -> POST /api/auth/google -> PHP session.
 
 function loadGoogleIdentityScript(isEn = false) {
@@ -63,8 +71,9 @@ export default function AuthModal({ isOpen, onClose }) {
 
   const [resetEmailInput, setResetEmailInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [googleButtonReady, setGoogleButtonReady] = useState(false);
-  const [message, setMessage] = useState({ type: "", text: "" });
+  const [message, setMessage] = useState(EMPTY_MESSAGE);
 
   const googleButtonRef = useRef(null);
   const googleInitializedRef = useRef(false);
@@ -79,7 +88,7 @@ export default function AuthModal({ isOpen, onClose }) {
     }
 
     document.body.style.overflow = "hidden";
-    setMessage({ type: "", text: "" });
+    setMessage(EMPTY_MESSAGE);
     setActiveForm("login");
 
     const handleEscape = (event) => {
@@ -192,7 +201,7 @@ export default function AuthModal({ isOpen, onClose }) {
 
   const switchForm = (formName) => {
     setActiveForm(formName);
-    setMessage({ type: "", text: "" });
+    setMessage(EMPTY_MESSAGE);
   };
 
   const handleGoogleCredential = async (response) => {
@@ -273,6 +282,22 @@ export default function AuthModal({ isOpen, onClose }) {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
+        if (data?.data?.requires_verification) {
+          setMessage({
+            type: "error",
+            text:
+              data.message ||
+              tr(
+                "Tài khoản chưa được xác thực email.",
+                "Your account email is not verified yet.",
+              ),
+            actionUrl: "",
+            actionLabel: "",
+            inboxUrl: "",
+            resendEmail: data.data.email || loginEmail.trim(),
+          });
+          return;
+        }
         throw new Error(data.message || tr("Đăng nhập thất bại.", "Sign in failed."));
       }
 
@@ -297,6 +322,62 @@ export default function AuthModal({ isOpen, onClose }) {
       setIsLoading(false);
     }
   };
+  const handleResendVerification = async (targetEmail) => {
+    if (!targetEmail || isResending) return;
+    setIsResending(true);
+
+    try {
+      const response = await fetch(`${API_BASE}/resend-verification`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: targetEmail }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message ||
+            tr(
+              "Không thể gửi lại email xác thực.",
+              "Unable to resend verification email.",
+            ),
+        );
+      }
+
+      const verificationUrl = data?.data?.verification_url || "";
+      const inboxUrl = data?.data?.mail_inbox_url || "";
+
+      setMessage({
+        type: "success",
+        text:
+          data.message ||
+          tr("Đã gửi lại email xác thực.", "Verification email resent."),
+        actionUrl: verificationUrl,
+        actionLabel: verificationUrl
+          ? tr("Xác thực tài khoản ngay", "Verify account now")
+          : "",
+        inboxUrl,
+        resendEmail: "",
+      });
+    } catch (error) {
+      console.error("Resend verification error:", error);
+      setMessage({
+        type: "error",
+        text:
+          error.message ||
+          tr("Lỗi kết nối tới máy chủ.", "Server connection error."),
+        actionUrl: "",
+        actionLabel: "",
+        inboxUrl: "",
+        resendEmail: targetEmail,
+      });
+    } finally {
+      setIsResending(false);
+    }
+  };
+
   const handleGoogleButtonClick = () => {
     if (isLoading) return;
 
@@ -365,9 +446,17 @@ export default function AuthModal({ isOpen, onClose }) {
         throw new Error(data.message || tr("Đăng ký thất bại.", "Registration failed."));
       }
 
+      const verificationUrl = data?.data?.verification_url || "";
+      const inboxUrl = data?.data?.mail_inbox_url || "";
+
       setMessage({
         type: "success",
         text: data.message || tr("Đăng ký thành công!", "Account created successfully!"),
+        actionUrl: verificationUrl,
+        actionLabel: verificationUrl
+          ? tr("Xác thực tài khoản ngay", "Verify account now")
+          : "",
+        inboxUrl,
       });
 
       setRegEmail("");
@@ -410,6 +499,9 @@ export default function AuthModal({ isOpen, onClose }) {
         );
       }
 
+      const resetUrl = data?.data?.reset_url || "";
+      const inboxUrl = data?.data?.mail_inbox_url || "";
+
       setMessage({
         type: "success",
         text:
@@ -418,6 +510,11 @@ export default function AuthModal({ isOpen, onClose }) {
             "Đã gửi email khôi phục! Kiểm tra hộp thư của bạn.",
             "Reset email sent! Please check your inbox.",
           ),
+        actionUrl: resetUrl,
+        actionLabel: resetUrl
+          ? tr("Đặt lại mật khẩu ngay", "Reset password now")
+          : "",
+        inboxUrl,
       });
       setResetEmailInput("");
     } catch (error) {
@@ -446,7 +543,82 @@ export default function AuthModal({ isOpen, onClose }) {
         role="alert"
         className={`auth-alert-banner ${message.type === "error" ? "is-error" : "is-success"}`}
       >
-        {message.text}
+        <div>{message.text}</div>
+        {(message.actionUrl || message.inboxUrl || message.resendEmail) && (
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "8px",
+              marginTop: "10px",
+            }}
+          >
+            {message.resendEmail && (
+              <button
+                type="button"
+                disabled={isResending}
+                onClick={() => handleResendVerification(message.resendEmail)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "6px 12px",
+                  borderRadius: "999px",
+                  border: "none",
+                  backgroundColor: "#05102b",
+                  color: "#ffffff",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: isResending ? "wait" : "pointer",
+                  opacity: isResending ? 0.7 : 1,
+                }}
+              >
+                {isResending
+                  ? tr("Đang gửi lại...", "Resending...")
+                  : tr("Gửi lại email xác thực", "Resend verification email")}
+              </button>
+            )}
+            {message.actionUrl && (
+              <a
+                href={message.actionUrl}
+                onClick={() => onClose?.()}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "6px 12px",
+                  borderRadius: "999px",
+                  backgroundColor: "#05102b",
+                  color: "#ffffff",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  textDecoration: "none",
+                }}
+              >
+                {message.actionLabel}
+              </a>
+            )}
+            {message.inboxUrl && (
+              <a
+                href={message.inboxUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "6px 12px",
+                  borderRadius: "999px",
+                  border: "1px solid #166534",
+                  backgroundColor: "rgba(255,255,255,0.7)",
+                  color: "#166534",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  textDecoration: "none",
+                }}
+              >
+                {tr("Mở hộp thư local (Mailpit)", "Open local inbox (Mailpit)")}
+              </a>
+            )}
+          </div>
+        )}
       </div>
     );
   };

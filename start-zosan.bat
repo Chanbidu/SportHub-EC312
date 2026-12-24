@@ -64,13 +64,14 @@ if errorlevel 2 (
         if errorlevel 1 (
             echo   - [CANH BAO] Nap tu dong gap loi. Ban co the chay file reset-data.bat.
         ) else (
-            echo   - Da tu dong nap xong 53 bang du lieu chuan ^(520 san pham active, 10 san, 6 bai viet^).
+            echo   - Da tu dong nap xong 53 bang du lieu chuan ^(520 san pham active, 20 san, 6 bai viet^).
         )
     )
 )
-echo   - Dang kiem tra va cap nhat migration moi nhat ^(hoan tien 2 chieu + phien ban size^)...
+echo   - Dang kiem tra va cap nhat migration moi nhat ^(hoan tien 2 chieu + phien ban size + 20 san^)...
 docker exec zosan_server_api php /var/www/html/database/021_interactive_refund_workflow.php >nul 2>&1
 docker exec zosan_server_api php /var/www/html/database/022_populate_shoe_sizes_and_product_options.php >nul 2>&1
+docker exec zosan_server_api php /var/www/html/database/024_expand_courts_20_and_unique_images.php >nul 2>&1
 echo   - Migration da dong bo.
 
 echo [5/5] Cho website va API san sang tai http://localhost ...

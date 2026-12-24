@@ -9,7 +9,7 @@ echo   ZOSAN / SPORTHUB - NAP LAI DU LIEU CHUAN TU DAU
 echo ============================================================
 echo.
 echo CANH BAO: Thao tac nay se xoa du lieu MySQL cuc bo hien tai
-echo va tu dong nap lai bo du lieu chuan ^(520 san pham active, 10 san,
+echo va tu dong nap lai bo du lieu chuan ^(520 san pham active, 20 san,
 echo 6 bai viet cong dong va 3 tai khoan dung thu^).
 echo.
 set /p CONFIRM="Ban co chac chan muon tiep tuc? (go Y roi nhan Enter): "

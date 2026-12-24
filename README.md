@@ -17,7 +17,7 @@
 
 ## Chạy nhanh chỉ với 3 bước (Dành cho mọi thành viên nhóm)
 
-> **Không cần cài PHP, MySQL hay Node.js trên máy cá nhân.** Toàn bộ cơ sở dữ liệu (**53 bảng**, **520 sản phẩm đang bán / 538 tổng**, **2.094 ảnh tối ưu** trong `server-api/public/catalog/`, **10 cụm sân**, **6 bài viết cộng đồng**, đầy đủ schema hoàn tiền 2 chiều & size giày) đã được đóng gói sẵn và tự động nạp ngay lần chạy đầu tiên — kể cả khi bạn `git clone` hay tải **Download ZIP** trực tiếp từ GitHub.
+> **Không cần cài PHP, MySQL hay Node.js trên máy cá nhân.** Toàn bộ cơ sở dữ liệu (**53 bảng**, **520 sản phẩm đang bán / 538 tổng**, **2.094 ảnh tối ưu** trong `server-api/public/catalog/`, **20 cụm sân**, **6 bài viết cộng đồng**, đầy đủ schema hoàn tiền 2 chiều & size giày) đã được đóng gói sẵn và tự động nạp ngay lần chạy đầu tiên — kể cả khi bạn `git clone` hay tải **Download ZIP** trực tiếp từ GitHub.
 
 ### Bước 1: Cài & mở Docker Desktop
 - Tải [Docker Desktop](https://www.docker.com/products/docker-desktop/) (nếu máy chưa có), cài đặt và mở lên cho đến khi biểu tượng Docker báo **Engine running**.
@@ -41,7 +41,7 @@
   - Tự tạo `.env` từ `.env.example` nếu chưa có (Docker vẫn chạy được kể cả khi không có `.env`).
   - Khởi động đủ 5 dịch vụ: **MySQL + PHP API + React/Vite + Nginx + Mailpit**.
   - Tự động nạp `server-api/database/init/01_zosan_full.sql` nếu database còn trống.
-  - Tự động chạy 2 migration idempotent mới nhất (`021_interactive_refund_workflow.php` & `022_populate_shoe_sizes_and_product_options.php`) để máy có database cũ cũng được cập nhật ngay lập tức.
+  - Tự động chạy 2 migration idempotent mới nhất (`021_interactive_refund_workflow.php`, `022_populate_shoe_sizes_and_product_options.php` & `024_expand_courts_20_and_unique_images.php`) để máy có database cũ cũng được cập nhật ngay lập tức.
   - Tự mở trình duyệt tại **`http://localhost`**.
 - **macOS / Linux (hoặc terminal):**
   ```bash
@@ -77,7 +77,7 @@
 | :--- | :--- |
 | **Báo lỗi Docker chưa chạy** | Mở ứng dụng **Docker Desktop**, chờ biểu tượng báo *Engine running* rồi chạy lại `start-zosan.bat`. |
 | **Không vào được `http://localhost` (lỗi cổng 80)** | Tắt XAMPP / WAMP / Apache / IIS đang chiếm cổng 80 trên Windows rồi chạy lại `start-zosan.bat`. |
-| **Mở web thấy dữ liệu cũ / thiếu sản phẩm hoặc sân** | Chạy **`reset-data.bat`** để nạp lại toàn bộ database chuẩn (53 bảng, 520 sản phẩm active, 10 sân, 6 bài viết). |
+| **Mở web thấy dữ liệu cũ / thiếu sản phẩm hoặc sân** | Chạy **`reset-data.bat`** để nạp lại toàn bộ database chuẩn (53 bảng, 520 sản phẩm active, 20 sân, 6 bài viết). |
 | **Không nhận được email xác thực / quên mật khẩu** | Kiểm tra hộp thư local tại **`http://localhost:8025`** (Mailpit tự động bắt toàn bộ email khi `APP_ENV=local` và chưa cấu hình Gmail SMTP). |
 | **Muốn bật AI Chatbot bằng Gemini / Groq thật** | Mở `.env` ở thư mục gốc và điền `GEMINI_API_KEY` (hoặc `GROQ_API_KEY`), sau đó chạy `docker compose restart server-api`. |
 | **Muốn test luồng VNPay Sandbox** | Điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` trong `.env` (không bao giờ commit `.env` lên Git), sau đó chạy `docker compose restart server-api`. |
@@ -88,7 +88,7 @@
 
 - **Thương mại điện tử (E-commerce O2O):** 520 sản phẩm đang bán (538 tổng), đầy đủ biến thể size giày/quần áo (`product_options`), lọc đa tiêu chí, so sánh sản phẩm, Flash Sale, Voucher, giao hỏa tốc / nhận tại sân (Click & Collect), theo dõi đơn hàng & hỗ trợ **Light/Dark Mode** đồng bộ toàn trang.
 - **Hệ thống hoàn tiền tương tác 2 chiều (Admin duyệt 100%):** Áp dụng cho cả **Đơn hàng** và **Đặt sân** — khách gửi yêu cầu kèm kênh hoàn tiền → Admin duyệt / yêu cầu bổ sung / từ chối → chi hoàn qua VNPay Sandbox API hoặc chuyển khoản/tiền mặt → khách xác nhận/đối soát; doanh thu thuần & hạng thành viên cập nhật tức thì.
-- **Đặt sân thể thao trực tuyến:** 10 cụm sân với ảnh nội bộ tải nhanh (zero 404 nhờ fallback `/uploads/` → `/catalog/`), chọn ngày/giờ, thanh toán tại sân/VNPay, cổng quản lý chủ sân.
+- **Đặt sân thể thao trực tuyến:** 20 cụm sân với ảnh nội bộ riêng biệt không trùng lặp, tải nhanh (zero 404 nhờ fallback `/uploads/` → `/catalog/`), chọn ngày/giờ, thanh toán tại sân/VNPay, cổng quản lý chủ sân.
 - **Cộng đồng, Thông báo & AI Tư vấn:** Đăng bài, tương tác bình luận/thích, trung tâm thông báo và trợ lý tư vấn AI.
 - **Xác thực & Mailpit local:** Đăng ký, xác thực email, gửi lại email xác thực, quên mật khẩu tự fallback sang Mailpit (`http://localhost:8025`) khi chưa cấu hình SMTP thật.
 - **Quản trị toàn diện (`/admin`):** Dashboard doanh thu/dòng tiền thuần, quản lý đơn hàng, đối soát thanh toán đặt sân, hoàn tiền, sản phẩm, voucher, cộng đồng và phân quyền RBAC.
